@@ -5,6 +5,9 @@ What changed in each release. Releases are tags `vX.Y.Z`; each has binaries and 
 
 ## Unreleased
 
+- **CLA:** names who "Kiko Learning" is (Gregory Ball, trading as Kiko Learning) and lets the
+  rights pass to a successor, such as a company that takes over the project.
+
 ## v0.3.0 (10 Dec 2026)
 
 - **Games:** the teacher can stop new players joining and remove a player; at most 60 new players a
