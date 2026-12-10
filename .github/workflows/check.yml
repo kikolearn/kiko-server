@@ -54,10 +54,12 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-      - run: go vet ./... && go test -count=1 ./...
-      - name: Contract tests (pretend Supabase, Claude and Langfuse)
-        run: go vet ./... && go test -count=1 -v ./...
+      - run: go vet ./... && go test -race -count=1 ./...
+      - name: Contract tests (pretend Supabase, Claude and Langfuse; server built with -race)
+        run: go vet ./... && go test -race -count=1 -v ./...
         working-directory: contract-tests
+        env:
+          KIKO_RACE: "1"
 
   real-database:
     # The contract tests on a real Postgres (every migration, with its row-level security) and a
@@ -70,10 +72,11 @@ jobs:
         with:
           go-version-file: contract-tests/go.mod
           cache-dependency-path: contract-tests/go.sum
-      - run: go test -count=1 -v ./...
+      - run: go test -race -count=1 -v ./...
         working-directory: contract-tests
         env:
           KIKO_DB: real
+          KIKO_RACE: "1"
 
   compose:
     # The quick start from the README really works: start everything, sign up, see the examples.
@@ -92,3 +95,35 @@ jobs:
           curl -sf -b jar http://localhost:8080/teach | grep -q 'Example: past simple'
       - if: failure()
         run: docker compose logs --tail 100
+
+  api-spec:
+    # The web API's OpenAPI file (shared/openapi.json):
+    # - Spectral: our style rules (spectral.yaml): snake_case fields, Problem Details errors,
+    #   what deletes answer.
+    # - oasdiff: what this push changes for API users compared with main (on main: with the commit
+    #   before). A breaking change fails, unless the last commit message has a line
+    #   "API-Breaking: yes" (then it is only listed).
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Spectral (API style rules)
+        run: npx --yes @stoplight/spectral-cli@6.17.1 lint shared/openapi.json --ruleset spectral.yaml --fail-severity warn
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: oasdiff (breaking changes for API users)
+        run: |
+          go install github.com/oasdiff/oasdiff@v1.42.0
+          if [ "$GITHUB_REF" = "refs/heads/main" ]; then base=HEAD^; else git fetch --depth=1 origin main; base=FETCH_HEAD; fi
+          git show "$base:shared/openapi.json" > /tmp/base-openapi.json
+          fail=ERR
+          if git log -1 --format=%B | grep -q '^API-Breaking: yes'; then fail=; fi
+          "$(go env GOPATH)/bin/oasdiff" changelog /tmp/base-openapi.json shared/openapi.json | tee -a "$GITHUB_STEP_SUMMARY"
+          "$(go env GOPATH)/bin/oasdiff" breaking /tmp/base-openapi.json shared/openapi.json ${fail:+--fail-on $fail}

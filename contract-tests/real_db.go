@@ -51,14 +51,14 @@ const (
 
 // The tables the tests write to; emptied before every test.
 var realDBTables = []string{
-	"tour_answers", "tour_visits", "quiz_answers", "players", "games", "quiz_questions", "quiz_sets", "tours", "class_set_pages", "class_sets", "class_students", "classes", "mcp_usage",
+	"set_questions", "question_sets", "tour_answers", "tour_visits", "quiz_answers", "players", "games", "quiz_questions", "quiz_sets", "tours", "class_set_pages", "class_sets", "class_students", "classes", "mcp_usage",
 }
 
 // How Table sorts a table's rows (oldest first); created_at unless named here.
 var tableOrder = map[string]string{"class_set_pages": "t.set_id, t.page_number"}
 
 // Which columns hold a user id (they reference auth.users, so the user must exist first).
-var userColumns = []string{"created_by", "host_id", "user_id"}
+var userColumns = []string{"created_by", "host_id", "user_id", "owner_id"}
 
 // RealDB is a running Postgres + PostgREST.
 type RealDB struct {
@@ -249,6 +249,12 @@ func (d *RealDB) SetUp(u fakeUser) {
 
 func (d *RealDB) ensureAuthUser(id string) {
 	d.must("insert into auth.users (id) values ($1) on conflict do nothing", []any{id})
+}
+
+// AddAuthUser: an account made by signing up (with its email, which kiko_become_teacher reads).
+func (d *RealDB) AddAuthUser(id, email string) {
+	d.must("insert into auth.users (id, email) values ($1, $2) on conflict (id) do update set email = excluded.email", []any{id, email})
+	d.ready[id] = true
 }
 
 func (d *RealDB) must(sql string, args []any) {

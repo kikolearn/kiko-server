@@ -217,7 +217,13 @@ func askClaude(ctx context.Context, cfg Config, args MarkEssayArgs) (claudeAnswe
 	status := 0
 	for try := 0; try <= ANTHROPIC_RETRIES; try++ {
 		if try > 0 {
-			time.Sleep(time.Duration(math.Pow(2, float64(try-1))) * 500 * time.Millisecond) // 0.5 s, 1 s
+			wait := time.NewTimer(time.Duration(math.Pow(2, float64(try-1))) * 500 * time.Millisecond) // 0.5 s, 1 s
+			select {
+			case <-wait.C:
+			case <-ctx.Done(): // the teacher gave up, or the time ran out: don't try again
+				wait.Stop()
+				return claudeAnswer{}, status, ctx.Err()
+			}
 		}
 		req, _ := http.NewRequestWithContext(ctx, "POST", cfg.AnthropicBaseURL+"/v1/messages", bytes.NewReader(body))
 		req.Header.Set("x-api-key", cfg.AnthropicAPIKey)
@@ -259,7 +265,7 @@ func markEssayFor(call *Call, args MarkEssayArgs) (any, error) {
 		return nil, err
 	}
 	if kept != nil {
-		logEvent("info", "ai_call_reused", Row{"tool": "mark_essay", "user_id": call.Teacher.UserID, "model": kept["model"]})
+		logEventCtx(call.Ctx, "info", "ai_call_reused", Row{"tool": "mark_essay", "user_id": call.Teacher.UserID, "model": kept["model"]})
 		kept["reused"] = true
 		return kept, nil
 	}
@@ -277,7 +283,7 @@ func markEssayFor(call *Call, args MarkEssayArgs) (any, error) {
 	var ignored any
 	if err := call.DB.RPC("kiko_keep_marking", Row{"p_hash": hash, "p_result": result}, &ignored); err != nil {
 		// The teacher has their marking; only the next reuse is lost.
-		logEvent("warn", "keep_marking_failed", Row{"user_id": call.Teacher.UserID, "error": err.Error()})
+		logEventCtx(call.Ctx, "warn", "keep_marking_failed", Row{"user_id": call.Teacher.UserID, "error": err.Error()})
 	}
 	result["reused"] = false
 	return result, nil
@@ -290,7 +296,7 @@ func paidMarking(call *Call, args MarkEssayArgs) (Row, error) {
 			level = "ERROR"
 		}
 		// Langfuse: the AI call itself, with tokens and cost (no essay text).
-		call.Telemetry.Generation(call.TraceID, Generation{
+		call.Telemetry.Generation(call.SpanKey, Generation{
 			Name: "assess-writing", Model: r.Model, Start: r.Start, End: r.End,
 			InputTokens: r.InputTokens, OutputTokens: r.OutputTokens, Cost: r.Cost, Level: level, StatusMessage: r.Error,
 			Metadata: Row{"level": args.Level, "every_mistake": args.everyMistake(), "words": countWords(args.Text)},
@@ -299,7 +305,7 @@ func paidMarking(call *Call, args MarkEssayArgs) (Row, error) {
 		if r.Error != "" {
 			logLevel = "warn"
 		}
-		logEvent(logLevel, "ai_call", Row{
+		logEventCtx(call.Ctx, logLevel, "ai_call", Row{
 			"tool": "mark_essay", "user_id": call.Teacher.UserID, "model": r.Model, "input_tokens": r.InputTokens,
 			"output_tokens": r.OutputTokens, "cost_usd": r.Cost.Total, "ms": r.End.Sub(r.Start).Milliseconds(), "error": r.Error,
 		})

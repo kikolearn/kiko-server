@@ -147,8 +147,10 @@ type TeachHome struct {
 	Tours     []TourItem
 	Games     []GameItem
 	ClassSets []ClassSetItem
-	MCPURL    string
-	APIDocs   string
+	// Question sets the teacher can show on the board: their own, copies and public picks.
+	QuestionSets []QuestionSetItem
+	MCPURL       string
+	APIDocs      string
 }
 
 type TeacherQuestion struct {
@@ -193,6 +195,7 @@ type TourView struct {
 }
 
 type PlayerResult struct {
+	ID      string
 	Name    string
 	Score   int // quiz: points
 	Done    int // quiz: questions answered; tour: stops reached
@@ -212,6 +215,7 @@ type GameView struct {
 	PlayURL string
 	QRSVG   string // an <svg> of PlayURL, made by the server
 	Open    bool
+	Locked  bool // no new players may join
 	Closes  time.Time
 	Total   int // quiz: questions; tour: aim
 	Players []PlayerResult
@@ -253,4 +257,24 @@ type Consent struct {
 	RedirectTo      string
 	Teacher         string
 	Problem         string
+}
+
+type QuestionSetItem struct {
+	ID        string
+	Name      string
+	Levels    string
+	Questions int
+	Pick      bool // someone else's public set
+}
+
+// BoardView is one question on the classroom screen (Number = Total+1: "That's all").
+type BoardView struct {
+	Name      string
+	Number    int
+	Total     int
+	Text      string
+	FollowUps []string
+	Next      string // "" after the last question
+	Back      string
+	Again     string // a new shuffle
 }

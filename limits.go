@@ -12,6 +12,13 @@ package main
 //     (AI_SPEND_USD_PER_DAY_TOTAL in config.go), because the AI key is the server owner's.
 //   - AI calls still running are counted too (reserveAICall), so calls sent at the same moment
 //     can't all slip under a limit. Like the per-minute counts, this needs one server copy.
+//
+// What these limits do NOT cover: a teacher can call the database (PostgREST) directly with
+// their own sign-in token, so the daily CHANGE limits only hold for calls through this server.
+// That is fine: changes cost nothing, and row-level security still keeps every teacher to their
+// own things. The AI limits do hold, because only this server has the AI key. Players' joins are
+// limited in the database itself (play_join: GAME_JOINS_PER_MINUTE), because players reach it
+// with the publishable key alone.
 
 import (
 	"fmt"
@@ -21,6 +28,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"golang.org/x/time/rate"
 )
 
 // ===========================================================================
@@ -40,28 +49,51 @@ var AI_SPEND_USD_PER_DAY = map[string]float64{"admin": 5, "teacher": 1, "guest_t
 
 const MINUTE_S = 60
 
-// MinuteLimiter counts uses per key in the current minute ("fixed window").
+// LIMITER_FORGET_AFTER: a key not seen for this long is forgotten (its bucket is full again
+// anyway), so the map of keys doesn't grow for ever.
+const LIMITER_FORGET_AFTER = 5 * time.Minute
+
+// MinuteLimiter allows `limit` uses a minute per key, as a token bucket (golang.org/x/time/rate):
+// a key may use the whole minute's worth at once, then gets one more every 60/limit seconds.
+// Unlike counting per calendar minute ("fixed window"), this never lets twice the limit through
+// across the turn of a minute. Java comparison: Guava's RateLimiter, one per key.
 type MinuteLimiter struct {
-	limit  int
-	mu     sync.Mutex
-	minute int64
-	counts map[string]int
+	limit    int
+	mu       sync.Mutex
+	keys     map[string]*keyBucket
+	lastTidy time.Time
+}
+
+type keyBucket struct {
+	bucket   *rate.Limiter
+	lastSeen time.Time
 }
 
 func newMinuteLimiter(limit int) *MinuteLimiter {
-	return &MinuteLimiter{limit: limit, counts: map[string]int{}}
+	return &MinuteLimiter{limit: limit, keys: map[string]*keyBucket{}}
 }
 
 // Allow counts one use; false when the key has used up its minute.
-func (l *MinuteLimiter) Allow(key string) bool {
+func (l *MinuteLimiter) Allow(key string) bool { return l.allowAt(key, time.Now()) }
+
+func (l *MinuteLimiter) allowAt(key string, now time.Time) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	now := time.Now().Unix() / 60
-	if now != l.minute { // a new minute: forget the old counts
-		l.minute, l.counts = now, map[string]int{}
+	if now.Sub(l.lastTidy) > LIMITER_FORGET_AFTER {
+		for k, b := range l.keys {
+			if now.Sub(b.lastSeen) > LIMITER_FORGET_AFTER {
+				delete(l.keys, k)
+			}
+		}
+		l.lastTidy = now
 	}
-	l.counts[key]++
-	return l.counts[key] <= l.limit
+	b, ok := l.keys[key]
+	if !ok {
+		b = &keyBucket{bucket: rate.NewLimiter(rate.Every(time.Minute/time.Duration(l.limit)), l.limit)}
+		l.keys[key] = b
+	}
+	b.lastSeen = now
+	return b.bucket.AllowN(now, 1)
 }
 
 var (
@@ -207,7 +239,7 @@ func reserveAICall(db *UserDb, cfg Config, teacher *Teacher, estimateUSD float64
 		return nil, err
 	}
 	if serverUSD+allRunningUSD+estimateUSD > cfg.AISpendUSDPerDayTotal {
-		logEvent("warn", "ai_server_limit", Row{"spent_usd": serverUSD, "running_usd": allRunningUSD, "limit_usd": cfg.AISpendUSDPerDayTotal})
+		logEventCtx(db.ctx, "warn", "ai_server_limit", Row{"spent_usd": serverUSD, "running_usd": allRunningUSD, "limit_usd": cfg.AISpendUSDPerDayTotal})
 		return nil, tooManyRequestsCode("ai_limit", "The AI marker has reached this server's limit for today. It resets at midnight (UTC).", untilMidnightUTC())
 	}
 	mine.calls++

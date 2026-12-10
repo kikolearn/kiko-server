@@ -1,0 +1,62 @@
+# Changelog
+
+What changed in each release. Releases are tags `vX.Y.Z`; each has binaries and a Docker image
+(`ghcr.io/kikolearn/kiko-server`). Database changes come as new files in `supabase/migrations/`.
+
+## Unreleased
+
+- **README:** a demo GIF (teacher's screen and a student's phone), made by `scripts/demo-gif/record.mjs`
+  so it can be made again after page changes.
+
+- **MCP Registry:** each release is listed in the official MCP Registry by a workflow
+  (`.github/workflows/mcp-registry.yml`, GitHub OIDC sign-in, no token).
+
+## v0.4.1 (10 Dec 2026)
+
+- **CLA:** names who "Kiko Learning" is (Gregory Ball, trading as Kiko Learning) and lets the
+  rights pass to a successor, such as a company that takes over the project.
+- **MCP Registry:** `server.json` points at this release's image.
+
+## v0.4.0 (10 Dec 2026)
+
+- **Question sets on the board:** the teacher pages list your question sets (and public picks) with
+  "Show on the board": `/teach/board/{id}` shows one question big on the classroom screen with its
+  follow-ups, in a shuffled order, with Next / Back (Space and arrow keys) and full screen. No phones,
+  pairs or timers.
+
+## v0.3.0 (10 Dec 2026)
+
+- **Games:** the teacher can stop new players joining and remove a player; at most 60 new players a
+  minute per game (checked in the database); game codes from a strong random source; teachers may
+  only close or lock their games, a game must play their own quiz or tour and is open at most 14
+  days. New migration `20261210160000_safer_games.sql`.
+- **Tours:** changes that arrive at the same moment no longer overwrite each other or pass the
+  30-stop limit.
+- **Fixes:** two edge cases found by fuzzing (a sign-in token with `null` claims; a database error
+  with no message).
+- **Tests:** row-level security tested straight against the database, security regression tests,
+  calls at once, the race detector in CI, more fuzz targets, page render tests.
+- **Limits:** the per-minute limits are a token bucket (`golang.org/x/time/rate`), so twice the
+  limit can no longer get through across the turn of a minute. `tools.json` is read once, not on
+  every MCP request.
+- **Docs:** using the web API, upgrades and backups, the data model, this changelog.
+
+## v0.2.0 (10 Dec 2026)
+
+- **Security:** HTML in tour stop names can't run on the map; a Content Security Policy on every
+  page; sign-in can't send you to another site; `ADDRESS_HEADER` empty means "no proxy"; AI calls
+  sent at the same moment can't pass a teacher's AI limit; a server-wide AI spend cap
+  (`AI_SPEND_USD_PER_DAY_TOTAL`, default 10 US dollars); new teachers start as guest teachers.
+- **Logs (GDPR):** no usernames in logs, only account ids; the database's own words only at debug
+  level; a request id and one line per request; stack traces for crashes; `LOG_LEVEL`.
+- **Tracing:** any OpenTelemetry backend (`OTEL_EXPORTER_OTLP_ENDPOINT`), spans per request and per
+  Supabase call, an incoming `traceparent` is carried on; Langfuse gets only tool calls.
+- **Server:** waits for running requests when it stops; time limits and a 2 MB body limit.
+- **New:** `WEB_PLAYER=off` (only the MCP server and web API); speaking question sets, shared by link.
+- **Tests:** the teacher pages and the "Allow access?" page.
+
+## v0.1.0 (10 Dec 2026)
+
+First public release: the MCP server and web API (grammar quizzes, GPS tours, marked writing,
+AI marking), the web player (quizzes and tours on students' phones, no account), the teacher
+pages, docker-compose with Supabase Auth and PostgREST.

@@ -18,13 +18,38 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
+	"runtime/debug"
 	"strings"
 	"syscall"
 	"time"
 )
+
+// ===========================================================================
+// Settings
+// ===========================================================================
+
+const (
+	// How long a request may take to send its headers, and its body.
+	READ_HEADER_TIMEOUT = 10 * time.Second
+	READ_TIMEOUT        = 60 * time.Second
+	// How long writing an answer may take: longer than the slowest call (an AI marking, up to
+	// ANTHROPIC_TIMEOUT plus its retries).
+	WRITE_TIMEOUT = ANTHROPIC_TIMEOUT + time.Minute
+	// How long an idle keep-alive connection stays open.
+	IDLE_TIMEOUT = 2 * time.Minute
+	// After SIGTERM, how long running requests may take to finish. Cloud Run and Docker stop the
+	// program about 10 seconds after SIGTERM, so a little less than that.
+	SHUTDOWN_TIMEOUT = 8 * time.Second
+	// The biggest request body anyone may send (MCP calls, forms; the web API has the same limit).
+	MAX_BODY_BYTES = 2 << 20
+)
+
+// ===========================================================================
 
 func main() {
 	cfg, err := loadConfig()
@@ -32,28 +57,74 @@ func main() {
 		logEvent("error", "not_set_up", Row{"error": err.Error()})
 		os.Exit(2)
 	}
-	server := &http.Server{
-		Addr:              ":" + cfg.Port,
-		Handler:           newRouter(cfg),
-		ReadHeaderTimeout: 10 * time.Second,
+	logLevel.Set(cfg.LogLevel)
+	stopTracing, err := setupTracing(cfg)
+	if err != nil {
+		logEvent("error", "not_set_up", Row{"error": err.Error()})
+		os.Exit(2)
 	}
+	logEvent("info", "started", startedFields(cfg))
 
 	// Hosts (Docker, Cloud Run) send SIGTERM before they stop the server: finish what's running.
 	stop := make(chan os.Signal, 1)
 	signal.Notify(stop, syscall.SIGTERM, os.Interrupt)
-	go func() {
-		<-stop
-		ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
-		defer cancel()
-		_ = server.Shutdown(ctx)
-	}()
-
-	logEvent("info", "started", Row{"port": cfg.Port, "public_url": cfg.PublicURL, "tools_version": TOOLS_VERSION})
-	if err := server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+	listener, err := net.Listen("tcp", ":"+cfg.Port)
+	if err == nil {
+		err = serve(newServer(newRouter(cfg)), listener, stop)
+	}
+	if err != nil {
 		logEvent("error", "stopped", Row{"error": err.Error()})
 		os.Exit(1)
 	}
-	sending.Wait() // the last Langfuse traces
+	ctx, cancel := context.WithTimeout(context.Background(), SHUTDOWN_TIMEOUT)
+	defer cancel()
+	stopTracing(ctx) // send the last traces
+}
+
+// newServer: the HTTP server with its time limits (a slow client can't hold a connection open).
+func newServer(handler http.Handler) *http.Server {
+	return &http.Server{
+		Handler:           handler,
+		ReadHeaderTimeout: READ_HEADER_TIMEOUT,
+		ReadTimeout:       READ_TIMEOUT,
+		WriteTimeout:      WRITE_TIMEOUT,
+		IdleTimeout:       IDLE_TIMEOUT,
+	}
+}
+
+// serve answers requests until a signal arrives on stop, then lets running requests finish (up to
+// SHUTDOWN_TIMEOUT) and only then returns. (Serve itself returns as soon as shutting down starts,
+// so main must wait for Shutdown, not for Serve: Go's documentation warns about exactly this.)
+func serve(server *http.Server, listener net.Listener, stop <-chan os.Signal) error {
+	finished := make(chan error, 1)
+	go func() {
+		<-stop
+		logEvent("info", "stopping", nil)
+		ctx, cancel := context.WithTimeout(context.Background(), SHUTDOWN_TIMEOUT)
+		defer cancel()
+		finished <- server.Shutdown(ctx)
+	}()
+	if err := server.Serve(listener); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		return err
+	}
+	return <-finished
+}
+
+// startedFields: what the start-up log line says, so whoever runs the server sees which optional
+// parts are on (never the keys themselves).
+func startedFields(cfg Config) Row {
+	return Row{
+		"port": cfg.Port, "public_url": cfg.PublicURL, "tools_version": TOOLS_VERSION,
+		"ai_marker":         cfg.AnthropicAPIKey != "",
+		"ai_server_day_usd": cfg.AISpendUSDPerDayTotal,
+		"langfuse":          cfg.LangfusePublicKey != "" && cfg.LangfuseSecretKey != "",
+		"otlp_traces":       otlpWanted(),
+		"own_marking_guide": cfg.MarkingGuideFile != "",
+		"own_marker_rules":  cfg.MarkerRulesFile != "",
+		"address_header":    cfg.AddressHeader,
+		"log_level":         cfg.LogLevel.String(),
+		"web_player":        cfg.WebPlayer,
+	}
 }
 
 // newRouter sends each request to the right place. Java comparison: a servlet mapping.
@@ -62,13 +133,16 @@ func newRouter(cfg Config) http.Handler {
 	mcpEndpoint := newMCPEndpoint(cfg)
 	pages := newPages(cfg)
 	pagesHandler := pages.Handler()
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	return traceRequests(logRequests(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		defer func() { // a bug in one request must not stop the server (like a catch-all in a servlet filter)
 			if p := recover(); p != nil {
-				logEvent("error", "panic", Row{"path": r.URL.Path, "error": p})
+				logEventCtx(r.Context(), "error", "panic", Row{"route": routeFor(r.URL.Path), "error": fmt.Sprint(p), "stack": string(debug.Stack())})
 				writeError(w, r, withCode("internal", SOMETHING_WENT_WRONG))
 			}
 		}()
+		if r.Body != nil {
+			r.Body = http.MaxBytesReader(w, r.Body, MAX_BODY_BYTES)
+		}
 		path := r.URL.Path
 		switch {
 		case path == "/" && cfg.WebPlayer && strings.Contains(r.Header.Get("Accept"), "text/html"):
@@ -95,7 +169,7 @@ func newRouter(cfg Config) http.Handler {
 		default:
 			writeError(w, r, withCode("no_such_route", "There's no such page here."))
 		}
-	})
+	})))
 }
 
 // resourceMetadata: RFC 9728 "protected resource metadata": which sign-in server issues

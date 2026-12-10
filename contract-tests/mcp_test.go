@@ -11,17 +11,20 @@ import (
 
 // Every tool, by name. Adding, removing or renaming one must change this list (and TOOLS_VERSION).
 var allTools = []string{
-	"add_marked_essays", "add_quiz_questions", "add_tour_stop", "change_quiz_question", "change_tour",
-	"change_tour_stop", "create_quiz_set", "create_tour", "delete_quiz_set", "delete_tour", "get_class_set", "get_game_results", "get_marking_guide",
-	"get_quiz_set", "get_tour", "list_class_sets", "list_classes", "list_quiz_sets", "list_tours", "mark_essay",
-	"remove_quiz_question", "remove_tour_stop", "reorder_tour_stops", "save_marked_essays", "start_game", "update_quiz_set", "who_am_i",
+	"add_marked_essays", "add_questions", "add_quiz_questions", "add_tour_stop", "change_question", "change_quiz_question",
+	"change_tour", "change_tour_stop", "copy_question_set", "create_question_set", "create_quiz_set", "create_tour",
+	"delete_question_set", "delete_quiz_set", "delete_tour", "get_class_set", "get_game_results", "get_marking_guide",
+	"get_question_set", "get_quiz_set", "get_tour", "list_class_sets", "list_classes", "list_question_sets", "list_quiz_sets",
+	"list_tours", "mark_essay", "remove_question", "remove_quiz_question", "remove_tour_stop", "reorder_tour_stops",
+	"save_marked_essays", "share_question_set", "start_game", "update_question_set", "update_quiz_set", "who_am_i",
 }
 
 // Tools that show a result card in Claude and ChatGPT.
 var cardTools = []string{
-	"add_marked_essays", "add_quiz_questions", "add_tour_stop", "change_quiz_question", "change_tour", "change_tour_stop",
-	"create_quiz_set", "create_tour", "get_class_set", "get_quiz_set", "get_tour", "remove_quiz_question", "remove_tour_stop",
-	"reorder_tour_stops", "save_marked_essays", "update_quiz_set",
+	"add_marked_essays", "add_questions", "add_quiz_questions", "add_tour_stop", "change_question", "change_quiz_question",
+	"change_tour", "change_tour_stop", "copy_question_set", "create_question_set", "create_quiz_set", "create_tour",
+	"get_class_set", "get_question_set", "get_quiz_set", "get_tour", "remove_question", "remove_quiz_question",
+	"remove_tour_stop", "reorder_tour_stops", "save_marked_essays", "share_question_set", "update_question_set", "update_quiz_set",
 }
 
 func TestMCPNeedsSignIn(t *testing.T) {
@@ -39,7 +42,7 @@ func TestMCPInitialize(t *testing.T) {
 	})
 	status(t, a, 200)
 	is(t, "server name", at(a.Body, "result", "serverInfo", "name"), "Classroom tools")
-	is(t, "server version", at(a.Body, "result", "serverInfo", "version"), "8")
+	is(t, "server version", at(a.Body, "result", "serverInfo", "version"), "9")
 	contains(t, "instructions", at(a.Body, "result", "instructions"), "Grammar quizzes")
 	if at(a.Body, "result", "capabilities", "tools") == nil {
 		t.Error("no tools capability")
@@ -85,7 +88,7 @@ func TestMCPCardPage(t *testing.T) {
 	page := rpc(t, ana, "resources/read", Row{"uri": uri})
 	status(t, page, 200)
 	is(t, "mime type", at(page.Body, "result", "contents", 0, "mimeType"), "text/html;profile=mcp-app")
-	contains(t, "page", at(page.Body, "result", "contents", 0, "text"), `PAGE_VERSION = "8"`)
+	contains(t, "page", at(page.Body, "result", "contents", 0, "text"), `PAGE_VERSION = "9"`)
 }
 
 func TestMCPWhoAmIAndStudents(t *testing.T) {
@@ -93,7 +96,7 @@ func TestMCPWhoAmIAndStudents(t *testing.T) {
 	r := call(t, ana, "who_am_i", nil)
 	is(t, "error", r.IsError, false)
 	is(t, "username", at(r.Data, "username"), "ana")
-	is(t, "tools version", at(r.Data, "tools_version"), "8")
+	is(t, "tools version", at(r.Data, "tools_version"), "9")
 
 	r = call(t, student, "list_classes", nil)
 	is(t, "error", r.IsError, true)
@@ -123,7 +126,7 @@ func TestMCPQuizWithCard(t *testing.T) {
 		t.Error("the text should carry the data alone, not the card")
 	}
 	card := at(r.Raw, "structuredContent", "card")
-	is(t, "card version", at(card, "version"), "8")
+	is(t, "card version", at(card, "version"), "9")
 	is(t, "card link", at(card, "link", "url"), at(r.Data, "link"))
 	is(t, "card preview", at(card, "preview", "type"), "question")
 	is(t, "structured data", at(r.Raw, "structuredContent", "id"), id)

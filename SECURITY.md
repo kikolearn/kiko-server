@@ -1,5 +1,12 @@
 # Security
 
+## Supported versions
+
+Fixes go into the newest release only (the server is at 0.x: please keep up with releases). Each
+release's notes and `CHANGELOG.md` say when a fix is about security.
+
+## Reporting a problem
+
 Please **don't** report security problems in public issues.
 
 Use GitHub's private reporting instead: the **Security** tab of this repository → **Report a

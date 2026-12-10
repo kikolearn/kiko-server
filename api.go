@@ -144,6 +144,67 @@ func routes(app string) []*Route {
 			return nil, deleteTour(c.DB, in.Params["tour_id"])
 		}},
 
+		// ---- Question sets ----
+		{Method: "GET", Path: "/question-sets", Name: "list_question_sets", Kind: READ, Run: func(in RouteInput, c *Call) (any, error) {
+			sets, err := listQuestionSets(c.DB, app, c.Teacher.UserID, in.Query.Get("kind"))
+			return Row{"question_sets": sets}, err
+		}},
+		{Method: "POST", Path: "/question-sets", Name: "create_question_set", Kind: CHANGE, Status: 201, Run: func(in RouteInput, c *Call) (any, error) {
+			var set NewQuestionSet
+			if err := parse(in.Body, &set, nil); err != nil {
+				return nil, err
+			}
+			return createQuestionSet(c.DB, app, c.Teacher.UserID, set, c.Change)
+		}},
+		{Method: "GET", Path: "/question-sets/{set_id}", Name: "get_question_set", Kind: READ, Run: func(in RouteInput, c *Call) (any, error) {
+			return getQuestionSet(c.DB, app, c.Teacher.UserID, in.Params["set_id"])
+		}},
+		{Method: "GET", Path: "/question-sets/{set_id}/export", Name: "get_question_set", Kind: READ, Run: func(in RouteInput, c *Call) (any, error) {
+			set, err := getQuestionSet(c.DB, app, c.Teacher.UserID, in.Params["set_id"])
+			if err != nil {
+				return nil, err
+			}
+			return questionSetCSV(set)
+		}},
+		{Method: "PATCH", Path: "/question-sets/{set_id}", Name: "update_question_set", Kind: CHANGE, Run: func(in RouteInput, c *Call) (any, error) {
+			var change QuestionSetChange
+			if err := parse(in.Body, &change, nil); err != nil {
+				return nil, err
+			}
+			return updateQuestionSet(c.DB, app, c.Teacher.UserID, in.Params["set_id"], change)
+		}},
+		{Method: "DELETE", Path: "/question-sets/{set_id}", Name: "delete_question_set", Kind: CHANGE, Status: 204, Run: func(in RouteInput, c *Call) (any, error) {
+			return deleteQuestionSet(c.DB, c.Teacher.UserID, in.Params["set_id"])
+		}},
+		{Method: "POST", Path: "/question-sets/{set_id}/questions", Name: "add_questions", Kind: CHANGE, Run: func(in RouteInput, c *Call) (any, error) {
+			var body struct {
+				Questions []SetQuestionIn `json:"questions"`
+				CSV       string          `json:"csv"`
+			}
+			if err := parse(in.Body, &body, nil); err != nil {
+				return nil, err
+			}
+			return addSetQuestions(c.DB, app, c.Teacher.UserID, in.Params["set_id"], body.Questions, body.CSV, c.Change)
+		}},
+		{Method: "PUT", Path: "/question-sets/{set_id}/sharing", Name: "share_question_set", Kind: CHANGE, Run: func(in RouteInput, c *Call) (any, error) {
+			body, _ := in.Body.(map[string]any)
+			return shareQuestionSet(c.DB, app, c.Teacher.UserID, in.Params["set_id"], str(body["sharing"]))
+		}},
+		{Method: "POST", Path: "/question-sets/copies", Name: "copy_question_set", Kind: CHANGE, Status: 201, Run: func(in RouteInput, c *Call) (any, error) {
+			body, _ := in.Body.(map[string]any)
+			return copyQuestionSet(c.DB, app, c.Teacher.UserID, str(body["share_code"]))
+		}},
+		{Method: "PATCH", Path: "/set-questions/{question_id}", Name: "change_question", Kind: CHANGE, Run: func(in RouteInput, c *Call) (any, error) {
+			var change SetQuestionChange
+			if err := parse(in.Body, &change, nil); err != nil {
+				return nil, err
+			}
+			return changeSetQuestion(c.DB, app, c.Teacher.UserID, in.Params["question_id"], change)
+		}},
+		{Method: "DELETE", Path: "/set-questions/{question_id}", Name: "remove_question", Kind: CHANGE, Run: func(in RouteInput, c *Call) (any, error) {
+			return removeSetQuestion(c.DB, app, c.Teacher.UserID, in.Params["question_id"])
+		}},
+
 		// ---- Games ----
 		{Method: "POST", Path: "/games", Name: "start_game", Kind: CHANGE, Status: 201, Run: func(in RouteInput, c *Call) (any, error) {
 			body, _ := in.Body.(map[string]any)
@@ -242,7 +303,7 @@ func writeJSON(w http.ResponseWriter, status int, body any) {
 func writeError(w http.ResponseWriter, r *http.Request, err error) {
 	se, ok := asServiceError(err)
 	if !ok {
-		logEvent("error", "unhandled", Row{"path": r.URL.Path, "error": err.Error()})
+		logEventCtx(r.Context(), "error", "unhandled", Row{"route": routeFor(r.URL.Path), "error": err.Error()})
 		se = withCode("internal", SOMETHING_WENT_WRONG)
 	}
 	if se.Status == 429 {
@@ -326,7 +387,10 @@ func (a *API) serve(w http.ResponseWriter, r *http.Request, route *Route, params
 		ids[name] = value
 	}
 	for name, values := range r.URL.Query() {
-		ids[name] = values[len(values)-1] // the last one
+		if len(values) > 1 { // checked and used must be the same value
+			return badRequestBody(name + ": send it once")
+		}
+		ids[name] = values[0]
 	}
 	if problems := idProblems(ids); len(problems) > 0 {
 		return badRequestBody(problems...)
@@ -338,7 +402,10 @@ func (a *API) serve(w http.ResponseWriter, r *http.Request, route *Route, params
 	}
 	var body any
 	if schema := requestBodySchema(route); schema != nil {
-		raw, _ := io.ReadAll(io.LimitReader(r.Body, 2<<20))
+		raw, err := io.ReadAll(r.Body) // at most MAX_BODY_BYTES (newRouter)
+		if err != nil {
+			return badRequestBody("(body): too big (at most 2 MB)")
+		}
 		if err := json.Unmarshal(raw, &body); err != nil {
 			return badRequestBody("(body): must be JSON")
 		}
@@ -355,6 +422,13 @@ func (a *API) serve(w http.ResponseWriter, r *http.Request, route *Route, params
 	})
 	if err != nil {
 		return err
+	}
+	if file, ok := result.(CSVFile); ok { // an export: a file to download, not JSON
+		w.Header().Set("Content-Type", "text/csv; charset=utf-8")
+		w.Header().Set("Content-Disposition", `attachment; filename="`+file.Name+`"`)
+		w.WriteHeader(200)
+		_, _ = io.WriteString(w, file.Text)
+		return nil
 	}
 	switch route.Status {
 	case 204:
