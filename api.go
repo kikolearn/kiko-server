@@ -303,7 +303,7 @@ func writeJSON(w http.ResponseWriter, status int, body any) {
 func writeError(w http.ResponseWriter, r *http.Request, err error) {
 	se, ok := asServiceError(err)
 	if !ok {
-		logEvent("error", "unhandled", Row{"path": r.URL.Path, "error": err.Error()})
+		logEventCtx(r.Context(), "error", "unhandled", Row{"route": routeFor(r.URL.Path), "error": err.Error()})
 		se = withCode("internal", SOMETHING_WENT_WRONG)
 	}
 	if se.Status == 429 {

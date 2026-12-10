@@ -92,8 +92,8 @@ func startServer() (stop func(), err error) {
 		return nil, err
 	}
 	ownGroup(cmd) // so stop() ends the server and everything it started
-	var logs bytes.Buffer
-	cmd.Stdout, cmd.Stderr = &logs, &logs
+	logs := &serverLogs
+	cmd.Stdout, cmd.Stderr = logs, logs
 	if err := cmd.Start(); err != nil {
 		return nil, err
 	}
@@ -103,6 +103,27 @@ func startServer() (stop func(), err error) {
 		return nil, fmt.Errorf("%w\nthe server said:\n%s", err, logs.String())
 	}
 	return stop, nil
+}
+
+// serverLogs: everything the server under test wrote (empty when testing a server at
+// KIKO_SERVER_URL). Safe to read while the server writes.
+var serverLogs lockedBuffer
+
+type lockedBuffer struct {
+	mu  sync.Mutex
+	buf bytes.Buffer
+}
+
+func (b *lockedBuffer) Write(p []byte) (int, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.buf.Write(p)
+}
+
+func (b *lockedBuffer) String() string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.buf.String()
 }
 
 // goServer builds the server and runs it with these settings, as environment variables.

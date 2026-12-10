@@ -207,7 +207,7 @@ func reserveAICall(db *UserDb, cfg Config, teacher *Teacher, estimateUSD float64
 		return nil, err
 	}
 	if serverUSD+allRunningUSD+estimateUSD > cfg.AISpendUSDPerDayTotal {
-		logEvent("warn", "ai_server_limit", Row{"spent_usd": serverUSD, "running_usd": allRunningUSD, "limit_usd": cfg.AISpendUSDPerDayTotal})
+		logEventCtx(db.ctx, "warn", "ai_server_limit", Row{"spent_usd": serverUSD, "running_usd": allRunningUSD, "limit_usd": cfg.AISpendUSDPerDayTotal})
 		return nil, tooManyRequestsCode("ai_limit", "The AI marker has reached this server's limit for today. It resets at midnight (UTC).", untilMidnightUTC())
 	}
 	mine.calls++

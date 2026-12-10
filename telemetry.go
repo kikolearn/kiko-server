@@ -12,10 +12,14 @@ package main
 
 import (
 	"context"
+	"crypto/rand"
 	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"log/slog"
 	"maps"
+	"net/http"
 	"os"
 	"strings"
 	"sync"
@@ -31,7 +35,11 @@ import (
 
 // ---- Logs ------------------------------------------------------------------------------
 
-var logger = slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{ReplaceAttr: cloudLoggingNames}))
+// logLevel: the lowest level written (LOG_LEVEL setting; info by default). Java comparison: the
+// root logger's level in logback.xml.
+var logLevel = new(slog.LevelVar)
+
+var logger = slog.New(requestIDHandler{slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: logLevel, ReplaceAttr: cloudLoggingNames})})
 
 // cloudLoggingNames: Cloud Logging reads the level from "severity"; we call the message "event".
 func cloudLoggingNames(_ []string, a slog.Attr) slog.Attr {
@@ -44,20 +52,174 @@ func cloudLoggingNames(_ []string, a slog.Attr) slog.Attr {
 	return a
 }
 
+// requestIDHandler adds the request's id to every line written while that request runs, so all
+// the lines of one request can be found together (jsonPayload.request_id="..."). Java comparison:
+// an MDC value in logback.
+type requestIDHandler struct{ slog.Handler }
+
+func (h requestIDHandler) Handle(ctx context.Context, r slog.Record) error {
+	if id := requestIDFrom(ctx); id != "" {
+		r.AddAttrs(slog.String("request_id", id))
+	}
+	return h.Handler.Handle(ctx, r)
+}
+
+func (h requestIDHandler) WithAttrs(attrs []slog.Attr) slog.Handler {
+	return requestIDHandler{h.Handler.WithAttrs(attrs)}
+}
+
+func (h requestIDHandler) WithGroup(name string) slog.Handler {
+	return requestIDHandler{h.Handler.WithGroup(name)}
+}
+
 // logEvent writes one line, e.g. logEvent("info", "call", Row{"name": "who_am_i"}).
 func logEvent(level, event string, fields Row) {
+	logEventCtx(context.Background(), level, event, fields)
+}
+
+// logEventCtx is logEvent inside a request: the line also gets the request's id.
+// Levels: "debug", "info", "warn", "error".
+func logEventCtx(ctx context.Context, level, event string, fields Row) {
 	attrs := make([]any, 0, len(fields)*2)
 	for k, v := range fields {
 		attrs = append(attrs, k, v)
 	}
 	switch level {
 	case "error":
-		logger.Error(event, attrs...)
+		logger.ErrorContext(ctx, event, attrs...)
 	case "warn":
-		logger.Warn(event, attrs...)
+		logger.WarnContext(ctx, event, attrs...)
+	case "debug":
+		logger.DebugContext(ctx, event, attrs...)
 	default:
-		logger.Info(event, attrs...)
+		logger.InfoContext(ctx, event, attrs...)
 	}
+}
+
+// parseLogLevel reads the LOG_LEVEL setting: debug, info (the default), warn or error.
+func parseLogLevel(v string) (slog.Level, error) {
+	switch strings.ToLower(strings.TrimSpace(v)) {
+	case "", "info":
+		return slog.LevelInfo, nil
+	case "debug":
+		return slog.LevelDebug, nil
+	case "warn", "warning":
+		return slog.LevelWarn, nil
+	case "error":
+		return slog.LevelError, nil
+	}
+	return slog.LevelInfo, fmt.Errorf("LOG_LEVEL must be debug, info, warn or error")
+}
+
+// ---- Request ids and the request log ------------------------------------------------------
+
+// REQUEST_ID_HEADER: the header that carries a request's id, in and out. An id sent by a proxy
+// in front is kept (if it looks like an id); otherwise the server makes one.
+const REQUEST_ID_HEADER = "X-Request-Id"
+
+// MAX_REQUEST_ID_LENGTH: a longer id sent by a caller is replaced by our own.
+const MAX_REQUEST_ID_LENGTH = 64
+
+type requestIDKey struct{}
+
+func requestIDFrom(ctx context.Context) string {
+	id, _ := ctx.Value(requestIDKey{}).(string)
+	return id
+}
+
+func withRequestID(ctx context.Context, id string) context.Context {
+	return context.WithValue(ctx, requestIDKey{}, id)
+}
+
+// requestIDFor: the caller's id when it is a plain one (letters, digits, - _ .), else a new one.
+func requestIDFor(r *http.Request) string {
+	id := r.Header.Get(REQUEST_ID_HEADER)
+	ok := id != "" && len(id) <= MAX_REQUEST_ID_LENGTH
+	for _, c := range id {
+		if !plainIDChar(c) {
+			ok = false
+			break
+		}
+	}
+	if ok {
+		return id
+	}
+	b := make([]byte, 12)
+	_, _ = rand.Read(b)
+	return hex.EncodeToString(b)
+}
+
+func plainIDChar(c rune) bool {
+	return c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '-' || c == '_' || c == '.'
+}
+
+// statusRecorder remembers the status code a handler wrote, for the request log line.
+type statusRecorder struct {
+	http.ResponseWriter
+	status int
+}
+
+func (s *statusRecorder) WriteHeader(code int) {
+	if s.status == 0 {
+		s.status = code
+	}
+	s.ResponseWriter.WriteHeader(code)
+}
+
+func (s *statusRecorder) Write(b []byte) (int, error) {
+	if s.status == 0 {
+		s.status = http.StatusOK
+	}
+	return s.ResponseWriter.Write(b)
+}
+
+// Unwrap lets http.ResponseController reach the real writer (flushing, deadlines).
+func (s *statusRecorder) Unwrap() http.ResponseWriter { return s.ResponseWriter }
+
+// routeFor: the path for the request log, with game codes hidden (a code lets anyone join).
+func routeFor(path string) string {
+	for _, prefix := range []string{"/play/quiz/", "/play/tour/"} {
+		if rest, ok := strings.CutPrefix(path, prefix); ok && rest != "" {
+			code, more, _ := strings.Cut(rest, "/")
+			if code != "" {
+				if more != "" {
+					return prefix + "{code}/" + more
+				}
+				return prefix + "{code}"
+			}
+		}
+	}
+	return path
+}
+
+// logRequests: one "request" line per request (method, route, status, ms) and a request id on
+// every line written inside it. Java comparison: a servlet filter with an access log.
+func logRequests(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		started := time.Now()
+		id := requestIDFor(r)
+		w.Header().Set(REQUEST_ID_HEADER, id)
+		ctx := withRequestID(r.Context(), id)
+		rec := &statusRecorder{ResponseWriter: w}
+		defer func() {
+			status := rec.status
+			if status == 0 {
+				status = http.StatusOK
+			}
+			level := "info"
+			if status >= 500 {
+				level = "warn" // the error itself has its own line
+			}
+			if r.URL.Path == "/health" {
+				level = "debug" // health checks every few seconds would drown everything else
+			}
+			logEventCtx(ctx, level, "request", Row{
+				"method": r.Method, "route": routeFor(r.URL.Path), "status": status,
+				"ms": time.Since(started).Milliseconds(),
+			})
+		}()
+		next.ServeHTTP(rec, r.WithContext(ctx))
+	})
 }
 
 // ---- Langfuse ----------------------------------------------------------------------------
@@ -271,9 +433,37 @@ func (t *Telemetry) Flush() {
 		ctx, cancel := context.WithTimeout(context.Background(), LANGFUSE_TIMEOUT)
 		defer cancel()
 		if err := e.ExportSpans(ctx, spans); err != nil {
-			logEvent("error", "langfuse_failed", Row{"error": err.Error()})
+			langfuseFailures.report(err)
 		}
 	}()
+}
+
+// LANGFUSE_FAILURE_LOG_EVERY: when Langfuse is down, its first failure is logged, then at most
+// one line this often (saying how many failures there were since), not one line per request.
+const LANGFUSE_FAILURE_LOG_EVERY = 5 * time.Minute
+
+var langfuseFailures = &failureLog{every: LANGFUSE_FAILURE_LOG_EVERY}
+
+// failureLog writes "langfuse_failed" now and then instead of for every failure.
+type failureLog struct {
+	mu      sync.Mutex
+	every   time.Duration
+	last    time.Time
+	skipped int
+}
+
+func (f *failureLog) report(err error) {
+	f.mu.Lock()
+	now := time.Now()
+	if !f.last.IsZero() && now.Sub(f.last) < f.every {
+		f.skipped++
+		f.mu.Unlock()
+		return
+	}
+	skipped := f.skipped
+	f.last, f.skipped = now, 0
+	f.mu.Unlock()
+	logEvent("error", "langfuse_failed", Row{"error": err.Error(), "failures_not_logged": skipped})
 }
 
 // keyValues: plain Go values → OpenTelemetry attributes (anything else as JSON text).

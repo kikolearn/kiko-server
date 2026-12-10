@@ -18,10 +18,12 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net"
 	"net/http"
 	"os"
 	"os/signal"
+	"runtime/debug"
 	"strings"
 	"syscall"
 	"time"
@@ -55,6 +57,7 @@ func main() {
 		logEvent("error", "not_set_up", Row{"error": err.Error()})
 		os.Exit(2)
 	}
+	logLevel.Set(cfg.LogLevel)
 	logEvent("info", "started", startedFields(cfg))
 
 	// Hosts (Docker, Cloud Run) send SIGTERM before they stop the server: finish what's running.
@@ -111,6 +114,8 @@ func startedFields(cfg Config) Row {
 		"own_marking_guide": cfg.MarkingGuideFile != "",
 		"own_marker_rules":  cfg.MarkerRulesFile != "",
 		"address_header":    cfg.AddressHeader,
+		"log_level":         cfg.LogLevel.String(),
+		"web_player":        cfg.WebPlayer,
 	}
 }
 
@@ -120,10 +125,10 @@ func newRouter(cfg Config) http.Handler {
 	mcpEndpoint := newMCPEndpoint(cfg)
 	pages := newPages(cfg)
 	pagesHandler := pages.Handler()
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	return logRequests(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		defer func() { // a bug in one request must not stop the server (like a catch-all in a servlet filter)
 			if p := recover(); p != nil {
-				logEvent("error", "panic", Row{"path": r.URL.Path, "error": p})
+				logEventCtx(r.Context(), "error", "panic", Row{"route": routeFor(r.URL.Path), "error": fmt.Sprint(p), "stack": string(debug.Stack())})
 				writeError(w, r, withCode("internal", SOMETHING_WENT_WRONG))
 			}
 		}()
@@ -156,7 +161,7 @@ func newRouter(cfg Config) http.Handler {
 		default:
 			writeError(w, r, withCode("no_such_route", "There's no such page here."))
 		}
-	})
+	}))
 }
 
 // resourceMetadata: RFC 9728 "protected resource metadata": which sign-in server issues

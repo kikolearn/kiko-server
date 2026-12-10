@@ -6,6 +6,7 @@ package main
 
 import (
 	"fmt"
+	"log/slog"
 	"math"
 	"os"
 	"slices"
@@ -81,7 +82,10 @@ type Config struct {
 	// and offers the game tools. off: only the MCP server and the web API, for a server that sits
 	// behind another app which has its own player and pages.
 	WebPlayer bool
-	Port      string
+	// The lowest level of log line written (LOG_LEVEL: debug, info, warn or error; info by default).
+	// Debug adds the database's own words when it refuses something, which can include what was sent.
+	LogLevel slog.Level
+	Port     string
 }
 
 // loadConfig reads the settings. It refuses to start without the two Supabase settings, so a
@@ -118,6 +122,9 @@ func loadConfig() (Config, error) {
 		return cfg, fmt.Errorf("AI_SPEND_USD_PER_DAY_TOTAL must be a number of US dollars, e.g. 10 (0 switches the AI marker off)")
 	}
 	cfg.AISpendUSDPerDayTotal = total
+	if cfg.LogLevel, err = parseLogLevel(os.Getenv("LOG_LEVEL")); err != nil {
+		return cfg, err
+	}
 	var missing []string
 	if cfg.SupabaseURL == "" {
 		missing = append(missing, "SUPABASE_URL")

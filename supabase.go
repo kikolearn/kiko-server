@@ -165,7 +165,7 @@ func (db *UserDb) send(method, path string, params Filters, body any, prefer str
 		return nil, supabaseDown("The database didn't answer. Please try again in a minute.")
 	}
 	if resp.StatusCode >= 400 {
-		return nil, friendlyError(resp.StatusCode, raw)
+		return nil, friendlyError(db.ctx, resp.StatusCode, raw)
 	}
 	return raw, nil
 }
@@ -197,8 +197,10 @@ func ownFunctionError(sqlState, message, problemCode string) *ServiceError {
 }
 
 // friendlyError turns a PostgREST error into a message a teacher understands. The database's
-// own text is logged, never sent on (it can name tables, columns and rules:).
-func friendlyError(status int, raw []byte) *ServiceError {
+// own text is never sent on (it can name tables, columns and rules). The warning line has only
+// the status and the error code; the database's own words (which can include values that were
+// sent, e.g. a name) go on a separate line at debug level (LOG_LEVEL=debug).
+func friendlyError(ctx context.Context, status int, raw []byte) *ServiceError {
 	var body struct {
 		Code    string `json:"code"`
 		Message string `json:"message"`
@@ -224,7 +226,8 @@ func friendlyError(status int, raw []byte) *ServiceError {
 	if status >= 500 {
 		level = "error"
 	}
-	logEvent(level, "database_refused", Row{"status": status, "code": body.Code, "message": message, "details": body.Details, "hint": body.Hint})
+	logEventCtx(ctx, level, "database_refused", Row{"status": status, "code": body.Code})
+	logEventCtx(ctx, "debug", "database_refused_details", Row{"status": status, "code": body.Code, "message": message, "details": body.Details, "hint": body.Hint})
 	switch {
 	case body.Code == "23503":
 		return badInputCode("unknown_reference", "That refers to something that doesn't exist (for example a class id).")
