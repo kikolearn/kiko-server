@@ -60,6 +60,12 @@ func TestMain(m *testing.M) {
 	code := m.Run()
 	stop()
 	world.Close()
+	// KIKO_RACE=1: the server ran with Go's race detector; any race it saw fails the run.
+	if logs := serverLogs.String(); strings.Contains(logs, "WARNING: DATA RACE") {
+		fmt.Fprintln(os.Stderr, "the race detector found a data race in the server:")
+		fmt.Fprintln(os.Stderr, logs[strings.Index(logs, "WARNING: DATA RACE"):])
+		code = 1
+	}
 	os.Exit(code)
 }
 
@@ -133,7 +139,11 @@ func (b *lockedBuffer) String() string {
 func goServer(port int, vars map[string]string) (*exec.Cmd, error) {
 	dir, _ := filepath.Abs("..")
 	binary := filepath.Join(os.TempDir(), fmt.Sprintf("kiko-server-test-%d%s", os.Getpid(), exeSuffix()))
-	build := exec.Command("go", "build", "-o", binary, ".")
+	args := []string{"build", "-o", binary}
+	if os.Getenv("KIKO_RACE") == "1" { // the race detector: slower, but finds two goroutines touching the same data
+		args = append(args, "-race")
+	}
+	build := exec.Command("go", append(args, ".")...)
 	build.Dir = dir
 	if out, err := build.CombinedOutput(); err != nil {
 		return nil, fmt.Errorf("go build: %w\n%s", err, out)
