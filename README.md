@@ -115,6 +115,11 @@ gets only the requests that ran a tool. Spans hold methods, routes (game codes h
 codes, tool names, account ids, models and token counts: never what people typed, names or
 internet addresses.
 
+The limits count calls through this server. A teacher can also
+reach the database directly with their own sign-in, so the daily change limits are a courtesy
+there; row-level security still keeps everyone to their own things, and the AI limits always hold
+(only the server has the AI key). Game joins are limited in the database itself.
+
 Limits (calls a minute, essays a day, game length, ...) are named constants at the top of the Go
 file they belong to, e.g. `config.go`, `limits.go`, `web.go`.
 

@@ -250,7 +250,21 @@ templ GamePage(teacher string, g GameView) {
 			<p class="code">{ g.Code }</p>
 			if g.Open {
 				<p class="small muted">Open until { when(g.Closes) }</p>
-				<form method="post" action={ templ.SafeURL("/teach/games/" + g.Code + "/close") }><button class="secondary" type="submit">Close the game now</button></form>
+				<div class="row" style="justify-content:center">
+					<form method="post" action={ templ.SafeURL("/teach/games/" + g.Code + "/lock") }>
+						if g.Locked {
+							<input type="hidden" name="locked" value="off"/>
+							<button class="secondary" type="submit">Let new players join</button>
+						} else {
+							<input type="hidden" name="locked" value="on"/>
+							<button class="secondary" type="submit">Stop new players joining</button>
+						}
+					</form>
+					<form method="post" action={ templ.SafeURL("/teach/games/" + g.Code + "/close") }><button class="secondary" type="submit">Close the game now</button></form>
+				</div>
+				if g.Locked {
+					<p class="small"><strong>New players can't join.</strong> Players already in can keep playing.</p>
+				}
 			} else {
 				<p class="small muted">Closed</p>
 			}
@@ -267,21 +281,28 @@ templ GameResults(g GameView) {
 		<p class="muted">Nobody has joined yet. This list updates by itself.</p>
 	} else if g.Kind == "quiz" {
 		<table>
-			<tr><th>#</th><th>Name</th><th>Answered</th><th>Points</th></tr>
+			<tr><th>#</th><th>Name</th><th>Answered</th><th>Points</th><th></th></tr>
 			for i, p := range g.Players {
-				<tr><td>{ strconv.Itoa(i + 1) }</td><td>{ p.Name }</td><td>{ strconv.Itoa(p.Done) } / { strconv.Itoa(g.Total) }</td><td>{ strconv.Itoa(p.Score) }</td></tr>
+				<tr><td>{ strconv.Itoa(i + 1) }</td><td>{ p.Name }</td><td>{ strconv.Itoa(p.Done) } / { strconv.Itoa(g.Total) }</td><td>{ strconv.Itoa(p.Score) }</td><td>@RemovePlayer(g.Code, p)</td></tr>
 			}
 		</table>
 	} else {
 		for _, p := range g.Players {
 			<div class="card stack">
-				<div class="row"><strong>{ p.Name }</strong><span class="pill">{ strconv.Itoa(p.Done) } of { strconv.Itoa(g.Total) } places</span></div>
+				<div class="row"><strong>{ p.Name }</strong><span class="pill">{ strconv.Itoa(p.Done) } of { strconv.Itoa(g.Total) } places</span>@RemovePlayer(g.Code, p)</div>
 				for _, a := range p.Answers {
 					<p class="small"><span class="muted">{ a.Stop } · { a.Task }:</span> { a.Answer }</p>
 				}
 			</div>
 		}
 	}
+}
+
+// RemovePlayer: take a player (e.g. a rude or made-up name) out of the game, with their answers.
+templ RemovePlayer(code string, p PlayerResult) {
+	<form method="post" action={ templ.SafeURL("/teach/games/" + code + "/players/" + p.ID + "/remove") } style="margin:0">
+		<button class="secondary small" type="submit" aria-label={ "Remove " + p.Name }>Remove</button>
+	</form>
 }
 
 // ---- Marked writing (read-only) -------------------------------------------------------------
