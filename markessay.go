@@ -296,7 +296,7 @@ func paidMarking(call *Call, args MarkEssayArgs) (Row, error) {
 			level = "ERROR"
 		}
 		// Langfuse: the AI call itself, with tokens and cost (no essay text).
-		call.Telemetry.Generation(call.TraceID, Generation{
+		call.Telemetry.Generation(call.SpanKey, Generation{
 			Name: "assess-writing", Model: r.Model, Start: r.Start, End: r.End,
 			InputTokens: r.InputTokens, OutputTokens: r.OutputTokens, Cost: r.Cost, Level: level, StatusMessage: r.Error,
 			Metadata: Row{"level": args.Level, "every_mistake": args.everyMistake(), "words": countWords(args.Text)},

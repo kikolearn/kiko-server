@@ -87,6 +87,8 @@ type FakeWorld struct {
 	tables map[string][]Row
 	// Every span sent to Langfuse: its name, trace and parent ids, and attributes.
 	Spans []Row
+	// Every span sent to the general OpenTelemetry backend (OTEL_EXPORTER_OTLP_ENDPOINT).
+	OtelSpans []Row
 	// What the pretend AI marker answers next (nil = "overloaded" error).
 	AnthropicReply Row
 	// AnthropicDelay: how long the pretend AI takes to answer (0 = at once). Real marking takes
@@ -139,6 +141,7 @@ func (w *FakeWorld) Reset() {
 		w.db.Reset()
 	}
 	w.Spans = nil
+	w.OtelSpans = nil
 	w.AnthropicReply = nil
 	w.AnthropicDelay = 0
 	w.AnthropicCalls = 0
@@ -191,6 +194,13 @@ func (w *FakeWorld) Counts() (anthropicCalls int, spans []Row) {
 	return w.AnthropicCalls, append([]Row(nil), w.Spans...)
 }
 
+// OtelSpanList: the spans the general OpenTelemetry backend received so far.
+func (w *FakeWorld) OtelSpanList() []Row {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return append([]Row(nil), w.OtelSpans...)
+}
+
 func copyRow(r Row) Row {
 	c := Row{}
 	for k, v := range r {
@@ -219,7 +229,9 @@ func (w *FakeWorld) serve(rw http.ResponseWriter, r *http.Request) {
 	case "/v1/messages":
 		w.anthropic(rw, raw)
 	case "/api/public/otel/v1/traces":
-		w.langfuse(rw, r.Header.Get("Content-Type"), raw)
+		w.otlp(rw, r.Header.Get("Content-Type"), raw, &w.Spans)
+	case "/otel/v1/traces": // a general OpenTelemetry backend (Jaeger, Tempo, ...)
+		w.otlp(rw, r.Header.Get("Content-Type"), raw, &w.OtelSpans)
 	default:
 		w.supabase(rw, r, raw)
 	}
@@ -243,9 +255,9 @@ func (w *FakeWorld) anthropic(rw http.ResponseWriter, raw []byte) {
 }
 
 // OTLP/JSON: resourceSpans → scopeSpans → spans, each with attributes [{key, value: {stringValue: …}}].
-// langfuse takes OTLP traces as JSON or protobuf (what the OpenTelemetry SDK sends); protobuf is
-// turned into the same JSON first.
-func (w *FakeWorld) langfuse(rw http.ResponseWriter, contentType string, raw []byte) {
+// otlp takes OTLP traces as JSON or protobuf (what the OpenTelemetry SDK sends); protobuf is
+// turned into the same JSON first. The spans are added to *into.
+func (w *FakeWorld) otlp(rw http.ResponseWriter, contentType string, raw []byte, into *[]Row) {
 	if strings.HasPrefix(contentType, "application/x-protobuf") {
 		var request collector.ExportTraceServiceRequest
 		if err := proto.Unmarshal(raw, &request); err != nil {
@@ -276,7 +288,7 @@ func (w *FakeWorld) langfuse(rw http.ResponseWriter, contentType string, raw []b
 					}
 				}
 				span["attrs"] = attrs
-				w.Spans = append(w.Spans, span)
+				*into = append(*into, span)
 			}
 		}
 	}

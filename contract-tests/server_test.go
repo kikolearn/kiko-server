@@ -86,6 +86,9 @@ func startServer() (stop func(), err error) {
 		"ANTHROPIC_API_KEY":        "sk-ant-test",
 		"LANGFUSE_PUBLIC_KEY":      "pk-lf-test",
 		"LANGFUSE_SECRET_KEY":      "sk-lf-test",
+		// A general OpenTelemetry backend too, sending batches every 100 ms instead of 5 s.
+		"OTEL_EXPORTER_OTLP_ENDPOINT": fake + "/otel",
+		"OTEL_BSP_SCHEDULE_DELAY":     "100",
 	}
 	cmd, err := goServer(port, vars)
 	if err != nil {
