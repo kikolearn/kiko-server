@@ -144,6 +144,13 @@ func callerForToken(ctx context.Context, cfg Config, token string) (*Caller, err
 	return caller, nil
 }
 
+// forgetToken drops a token from the memory (signing out), so it stops working at once here.
+func forgetToken(token string) {
+	tokenCache.Lock()
+	delete(tokenCache.entries, fingerprint(token))
+	tokenCache.Unlock()
+}
+
 // requireTeacher returns the caller as a teacher, or a clear "teachers only" error.
 func requireTeacher(caller *Caller) (*Teacher, error) {
 	if caller.Teacher == nil {

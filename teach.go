@@ -229,6 +229,7 @@ func (p *Pages) signUp(w http.ResponseWriter, r *http.Request) {
 func (p *Pages) signOut(w http.ResponseWriter, r *http.Request) {
 	if c, err := r.Cookie(ACCESS_COOKIE); err == nil && c.Value != "" {
 		_ = p.authCall(r.Context(), "POST", "/logout", c.Value, nil, nil)
+		forgetToken(c.Value)
 	}
 	p.forgetSession(w)
 	seeOther(w, r, "/teach/sign-in")

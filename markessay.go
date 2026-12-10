@@ -217,7 +217,13 @@ func askClaude(ctx context.Context, cfg Config, args MarkEssayArgs) (claudeAnswe
 	status := 0
 	for try := 0; try <= ANTHROPIC_RETRIES; try++ {
 		if try > 0 {
-			time.Sleep(time.Duration(math.Pow(2, float64(try-1))) * 500 * time.Millisecond) // 0.5 s, 1 s
+			wait := time.NewTimer(time.Duration(math.Pow(2, float64(try-1))) * 500 * time.Millisecond) // 0.5 s, 1 s
+			select {
+			case <-wait.C:
+			case <-ctx.Done(): // the teacher gave up, or the time ran out: don't try again
+				wait.Stop()
+				return claudeAnswer{}, status, ctx.Err()
+			}
 		}
 		req, _ := http.NewRequestWithContext(ctx, "POST", cfg.AnthropicBaseURL+"/v1/messages", bytes.NewReader(body))
 		req.Header.Set("x-api-key", cfg.AnthropicAPIKey)
