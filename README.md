@@ -52,6 +52,8 @@ and give the gateway (port 8000) a tunnel too, set as `SUPABASE_PUBLIC_URL`.
 Then ask your assistant something like: *"Make a quiz set for my A2 class on the past simple, 2
 quizzes of 8 questions, and start a game with the first one."*
 
+Example of your own client: [a lesson-prep agent](examples/lesson-prep-agent/) (Claude Agent SDK, TypeScript).
+
 ## Running it for real
 
 `docker-compose.yml` is a complete setup for one machine. For a real server:
