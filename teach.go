@@ -70,7 +70,7 @@ func (p *Pages) authCall(ctx context.Context, method, path, token string, body, 
 			Code    any    `json:"error_code"`
 		}
 		_ = json.Unmarshal(raw, &problem)
-		logEvent("warn", "auth_refused", Row{"path": path, "status": resp.StatusCode, "code": problem.Code})
+		logEventCtx(ctx, "warn", "auth_refused", Row{"path": path, "status": resp.StatusCode, "code": problem.Code})
 		message := firstNonEmpty(problem.Message, problem.Error, problem.Text, "That didn't work. Please try again.")
 		if resp.StatusCode == 401 || resp.StatusCode == 403 {
 			return notSignedIn(message)
@@ -187,7 +187,7 @@ func (p *Pages) signIn(w http.ResponseWriter, r *http.Request) {
 	if err != nil || s.AccessToken == "" {
 		problem := "That email and password don't match."
 		if err != nil && !isCode(err, "not_signed_in") && !isCode(err, "rule_broken") {
-			problem = errorText(err)
+			problem = errorText(r.Context(), err)
 		}
 		render(w, r, 200, web.SignInPage(web.SignIn{Next: next, Email: email, Problem: problem}))
 		return
@@ -206,7 +206,7 @@ func (p *Pages) signUp(w http.ResponseWriter, r *http.Request) {
 	}
 	err := p.authCall(r.Context(), "POST", "/signup", "", Row{"email": email, "password": r.FormValue("password"), "data": Row{"display_name": name}}, &answer)
 	if err != nil {
-		render(w, r, 200, web.SignInPage(web.SignIn{Next: next, Email: email, SignUp: true, Problem: errorText(err)}))
+		render(w, r, 200, web.SignInPage(web.SignIn{Next: next, Email: email, SignUp: true, Problem: errorText(r.Context(), err)}))
 		return
 	}
 	if answer.AccessToken == "" { // the project wants email confirmation first
@@ -428,6 +428,36 @@ func (p *Pages) closeGame(w http.ResponseWriter, r *http.Request, t *Teacher) {
 	seeOther(w, r, "/teach/games/"+code)
 }
 
+// lockGame: stop new players joining (locked=on), or let them join again (locked=off).
+func (p *Pages) lockGame(w http.ResponseWriter, r *http.Request, t *Teacher) {
+	code := normaliseCode(r.PathValue("code"))
+	if gameCode.MatchString(code) {
+		locked := r.FormValue("locked") == "on"
+		if _, err := newUserDb(r.Context(), p.cfg, t.Token).Update("games", Filters{"code": "eq." + code}, Row{"locked": locked}, "game"); err != nil {
+			p.failed(w, r, err)
+			return
+		}
+	}
+	seeOther(w, r, "/teach/games/"+code)
+}
+
+// removePlayer takes a player (and their answers) out of one of the teacher's games.
+func (p *Pages) removePlayer(w http.ResponseWriter, r *http.Request, t *Teacher) {
+	code, id := normaliseCode(r.PathValue("code")), r.PathValue("id")
+	if gameCode.MatchString(code) && isUUID(id) {
+		db := newUserDb(r.Context(), p.cfg, t.Token)
+		game, err := db.SelectOne("games", "id", Filters{"code": "eq." + code}, "game")
+		if err == nil {
+			err = db.Delete("players", Filters{"id": "eq." + id, "game_id": "eq." + str(game["id"])}, "player")
+		}
+		if err != nil && !isCode(err, "not_found") { // already removed: fine
+			p.failed(w, r, err)
+			return
+		}
+	}
+	seeOther(w, r, "/teach/games/"+code)
+}
+
 func (p *Pages) game(w http.ResponseWriter, r *http.Request, t *Teacher) {
 	code := normaliseCode(r.PathValue("code"))
 	if !gameCode.MatchString(code) {
@@ -448,14 +478,14 @@ func (p *Pages) game(w http.ResponseWriter, r *http.Request, t *Teacher) {
 
 // gameResults: a game and how every player is doing, as the teacher sees it (RLS: their own only).
 func gameResults(db *UserDb, cfg Config, code string) (web.GameView, error) {
-	game, err := db.SelectOne("games", "id,code,kind,title,closes_at,quiz_set_id,quiz,tour_id", Filters{"code": "eq." + code}, "game")
+	game, err := db.SelectOne("games", "id,code,kind,title,closes_at,locked,quiz_set_id,quiz,tour_id", Filters{"code": "eq." + code}, "game")
 	if err != nil {
 		return web.GameView{}, err
 	}
 	closes := parseTime(game["closes_at"])
 	view := web.GameView{
 		Code: code, Kind: str(game["kind"]), Title: str(game["title"]), PlayURL: playURL(cfg, code),
-		QRSVG: qrSVG(playURL(cfg, code)), Open: closes.After(time.Now()), Closes: closes,
+		QRSVG: qrSVG(playURL(cfg, code)), Open: closes.After(time.Now()), Closes: closes, Locked: game["locked"] == true,
 	}
 	if view.Kind == "quiz" {
 		questions, err := db.Select("quiz_questions", "id", Filters{"set_id": "eq." + str(game["quiz_set_id"]), "quiz": "eq." + str(game["quiz"])}, "")
@@ -463,12 +493,12 @@ func gameResults(db *UserDb, cfg Config, code string) (web.GameView, error) {
 			return view, err
 		}
 		view.Total = len(questions)
-		players, err := db.Select("players", "name,joined_at,quiz_answers(points)", Filters{"game_id": "eq." + str(game["id"])}, "joined_at.asc")
+		players, err := db.Select("players", "id,name,joined_at,quiz_answers(points)", Filters{"game_id": "eq." + str(game["id"])}, "joined_at.asc")
 		if err != nil {
 			return view, err
 		}
 		for _, pl := range players {
-			result := web.PlayerResult{Name: str(pl["name"])}
+			result := web.PlayerResult{ID: str(pl["id"]), Name: str(pl["name"])}
 			for _, a := range asList(pl["quiz_answers"]) {
 				m, _ := a.(map[string]any)
 				result.Done++
@@ -493,12 +523,12 @@ func gameResults(db *UserDb, cfg Config, code string) (web.GameView, error) {
 			taskNames[str(stop["id"])+"/"+str(m["id"])] = str(m["prompt"])
 		}
 	}
-	players, err := db.Select("players", "name,joined_at,tour_visits(stop_id),tour_answers(stop_id,task_id,answer)", Filters{"game_id": "eq." + str(game["id"])}, "joined_at.asc")
+	players, err := db.Select("players", "id,name,joined_at,tour_visits(stop_id),tour_answers(stop_id,task_id,answer)", Filters{"game_id": "eq." + str(game["id"])}, "joined_at.asc")
 	if err != nil {
 		return view, err
 	}
 	for _, pl := range players {
-		result := web.PlayerResult{Name: str(pl["name"]), Done: len(asList(pl["tour_visits"]))}
+		result := web.PlayerResult{ID: str(pl["id"]), Name: str(pl["name"]), Done: len(asList(pl["tour_visits"]))}
 		for _, a := range asList(pl["tour_answers"]) {
 			m, _ := a.(map[string]any)
 			stop := str(m["stop_id"])

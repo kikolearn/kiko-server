@@ -85,6 +85,41 @@ and give the gateway (port 8000) a tunnel too, set as `SUPABASE_PUBLIC_URL`.
 Then ask your assistant something like: *"Make a quiz set for my A2 class on the past simple, 2
 quizzes of 8 questions, and start a game with the first one."*
 
+## Use the web API
+
+Everything an assistant can do over MCP is also a plain web API under `/api/v1` (interactive docs
+at `/docs`). It works as a teacher, so it needs that teacher's sign-in token from Supabase Auth.
+With the quick-start stack (gateway on port 8000, the key from `.env`'s `PUBLISHABLE_KEY`):
+
+```sh
+TOKEN=$(curl -s "http://localhost:8000/auth/v1/token?grant_type=password" \
+  -H "apikey: $PUBLISHABLE_KEY" -H "Content-Type: application/json" \
+  -d '{"email":"you@example.org","password":"your password"}' | jq -r .access_token)
+
+curl -s http://localhost:8080/api/v1/me -H "Authorization: Bearer $TOKEN"
+curl -s http://localhost:8080/api/v1/quiz-sets -H "Authorization: Bearer $TOKEN"
+```
+
+The token lasts an hour. Errors come back as `application/problem+json` with a `code` you can act on.
+
+## Upgrade and back up
+
+**Upgrade** (compose): `git pull`, then `docker compose up -d --build`. The `migrate` service runs
+every file in `supabase/migrations/` again at each start. There is no table of applied migrations,
+so every migration must be safe to run twice (`create ... if not exists`, `create or replace`,
+`drop policy if exists`): CONTRIBUTING asks for that, and CI starts from an empty database each time.
+See `CHANGELOG.md` for what changed.
+
+**Back up** the database (everything is in it, sign-in accounts included):
+
+```sh
+docker compose exec -T db pg_dump -U postgres -Fc postgres > kiko-$(date +%F).dump
+# restore into a fresh stack:
+docker compose exec -T db pg_restore -U postgres -d postgres --clean --if-exists < kiko-2026-12-10.dump
+```
+
+Keep the `.env` file too: its `JWT_SECRET` and passwords must match the database.
+
 ## Running it for real
 
 `docker-compose.yml` is a complete setup for one machine. For a real server:
@@ -120,15 +155,46 @@ All settings are environment variables; `.env.example` lists every one with a no
 | `PUBLIC_URL` | Where people reach this server. Links, QR codes and the MCP address use it. |
 | `ANTHROPIC_API_KEY` | For the AI marker (`mark_essay`). Optional. |
 | `MARKING_GUIDE_FILE`, `MARKER_RULES_FILE` | Your own marking rules (Markdown) instead of the generic CEFR ones in `shared/`. |
-| `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL` | Tracing of every tool call in [Langfuse](https://langfuse.com). Optional. |
+| `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL` | Tracing of every tool call and AI call (model, tokens, cost) in [Langfuse](https://langfuse.com). Optional. |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | Traces of every request to any OpenTelemetry backend (Jaeger, Tempo, Honeycomb, ...), e.g. `http://jaeger:4318`. The standard `OTEL_EXPORTER_OTLP_*` and `OTEL_SERVICE_NAME` settings work too. Optional. |
 | `AI_SPEND_USD_PER_DAY_TOTAL` | The most the whole server spends on the AI marker a day, in US dollars (default 10; 0 switches it off). |
 | `WEB_PLAYER` | `on` (default): the web player, teacher pages and game tools. `off`: only `/mcp` and the web API, for a server that sits behind your own app. |
+| `LOG_LEVEL` | `debug`, `info` (default), `warn` or `error`. Debug adds the database's own words when it refuses something. |
 | `ADDRESS_HEADER` | Behind a proxy (Cloud Run, Caddy, nginx): the header with the caller's address, usually `X-Forwarded-For`. Leave it empty without a proxy: anyone can write that header themselves. |
+
+### Logs and personal data
+
+The server writes one JSON line per event to standard output (Cloud Run, Docker and most hosts
+collect it). Every request gets one `request` line (method, route, status, time) and an id, sent
+back as `X-Request-Id` and put on every line written for that request, so you can find them
+together. A request id sent by a proxy in front is kept.
+
+The logs are kept free of names: a tool call is logged with the account's id (`user_id`), never
+the username or email, and game codes are hidden in routes. When the database refuses something,
+its own words (which can include what a teacher typed) are only logged with `LOG_LEVEL=debug`.
+Essays and quiz text are never logged. A crash (panic) is logged with its stack trace.
+
+### Traces
+
+With `OTEL_EXPORTER_OTLP_ENDPOINT` set, every request is a trace: a span for the request, one for
+each tool call, and one for each call to Supabase or the AI. A `traceparent` header from a proxy
+or caller is carried on, and every log line of a request has its `trace_id`. Langfuse, if set up,
+gets only the requests that ran a tool. Spans hold methods, routes (game codes hidden), status
+codes, tool names, account ids, models and token counts: never what people typed, names or
+internet addresses.
+
+The limits count calls through this server. A teacher can also
+reach the database directly with their own sign-in, so the daily change limits are a courtesy
+there; row-level security still keeps everyone to their own things, and the AI limits always hold
+(only the server has the AI key). Game joins are limited in the database itself.
 
 Limits (calls a minute, essays a day, game length, ...) are named constants at the top of the Go
 file they belong to, e.g. `config.go`, `limits.go`, `web.go`.
 
 ## How the code is laid out
+
+The tables and their row-level security rules: [docs/data-model.md](docs/data-model.md).
+
 
 It is a plain Go program (`package main`) with the web pages in `web/`. If you know Java:
 

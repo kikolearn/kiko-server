@@ -26,8 +26,8 @@ func TestEveryToolHasAHandler(t *testing.T) {
 	}
 }
 
-// The message next to the essay is exactly what the marker builds (examples in marker.json).
-func TestUserMessageMatchesTheEdgeFunction(t *testing.T) {
+// The message next to the essay is exactly what the marker's examples say (shared/marker.json).
+func TestUserMessageMatchesTheMarkerExamples(t *testing.T) {
 	if len(MARKER.Examples) == 0 {
 		t.Fatal("marker.json has no examples")
 	}

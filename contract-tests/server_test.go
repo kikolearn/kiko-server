@@ -50,6 +50,9 @@ func TestMain(m *testing.M) {
 		}
 		world.db = db
 		fmt.Println("using the real database (Postgres + PostgREST)")
+	} else {
+		fmt.Println("NOTE: the tests that need the real database (the web player, the teacher pages, row-level")
+		fmt.Println("security, calls at once) are SKIPPED. Run them with Docker: KIKO_DB=real go test ./...")
 	}
 	stop, err := startServer()
 	if err != nil {
@@ -60,6 +63,12 @@ func TestMain(m *testing.M) {
 	code := m.Run()
 	stop()
 	world.Close()
+	// KIKO_RACE=1: the server ran with Go's race detector; any race it saw fails the run.
+	if logs := serverLogs.String(); strings.Contains(logs, "WARNING: DATA RACE") {
+		fmt.Fprintln(os.Stderr, "the race detector found a data race in the server:")
+		fmt.Fprintln(os.Stderr, logs[strings.Index(logs, "WARNING: DATA RACE"):])
+		code = 1
+	}
 	os.Exit(code)
 }
 
@@ -86,14 +95,17 @@ func startServer() (stop func(), err error) {
 		"ANTHROPIC_API_KEY":        "sk-ant-test",
 		"LANGFUSE_PUBLIC_KEY":      "pk-lf-test",
 		"LANGFUSE_SECRET_KEY":      "sk-lf-test",
+		// A general OpenTelemetry backend too, sending batches every 100 ms instead of 5 s.
+		"OTEL_EXPORTER_OTLP_ENDPOINT": fake + "/otel",
+		"OTEL_BSP_SCHEDULE_DELAY":     "100",
 	}
 	cmd, err := goServer(port, vars)
 	if err != nil {
 		return nil, err
 	}
 	ownGroup(cmd) // so stop() ends the server and everything it started
-	var logs bytes.Buffer
-	cmd.Stdout, cmd.Stderr = &logs, &logs
+	logs := &serverLogs
+	cmd.Stdout, cmd.Stderr = logs, logs
 	if err := cmd.Start(); err != nil {
 		return nil, err
 	}
@@ -105,11 +117,36 @@ func startServer() (stop func(), err error) {
 	return stop, nil
 }
 
+// serverLogs: everything the server under test wrote (empty when testing a server at
+// KIKO_SERVER_URL). Safe to read while the server writes.
+var serverLogs lockedBuffer
+
+type lockedBuffer struct {
+	mu  sync.Mutex
+	buf bytes.Buffer
+}
+
+func (b *lockedBuffer) Write(p []byte) (int, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.buf.Write(p)
+}
+
+func (b *lockedBuffer) String() string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.buf.String()
+}
+
 // goServer builds the server and runs it with these settings, as environment variables.
 func goServer(port int, vars map[string]string) (*exec.Cmd, error) {
 	dir, _ := filepath.Abs("..")
 	binary := filepath.Join(os.TempDir(), fmt.Sprintf("kiko-server-test-%d%s", os.Getpid(), exeSuffix()))
-	build := exec.Command("go", "build", "-o", binary, ".")
+	args := []string{"build", "-o", binary}
+	if os.Getenv("KIKO_RACE") == "1" { // the race detector: slower, but finds two goroutines touching the same data
+		args = append(args, "-race")
+	}
+	build := exec.Command("go", append(args, ".")...)
 	build.Dir = dir
 	if out, err := build.CombinedOutput(); err != nil {
 		return nil, fmt.Errorf("go build: %w\n%s", err, out)

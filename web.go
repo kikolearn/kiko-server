@@ -96,6 +96,8 @@ func newPages(cfg Config) *Pages {
 	p.mux.HandleFunc("POST /teach/games", p.teacher(p.startGame))
 	p.mux.HandleFunc("GET /teach/games/{code}", p.teacher(p.game))
 	p.mux.HandleFunc("POST /teach/games/{code}/close", p.teacher(p.closeGame))
+	p.mux.HandleFunc("POST /teach/games/{code}/lock", p.teacher(p.lockGame))
+	p.mux.HandleFunc("POST /teach/games/{code}/players/{id}/remove", p.teacher(p.removePlayer))
 	// The same addresses as the links the tools answer with (APP_URL, by default this server).
 	p.mux.HandleFunc("GET /quiz/{id}", p.teacher(p.quizSet))
 	p.mux.HandleFunc("GET /tour", p.teacher(p.tourPage))
@@ -145,7 +147,7 @@ func render(w http.ResponseWriter, r *http.Request, status int, c templ.Componen
 	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(status)
 	if err := c.Render(r.Context(), w); err != nil {
-		logEvent("error", "page_render", Row{"path": r.URL.Path, "error": err.Error()})
+		logEventCtx(r.Context(), "error", "page_render", Row{"route": routeFor(r.URL.Path), "error": err.Error()})
 	}
 }
 
@@ -159,11 +161,11 @@ func (p *Pages) message(w http.ResponseWriter, r *http.Request, status int, head
 }
 
 // errorText: the plain-English message of an error (never the database's own text).
-func errorText(err error) string {
+func errorText(ctx context.Context, err error) string {
 	if se, ok := asServiceError(err); ok {
 		return se.Message
 	}
-	logEvent("error", "page_error", Row{"error": err.Error()})
+	logEventCtx(ctx, "error", "page_error", Row{"error": err.Error()})
 	return SOMETHING_WENT_WRONG
 }
 
@@ -177,7 +179,7 @@ func (p *Pages) failed(w http.ResponseWriter, r *http.Request, err error) {
 	if se, ok := asServiceError(err); ok {
 		status = se.Status
 	}
-	p.message(w, r, status, "That didn't work", errorText(err), "Back", "/")
+	p.message(w, r, status, "That didn't work", errorText(r.Context(), err), "Back", "/")
 }
 
 func seeOther(w http.ResponseWriter, r *http.Request, to string) {
@@ -240,7 +242,7 @@ func (p *Pages) codePage(w http.ResponseWriter, r *http.Request) {
 func (p *Pages) findGame(w http.ResponseWriter, r *http.Request) {
 	game, err := p.openGame(r.Context(), r.FormValue("code"))
 	if err != nil {
-		render(w, r, 200, web.CodePage(errorText(err)))
+		render(w, r, 200, web.CodePage(errorText(r.Context(), err)))
 		return
 	}
 	if game == nil {
@@ -290,7 +292,7 @@ func (p *Pages) join(w http.ResponseWriter, r *http.Request) {
 	secret := randomSecret()
 	var playerID string
 	if err := p.anon(r.Context()).RPC("play_join", Row{"p_code": code, "p_name": name, "p_secret": secret}, &playerID); err != nil {
-		render(w, r, 200, web.JoinPage(gameInfo(game), name, errorText(err)))
+		render(w, r, 200, web.JoinPage(gameInfo(game), name, errorText(r.Context(), err)))
 		return
 	}
 	closes := parseTime(game["closes_at"])
@@ -598,7 +600,7 @@ func (p *Pages) reachStop(w http.ResponseWriter, r *http.Request) {
 			seeOther(w, r, "/play/tour/"+code)
 			return
 		}
-		problem = errorText(err)
+		problem = errorText(r.Context(), err)
 	}
 	p.stopCard(w, r, code, stopID, problem)
 }

@@ -26,11 +26,25 @@ Thanks for helping! Bug reports, ideas and pull requests are all welcome.
    ```
    gofmt -l .
    go vet ./...
-   go test ./...
+   go test -race ./...
    cd contract-tests && go test ./...
+   KIKO_DB=real go test ./...   # needs Docker: the web player, teacher pages and database rules
    ```
 
-7. Open the pull request and describe what changed and why.
+   Without `KIKO_DB=real` about a third of the contract tests are skipped (the run says so). CI
+   runs both, with the race detector.
+
+7. Open the pull request and describe what changed and why. CI then also runs `golangci-lint`,
+   `govulncheck`, the `templ generate` check, the contract tests against a real database, the
+   compose quick start and a lint of `shared/openapi.json`; every night it fuzzes and load-tests.
+
+## Style notes
+
+- **`UPPER_CASE` constants are on purpose.** Every limit or setting (calls a minute, word limits,
+  how long things are kept) is a named constant at the top of its file, in upper case so it stands
+  out, not a number buried in the code. Go style would say `maxStops`; here findability wins.
+- Write comments and messages in plain English for a teacher or a new contributor.
+- Add a line to `CHANGELOG.md` under "Unreleased" for anything a server owner would notice.
 
 ## Releasing (maintainers)
 

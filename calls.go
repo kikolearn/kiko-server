@@ -34,7 +34,7 @@ type Call struct {
 	Teacher   *Teacher
 	DB        *UserDb
 	Telemetry *Telemetry
-	TraceID   string
+	SpanKey   string // the tool call's span, for Telemetry.Generation
 	// For the saves in SAVES_COUNTED_IN_DATABASE: what to pass to their database function.
 	Change ChangeCount
 }
@@ -48,23 +48,24 @@ type Work func(call *Call) (any, error)
 // `name` is what Langfuse, the logs and the usage table show, e.g. "create_quiz_set".
 func runCall(ctx context.Context, cfg Config, caller *Caller, telemetry *Telemetry, name string, kind Kind, tags []string, work Work) (any, error) {
 	started := time.Now()
-	role, username := "not a teacher", ""
+	role := "not a teacher"
 	if caller.Teacher != nil {
-		role, username = caller.Teacher.Role, caller.Teacher.Username
+		role = caller.Teacher.Role
 	}
-	traceID := telemetry.Trace(name, caller.UserID, Row{"role": role, "client": caller.ClientID, "kind": string(kind)}, append(tags, string(kind)))
+	ctx, spanKey := telemetry.Trace(ctx, name, caller.UserID, Row{"role": role, "client": caller.ClientID, "kind": string(kind)}, append(tags, string(kind)))
 
 	// finish writes the log line and closes the trace, whatever happened.
 	finish := func(outcome string, fields Row) {
 		ms := int(time.Since(started).Milliseconds())
 		// One line per call, with fields Cloud Logging can filter on, e.g.
 		//   jsonPayload.tool="create_quiz_set" AND jsonPayload.duration_ms>2000
-		//   jsonPayload.teacher="ana" AND jsonPayload.outcome!="ok"
-		// trace_id is the Langfuse trace, to jump from a log line to its trace.
+		//   jsonPayload.user_id="..." AND jsonPayload.outcome!="ok"
+		// trace_id (added to every line of the request) is the trace, to jump from a log line to it.
+		// Personal data: only the account's id (no username or email), so the logs say who did
+		// what without naming anyone; the id leads to the person only through the database.
 		line := Row{
 			"tool": name, "kind": string(kind), "outcome": outcome, "duration_ms": ms,
-			"user_id": caller.UserID, "teacher": username, "role": role, "client": caller.ClientID,
-			"trace_id": traceID,
+			"user_id": caller.UserID, "role": role, "client": caller.ClientID,
 		}
 		output := Row{"outcome": outcome, "ms": ms}
 		for k, v := range fields {
@@ -73,15 +74,15 @@ func runCall(ctx context.Context, cfg Config, caller *Caller, telemetry *Telemet
 		if s, ok := fields["status"]; ok {
 			output["status"] = s
 		}
-		level, logLevel := "DEFAULT", "info"
+		level, lineLevel := "DEFAULT", "info"
 		switch outcome {
 		case "refused":
-			level = "WARNING"
+			level, lineLevel = "WARNING", "warn"
 		case "failed":
-			level, logLevel = "ERROR", "error"
+			level, lineLevel = "ERROR", "error"
 		}
-		logEvent(logLevel, "call", line)
-		telemetry.FinishTrace(traceID, output, level)
+		logEventCtx(ctx, lineLevel, "call", line)
+		telemetry.FinishTrace(spanKey, output, level)
 	}
 
 	result, err := func() (any, error) {
@@ -103,7 +104,7 @@ func runCall(ctx context.Context, cfg Config, caller *Caller, telemetry *Telemet
 		}
 		// AI: the spend cap is checked in markEssayFor, after a kept result is looked for (a kept
 		// result costs nothing, so it is given even when today's AI budget is spent).
-		return work(&Call{Ctx: ctx, Cfg: cfg, Teacher: teacher, DB: db, Telemetry: telemetry, TraceID: traceID, Change: change})
+		return work(&Call{Ctx: ctx, Cfg: cfg, Teacher: teacher, DB: db, Telemetry: telemetry, SpanKey: spanKey, Change: change})
 	}()
 
 	if err == nil {
