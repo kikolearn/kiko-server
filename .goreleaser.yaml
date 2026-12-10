@@ -28,6 +28,8 @@ dockers_v2:
     labels:
       org.opencontainers.image.source: https://github.com/kikolearn/kiko-server
       org.opencontainers.image.licenses: AGPL-3.0-only
+      # Proves to the official MCP Registry that this image belongs to the server in server.json.
+      io.modelcontextprotocol.server.name: io.github.kikolearn/kiko-server
 
 changelog:
   use: github
