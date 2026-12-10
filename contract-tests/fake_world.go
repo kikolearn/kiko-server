@@ -87,6 +87,9 @@ type FakeWorld struct {
 	Spans []Row
 	// What the pretend AI marker answers next (nil = "overloaded" error).
 	AnthropicReply Row
+	// AnthropicDelay: how long the pretend AI takes to answer (0 = at once). Real marking takes
+	// up to a minute or two; a delay lets tests send several calls that overlap.
+	AnthropicDelay time.Duration
 	AnthropicCalls int
 	server         *httptest.Server
 	nextID         int
@@ -135,6 +138,7 @@ func (w *FakeWorld) Reset() {
 	}
 	w.Spans = nil
 	w.AnthropicReply = nil
+	w.AnthropicDelay = 0
 	w.AnthropicCalls = 0
 	w.failTable = ""
 }
@@ -171,6 +175,13 @@ func (w *FakeWorld) SetAnthropicReply(reply Row) {
 	w.AnthropicReply = reply
 }
 
+// SetAnthropicDelay sets how long the pretend AI marker takes to answer.
+func (w *FakeWorld) SetAnthropicDelay(d time.Duration) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	w.AnthropicDelay = d
+}
+
 // Counts returns how often Claude was called and the Langfuse spans so far.
 func (w *FakeWorld) Counts() (anthropicCalls int, spans []Row) {
 	w.mu.Lock()
@@ -193,6 +204,12 @@ func writeJSON(rw http.ResponseWriter, status int, body any) {
 }
 
 func (w *FakeWorld) serve(rw http.ResponseWriter, r *http.Request) {
+	if r.URL.Path == "/v1/messages" {
+		w.mu.Lock()
+		delay := w.AnthropicDelay
+		w.mu.Unlock()
+		time.Sleep(delay) // outside the lock, so overlapping calls really overlap
+	}
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	raw, _ := io.ReadAll(r.Body)
