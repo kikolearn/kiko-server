@@ -25,7 +25,11 @@ for a real Postgres loaded with every file in `../supabase/migrations` (tables, 
 row-level security) and a real PostgREST (what Supabase runs for `/rest/v1`), both started by
 testcontainers-go. Sign-in, Claude and Langfuse stay pretend. It shows that the server's database
 calls and the real RLS rules work, not just the pretend copy. The game tests (`games_test.go`:
-the web player, students who aren't signed in) only run in this mode.
+the web player, students who aren't signed in), the teacher pages (`teach_test.go`) and the
+calls-at-once tests (`atonce_test.go`) only run in this mode.
+
+**With the race detector:** `KIKO_RACE=1 go test -race ./...` builds the server with `-race`; any
+data race it reports fails the run. CI always does this.
 
 ## How it works (for a Java developer)
 

@@ -54,10 +54,12 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-      - run: go vet ./... && go test -count=1 ./...
-      - name: Contract tests (pretend Supabase, Claude and Langfuse)
-        run: go vet ./... && go test -count=1 -v ./...
+      - run: go vet ./... && go test -race -count=1 ./...
+      - name: Contract tests (pretend Supabase, Claude and Langfuse; server built with -race)
+        run: go vet ./... && go test -race -count=1 -v ./...
         working-directory: contract-tests
+        env:
+          KIKO_RACE: "1"
 
   real-database:
     # The contract tests on a real Postgres (every migration, with its row-level security) and a
@@ -70,10 +72,11 @@ jobs:
         with:
           go-version-file: contract-tests/go.mod
           cache-dependency-path: contract-tests/go.sum
-      - run: go test -count=1 -v ./...
+      - run: go test -race -count=1 -v ./...
         working-directory: contract-tests
         env:
           KIKO_DB: real
+          KIKO_RACE: "1"
 
   compose:
     # The quick start from the README really works: start everything, sign up, see the examples.
