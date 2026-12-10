@@ -71,10 +71,12 @@ func newRouter(cfg Config) http.Handler {
 		}()
 		path := r.URL.Path
 		switch {
-		case path == "/" && strings.Contains(r.Header.Get("Accept"), "text/html"):
+		case path == "/" && cfg.WebPlayer && strings.Contains(r.Header.Get("Accept"), "text/html"):
 			http.Redirect(w, r, "/play", http.StatusSeeOther) // a browser: the player
-		case path == "/":
+		case path == "/" && cfg.WebPlayer:
 			writeJSON(w, 200, Row{"ok": true, "mcp": "/mcp", "web_api_docs": "/docs", "play": "/play", "teachers": "/teach"})
+		case path == "/":
+			writeJSON(w, 200, Row{"ok": true, "mcp": "/mcp", "web_api_docs": "/docs"})
 		case path == "/health":
 			writeJSON(w, 200, Row{"ok": true})
 		case path == METADATA_PATH || path == "/.well-known/oauth-protected-resource":
@@ -88,7 +90,7 @@ func newRouter(cfg Config) http.Handler {
 		case path == "/openapi.json":
 			w.Header().Set("Access-Control-Allow-Origin", "*")
 			writeJSON(w, 200, openAPISpec(cfg))
-		case pages.Handles(r):
+		case cfg.WebPlayer && pages.Handles(r):
 			pagesHandler.ServeHTTP(w, r)
 		default:
 			writeError(w, r, withCode("no_such_route", "There's no such page here."))

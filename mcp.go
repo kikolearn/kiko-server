@@ -255,10 +255,13 @@ func toolInputSchema(name string) map[string]any {
 
 // buildMCPServer makes the server for one request, for one caller.
 func buildMCPServer(ctx context.Context, cfg Config, caller *Caller, telemetry *Telemetry) *mcp.Server {
-	server := mcp.NewServer(&mcp.Implementation{Name: "Classroom tools", Version: TOOLS_VERSION}, &mcp.ServerOptions{Instructions: MCP_INSTRUCTIONS})
+	server := mcp.NewServer(&mcp.Implementation{Name: "Classroom tools", Version: TOOLS_VERSION}, &mcp.ServerOptions{Instructions: mcpInstructions(cfg)})
 	addCardPage(server)
 	handlers := toolHandlers(cfg.AppURL)
 	for _, tool := range toolDefinitions() {
+		if !cfg.ToolOn(tool.Name) {
+			continue
+		}
 		handler, ok := handlers[tool.Name]
 		if !ok {
 			panic("tools.json has " + tool.Name + " but mcp.go has no handler for it")
@@ -266,6 +269,20 @@ func buildMCPServer(ctx context.Context, cfg Config, caller *Caller, telemetry *
 		server.AddTool(tool, toolFunc(ctx, cfg, caller, telemetry, tool, handler))
 	}
 	return server
+}
+
+// mcpInstructions: what assistants are told; without the web player, not the part about games.
+func mcpInstructions(cfg Config) string {
+	if cfg.WebPlayer {
+		return MCP_INSTRUCTIONS
+	}
+	var kept []string
+	for _, part := range strings.Split(MCP_INSTRUCTIONS, "\n\n") {
+		if !strings.HasPrefix(part, "Playing with a class") {
+			kept = append(kept, part)
+		}
+	}
+	return strings.Join(kept, "\n\n")
 }
 
 // toolFunc wraps a handler: check the arguments, run it through runCall, build the answer.

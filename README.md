@@ -89,6 +89,7 @@ All settings are environment variables; `.env.example` lists every one with a no
 | `MARKING_GUIDE_FILE`, `MARKER_RULES_FILE` | Your own marking rules (Markdown) instead of the generic CEFR ones in `shared/`. |
 | `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL` | Tracing of every tool call in [Langfuse](https://langfuse.com). Optional. |
 | `AI_SPEND_USD_PER_DAY_TOTAL` | The most the whole server spends on the AI marker a day, in US dollars (default 10; 0 switches it off). |
+| `WEB_PLAYER` | `on` (default): the web player, teacher pages and game tools. `off`: only `/mcp` and the web API, for a server that sits behind your own app. |
 | `ADDRESS_HEADER` | Behind a proxy (Cloud Run, Caddy, nginx): the header with the caller's address, usually `X-Forwarded-For`. Leave it empty without a proxy: anyone can write that header themselves. |
 
 Limits (calls a minute, essays a day, game length, ...) are named constants at the top of the Go

@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"math"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -41,6 +42,9 @@ const (
 	DEFAULT_LANGFUSE_URL = "https://cloud.langfuse.com"
 )
 
+// The tools that need the web player (students play on /play). WEB_PLAYER=off leaves them out.
+var GAME_TOOLS = []string{"start_game", "get_game_results"}
+
 // Roles that may use the teacher tools (teachers.role in the database).
 var TEACHER_ROLES = []string{"admin", "teacher", "guest_teacher"}
 
@@ -73,7 +77,11 @@ type Config struct {
 	// (the default): the address that connected. Never set it without a proxy: anyone can write
 	// that header themselves and so dodge the per-minute limits.
 	AddressHeader string
-	Port          string
+	// WEB_PLAYER: on (the default) serves the web player (/play) and the teacher pages (/teach ...)
+	// and offers the game tools. off: only the MCP server and the web API, for a server that sits
+	// behind another app which has its own player and pages.
+	WebPlayer bool
+	Port      string
 }
 
 // loadConfig reads the settings. It refuses to start without the two Supabase settings, so a
@@ -96,6 +104,14 @@ func loadConfig() (Config, error) {
 		MarkerRulesFile:        env("MARKER_RULES_FILE", ""),
 		AddressHeader:          addressHeader(),
 		Port:                   port,
+	}
+	switch strings.ToLower(strings.TrimSpace(env("WEB_PLAYER", "on"))) {
+	case "on", "true", "1", "yes":
+		cfg.WebPlayer = true
+	case "off", "false", "0", "no":
+		cfg.WebPlayer = false
+	default:
+		return cfg, fmt.Errorf("WEB_PLAYER must be on or off")
 	}
 	total, err := strconv.ParseFloat(env("AI_SPEND_USD_PER_DAY_TOTAL", fmt.Sprint(DEFAULT_AI_SPEND_USD_PER_DAY_TOTAL)), 64)
 	if err != nil || total < 0 || math.IsNaN(total) || math.IsInf(total, 0) {
@@ -145,6 +161,11 @@ func useOwnMarkingRules(cfg Config) error {
 // AuthIssuerURL is where assistants sign in: Supabase Auth's OAuth 2.1 server.
 // It is the public address: the assistant's browser goes there.
 func (c Config) AuthIssuerURL() string { return c.SupabasePublicURL + "/auth/v1" }
+
+// ToolOn: false for the game tools when the web player is off (WEB_PLAYER=off).
+func (c Config) ToolOn(name string) bool {
+	return c.WebPlayer || !slices.Contains(GAME_TOOLS, name)
+}
 
 // addressHeader: ADDRESS_HEADER, where empty, unset or "none" all mean "no proxy: use the address
 // that connected". (env() can't be used: it treats empty as "not set".)

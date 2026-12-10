@@ -259,7 +259,15 @@ type API struct {
 	routes []*Route
 }
 
-func newAPI(cfg Config) *API { return &API{cfg: cfg, routes: routes(cfg.AppURL)} }
+func newAPI(cfg Config) *API {
+	var on []*Route
+	for _, route := range routes(cfg.AppURL) {
+		if cfg.ToolOn(route.Name) {
+			on = append(on, route)
+		}
+	}
+	return &API{cfg: cfg, routes: on}
+}
 
 func (a *API) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	setCORS(w.Header())
@@ -366,6 +374,16 @@ func openAPISpec(cfg Config) map[string]any {
 		spec[k] = v
 	}
 	spec["servers"] = []Row{{"url": cfg.PublicURL}}
+	if !cfg.WebPlayer { // leave out the game routes
+		paths := map[string]any{}
+		all, _ := OPENAPI["paths"].(map[string]any)
+		for path, ops := range all {
+			if !strings.HasPrefix(path, API_PREFIX+"/games") {
+				paths[path] = ops
+			}
+		}
+		spec["paths"] = paths
+	}
 	return spec
 }
 
