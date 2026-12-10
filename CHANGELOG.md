@@ -5,6 +5,8 @@ What changed in each release. Releases are tags `vX.Y.Z`; each has binaries and 
 
 ## Unreleased
 
+## v0.3.0 (10 Dec 2026)
+
 - **Games:** the teacher can stop new players joining and remove a player; at most 60 new players a
   minute per game (checked in the database); game codes from a strong random source; teachers may
   only close or lock their games, a game must play their own quiz or tour and is open at most 14
