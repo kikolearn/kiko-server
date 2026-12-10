@@ -1,0 +1,2266 @@
+[
+  {
+    "name": "who_am_i",
+    "description": "The signed-in teacher's name and role, and the tools' version. Call this first if unsure the sign-in works.",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {}
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "list_classes",
+    "description": "The teacher's classes (id, name, target level). Use a class id to link a quiz set or tour to a class.",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {}
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "list_quiz_sets",
+    "description": "The teacher's grammar quiz sets, newest first (without the questions). Optionally only one class's.",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {
+        "class_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "get_quiz_set",
+    "description": "One quiz set with all its quizzes and questions (each question has an id for changing it).",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {
+        "set_id": {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      "required": [
+        "set_id"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    },
+    "_meta": {
+      "ui": {
+        "resourceUri": "ui://result-card/v1.html"
+      },
+      "openai/outputTemplate": "ui://result-card/v1.html",
+      "openai/toolInvocation/invoking": "Opening the quiz set…",
+      "openai/toolInvocation/invoked": "Quiz set"
+    }
+  },
+  {
+    "name": "create_quiz_set",
+    "description": "Save a new week of grammar quizzes that you have written. Returns the saved set. The teacher then plays it from \"Grammar quizzes\" on their dashboard.",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {
+        "quiz_set": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80,
+              "description": "e.g. \"Week of 30 Nov\""
+            },
+            "grammar": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string",
+                "enum": [
+                  "A1",
+                  "A2",
+                  "B1",
+                  "B2",
+                  "C1",
+                  "C2"
+                ]
+              },
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "The grammar for each level, e.g. {\"A1\": \"present simple\", \"A2\": \"past simple vs past continuous\"}."
+            },
+            "quizzes": {
+              "minItems": 1,
+              "maxItems": 10,
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "level": {
+                      "type": "string",
+                      "enum": [
+                        "A1",
+                        "A2",
+                        "B1",
+                        "B2",
+                        "C1",
+                        "C2"
+                      ],
+                      "description": "The CEFR level this question is for."
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "choose",
+                        "right-wrong",
+                        "find-mistake"
+                      ],
+                      "description": "- \"choose\": a sentence with one gap written as ___ (three underscores). 4 short options (3 only when there aren't 3 good wrong ones); exactly one is correct.\n- \"right-wrong\": one sentence, in double quotes, that is either correct or has one mistake in the target grammar. options are exactly [\"Right\", \"Wrong\"]. About half are right.\n- \"find-mistake\": a sentence with exactly one mistake in the target grammar. options are 3 or 4 short parts copied exactly from the sentence (a word or two each), in the order they appear; the answer is the wrong part."
+                    },
+                    "prompt": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 300,
+                      "description": "The sentence or question."
+                    },
+                    "options": {
+                      "minItems": 2,
+                      "maxItems": 4,
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "2 to 4 answers to choose from."
+                    },
+                    "answer": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 3,
+                      "description": "Which option is right (0 = the first)."
+                    },
+                    "why": {
+                      "default": "",
+                      "description": "One short sentence in easy English explaining the answer.",
+                      "type": "string",
+                      "maxLength": 300
+                    }
+                  },
+                  "required": [
+                    "level",
+                    "kind",
+                    "prompt",
+                    "options",
+                    "answer"
+                  ]
+                }
+              },
+              "description": "The quizzes in order; each is a list of questions (8-12 is usual)."
+            },
+            "class_id": {
+              "description": "Optional: one of the teacher's classes (see list_classes).",
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "name",
+            "grammar",
+            "quizzes"
+          ]
+        }
+      },
+      "required": [
+        "quiz_set"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    },
+    "_meta": {
+      "ui": {
+        "resourceUri": "ui://result-card/v1.html"
+      },
+      "openai/outputTemplate": "ui://result-card/v1.html",
+      "openai/toolInvocation/invoking": "Saving the quizzes…",
+      "openai/toolInvocation/invoked": "Quizzes saved"
+    }
+  },
+  {
+    "name": "add_quiz_questions",
+    "description": "Add questions to the end of quiz number `quiz` in a set. Use quiz = (number of quizzes + 1) to start a new quiz.",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {
+        "set_id": {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "quiz": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "questions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "level": {
+                "type": "string",
+                "enum": [
+                  "A1",
+                  "A2",
+                  "B1",
+                  "B2",
+                  "C1",
+                  "C2"
+                ],
+                "description": "The CEFR level this question is for."
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "choose",
+                  "right-wrong",
+                  "find-mistake"
+                ],
+                "description": "- \"choose\": a sentence with one gap written as ___ (three underscores). 4 short options (3 only when there aren't 3 good wrong ones); exactly one is correct.\n- \"right-wrong\": one sentence, in double quotes, that is either correct or has one mistake in the target grammar. options are exactly [\"Right\", \"Wrong\"]. About half are right.\n- \"find-mistake\": a sentence with exactly one mistake in the target grammar. options are 3 or 4 short parts copied exactly from the sentence (a word or two each), in the order they appear; the answer is the wrong part."
+              },
+              "prompt": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300,
+                "description": "The sentence or question."
+              },
+              "options": {
+                "minItems": 2,
+                "maxItems": 4,
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "2 to 4 answers to choose from."
+              },
+              "answer": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 3,
+                "description": "Which option is right (0 = the first)."
+              },
+              "why": {
+                "default": "",
+                "description": "One short sentence in easy English explaining the answer.",
+                "type": "string",
+                "maxLength": 300
+              }
+            },
+            "required": [
+              "level",
+              "kind",
+              "prompt",
+              "options",
+              "answer"
+            ]
+          }
+        }
+      },
+      "required": [
+        "set_id",
+        "quiz",
+        "questions"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    },
+    "_meta": {
+      "ui": {
+        "resourceUri": "ui://result-card/v1.html"
+      },
+      "openai/outputTemplate": "ui://result-card/v1.html",
+      "openai/toolInvocation/invoking": "Adding the questions…",
+      "openai/toolInvocation/invoked": "Questions added"
+    }
+  },
+  {
+    "name": "change_quiz_question",
+    "description": "Change parts of one question (only the fields you send). The whole question must still be valid.",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {
+        "question_id": {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "change": {
+          "type": "object",
+          "properties": {
+            "level": {
+              "type": "string",
+              "enum": [
+                "A1",
+                "A2",
+                "B1",
+                "B2",
+                "C1",
+                "C2"
+              ]
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "choose",
+                "right-wrong",
+                "find-mistake"
+              ]
+            },
+            "prompt": {
+              "type": "string",
+              "maxLength": 300
+            },
+            "options": {
+              "minItems": 2,
+              "maxItems": 4,
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "answer": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 3
+            },
+            "why": {
+              "type": "string",
+              "maxLength": 300
+            }
+          }
+        }
+      },
+      "required": [
+        "question_id",
+        "change"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    },
+    "_meta": {
+      "ui": {
+        "resourceUri": "ui://result-card/v1.html"
+      },
+      "openai/outputTemplate": "ui://result-card/v1.html",
+      "openai/toolInvocation/invoking": "Changing the question…",
+      "openai/toolInvocation/invoked": "Question changed"
+    }
+  },
+  {
+    "name": "update_quiz_set",
+    "description": "Change a quiz set's name, its grammar for each level (which also sets its levels; a level questions still use can't go), or its class (null for none). Only the fields you send change.",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {
+        "set_id": {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "change": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "grammar": {
+              "description": "The grammar for each level; replaces the whole list, and its levels become the set's levels.",
+              "type": "object",
+              "propertyNames": {
+                "type": "string",
+                "enum": [
+                  "A1",
+                  "A2",
+                  "B1",
+                  "B2",
+                  "C1",
+                  "C2"
+                ]
+              },
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "class_id": {
+              "description": "One of the teacher's classes, or null for no class.",
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "required": [
+        "set_id",
+        "change"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    },
+    "_meta": {
+      "ui": {
+        "resourceUri": "ui://result-card/v1.html"
+      },
+      "openai/outputTemplate": "ui://result-card/v1.html",
+      "openai/toolInvocation/invoking": "Changing the quiz set…",
+      "openai/toolInvocation/invoked": "Quiz set changed"
+    }
+  },
+  {
+    "name": "remove_quiz_question",
+    "description": "Remove one question. Returns the whole set as it is now.",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {
+        "question_id": {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      "required": [
+        "question_id"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": false
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    },
+    "_meta": {
+      "ui": {
+        "resourceUri": "ui://result-card/v1.html"
+      },
+      "openai/outputTemplate": "ui://result-card/v1.html",
+      "openai/toolInvocation/invoking": "Removing the question…",
+      "openai/toolInvocation/invoked": "Question removed"
+    }
+  },
+  {
+    "name": "delete_quiz_set",
+    "description": "Delete a whole quiz set and its questions. Ask the teacher first: this can't be undone.",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {
+        "set_id": {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      "required": [
+        "set_id"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": false
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "list_tours",
+    "description": "The teacher's GPS tours, newest first (with how many stops each has). Optionally only one class's.",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {
+        "class_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "get_tour",
+    "description": "One tour with all its stops and tasks (each stop has an id).",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {
+        "tour_id": {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      "required": [
+        "tour_id"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    },
+    "_meta": {
+      "ui": {
+        "resourceUri": "ui://result-card/v1.html"
+      },
+      "openai/outputTemplate": "ui://result-card/v1.html",
+      "openai/toolInvocation/invoking": "Opening the tour…",
+      "openai/toolInvocation/invoked": "Tour"
+    }
+  },
+  {
+    "name": "create_tour",
+    "description": "Save a new GPS walking tour. Groups choose their own stops and try to visit `aim` of them; a stop's tasks open when the group is within radius_m metres (or types its backup_code).",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {
+        "tour": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "description": {
+              "default": "",
+              "description": "One line for the teacher: where and what.",
+              "type": "string",
+              "maxLength": 300
+            },
+            "level": {
+              "type": "string",
+              "enum": [
+                "A1",
+                "A2",
+                "B1",
+                "B2",
+                "C1",
+                "C2"
+              ]
+            },
+            "meeting_point": {
+              "type": "object",
+              "properties": {
+                "lat": {
+                  "type": "number",
+                  "minimum": -90,
+                  "maximum": 90,
+                  "description": "Latitude, e.g. 51.4769"
+                },
+                "lng": {
+                  "type": "number",
+                  "minimum": -180,
+                  "maximum": 180,
+                  "description": "Longitude, e.g. -0.0005"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80,
+                  "description": "e.g. \"The Level (by the café)\""
+                }
+              },
+              "required": [
+                "lat",
+                "lng",
+                "name"
+              ]
+            },
+            "aim": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 30,
+              "description": "How many stops each group should try to visit."
+            },
+            "stops": {
+              "minItems": 1,
+              "maxItems": 30,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "description": "Only when resending a tour's stops: the stop's id from get_tour, so students' saved work still matches.",
+                    "type": "string",
+                    "maxLength": 60
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "area": {
+                    "default": "",
+                    "description": "A part of the route, shown as a heading, e.g. \"North Laine\".",
+                    "type": "string",
+                    "maxLength": 60
+                  },
+                  "at": {
+                    "type": "object",
+                    "properties": {
+                      "lat": {
+                        "type": "number",
+                        "minimum": -90,
+                        "maximum": 90,
+                        "description": "Latitude, e.g. 51.4769"
+                      },
+                      "lng": {
+                        "type": "number",
+                        "minimum": -180,
+                        "maximum": 180,
+                        "description": "Longitude, e.g. -0.0005"
+                      }
+                    },
+                    "required": [
+                      "lat",
+                      "lng"
+                    ]
+                  },
+                  "radius_m": {
+                    "default": 40,
+                    "description": "How close (metres) a group must be for the tasks to open.",
+                    "type": "integer",
+                    "minimum": 15,
+                    "maximum": 500
+                  },
+                  "clue": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300,
+                    "description": "How to find the place."
+                  },
+                  "backup_code": {
+                    "description": "A word on a sign at the stop: typing it opens the stop when GPS is poor.",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 30
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "tasks": {
+                    "minItems": 1,
+                    "maxItems": 6,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "description": "Only when changing a tour: the task's id from get_tour, to keep it.",
+                          "type": "string",
+                          "maxLength": 60
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "photo",
+                            "write",
+                            "audio",
+                            "talk"
+                          ],
+                          "description": "photo, write, audio (a sound recording) or talk (interview a person, recorded; under-18 groups only with an adult near)."
+                        },
+                        "prompt": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 300,
+                          "description": "What the group does, in easy English for the level."
+                        },
+                        "word_target": {
+                          "description": "Writing only: about how many words.",
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 5,
+                              "maximum": 300
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "prompt"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "name",
+                  "at",
+                  "clue",
+                  "tasks"
+                ]
+              }
+            },
+            "class_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "title",
+            "level",
+            "meeting_point",
+            "aim",
+            "stops"
+          ]
+        }
+      },
+      "required": [
+        "tour"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    },
+    "_meta": {
+      "ui": {
+        "resourceUri": "ui://result-card/v1.html"
+      },
+      "openai/outputTemplate": "ui://result-card/v1.html",
+      "openai/toolInvocation/invoking": "Saving the tour…",
+      "openai/toolInvocation/invoked": "Tour saved"
+    }
+  },
+  {
+    "name": "change_tour",
+    "description": "Change a tour's details. If you send `stops`, they replace ALL its stops: send each existing stop with its `id` (from get_tour) so students' saved work still matches; stops without an id are new. To change one stop use change_tour_stop; to reorder, reorder_tour_stops.",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {
+        "tour_id": {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "change": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "description": {
+              "type": "string",
+              "maxLength": 300
+            },
+            "level": {
+              "type": "string",
+              "enum": [
+                "A1",
+                "A2",
+                "B1",
+                "B2",
+                "C1",
+                "C2"
+              ]
+            },
+            "meeting_point": {
+              "type": "object",
+              "properties": {
+                "lat": {
+                  "type": "number",
+                  "minimum": -90,
+                  "maximum": 90,
+                  "description": "Latitude, e.g. 51.4769"
+                },
+                "lng": {
+                  "type": "number",
+                  "minimum": -180,
+                  "maximum": 180,
+                  "description": "Longitude, e.g. -0.0005"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80,
+                  "description": "e.g. \"The Level (by the café)\""
+                }
+              },
+              "required": [
+                "lat",
+                "lng",
+                "name"
+              ]
+            },
+            "aim": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 30
+            },
+            "stops": {
+              "minItems": 1,
+              "maxItems": 30,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "description": "Only when resending a tour's stops: the stop's id from get_tour, so students' saved work still matches.",
+                    "type": "string",
+                    "maxLength": 60
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "area": {
+                    "default": "",
+                    "description": "A part of the route, shown as a heading, e.g. \"North Laine\".",
+                    "type": "string",
+                    "maxLength": 60
+                  },
+                  "at": {
+                    "type": "object",
+                    "properties": {
+                      "lat": {
+                        "type": "number",
+                        "minimum": -90,
+                        "maximum": 90,
+                        "description": "Latitude, e.g. 51.4769"
+                      },
+                      "lng": {
+                        "type": "number",
+                        "minimum": -180,
+                        "maximum": 180,
+                        "description": "Longitude, e.g. -0.0005"
+                      }
+                    },
+                    "required": [
+                      "lat",
+                      "lng"
+                    ]
+                  },
+                  "radius_m": {
+                    "default": 40,
+                    "description": "How close (metres) a group must be for the tasks to open.",
+                    "type": "integer",
+                    "minimum": 15,
+                    "maximum": 500
+                  },
+                  "clue": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300,
+                    "description": "How to find the place."
+                  },
+                  "backup_code": {
+                    "description": "A word on a sign at the stop: typing it opens the stop when GPS is poor.",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 30
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "tasks": {
+                    "minItems": 1,
+                    "maxItems": 6,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "description": "Only when changing a tour: the task's id from get_tour, to keep it.",
+                          "type": "string",
+                          "maxLength": 60
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "photo",
+                            "write",
+                            "audio",
+                            "talk"
+                          ],
+                          "description": "photo, write, audio (a sound recording) or talk (interview a person, recorded; under-18 groups only with an adult near)."
+                        },
+                        "prompt": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 300,
+                          "description": "What the group does, in easy English for the level."
+                        },
+                        "word_target": {
+                          "description": "Writing only: about how many words.",
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 5,
+                              "maximum": 300
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "prompt"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "name",
+                  "at",
+                  "clue",
+                  "tasks"
+                ]
+              }
+            },
+            "class_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "required": [
+        "tour_id",
+        "change"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    },
+    "_meta": {
+      "ui": {
+        "resourceUri": "ui://result-card/v1.html"
+      },
+      "openai/outputTemplate": "ui://result-card/v1.html",
+      "openai/toolInvocation/invoking": "Changing the tour…",
+      "openai/toolInvocation/invoked": "Tour changed"
+    }
+  },
+  {
+    "name": "add_tour_stop",
+    "description": "Add one stop at the end of a tour.",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {
+        "tour_id": {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "stop": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "description": "Only when resending a tour's stops: the stop's id from get_tour, so students' saved work still matches.",
+              "type": "string",
+              "maxLength": 60
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "area": {
+              "default": "",
+              "description": "A part of the route, shown as a heading, e.g. \"North Laine\".",
+              "type": "string",
+              "maxLength": 60
+            },
+            "at": {
+              "type": "object",
+              "properties": {
+                "lat": {
+                  "type": "number",
+                  "minimum": -90,
+                  "maximum": 90,
+                  "description": "Latitude, e.g. 51.4769"
+                },
+                "lng": {
+                  "type": "number",
+                  "minimum": -180,
+                  "maximum": 180,
+                  "description": "Longitude, e.g. -0.0005"
+                }
+              },
+              "required": [
+                "lat",
+                "lng"
+              ]
+            },
+            "radius_m": {
+              "default": 40,
+              "description": "How close (metres) a group must be for the tasks to open.",
+              "type": "integer",
+              "minimum": 15,
+              "maximum": 500
+            },
+            "clue": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300,
+              "description": "How to find the place."
+            },
+            "backup_code": {
+              "description": "A word on a sign at the stop: typing it opens the stop when GPS is poor.",
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 30
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "tasks": {
+              "minItems": 1,
+              "maxItems": 6,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "description": "Only when changing a tour: the task's id from get_tour, to keep it.",
+                    "type": "string",
+                    "maxLength": 60
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "photo",
+                      "write",
+                      "audio",
+                      "talk"
+                    ],
+                    "description": "photo, write, audio (a sound recording) or talk (interview a person, recorded; under-18 groups only with an adult near)."
+                  },
+                  "prompt": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300,
+                    "description": "What the group does, in easy English for the level."
+                  },
+                  "word_target": {
+                    "description": "Writing only: about how many words.",
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 5,
+                        "maximum": 300
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "kind",
+                  "prompt"
+                ]
+              }
+            }
+          },
+          "required": [
+            "name",
+            "at",
+            "clue",
+            "tasks"
+          ]
+        }
+      },
+      "required": [
+        "tour_id",
+        "stop"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    },
+    "_meta": {
+      "ui": {
+        "resourceUri": "ui://result-card/v1.html"
+      },
+      "openai/outputTemplate": "ui://result-card/v1.html",
+      "openai/toolInvocation/invoking": "Adding the stop…",
+      "openai/toolInvocation/invoked": "Stop added"
+    }
+  },
+  {
+    "name": "change_tour_stop",
+    "description": "Change parts of one stop (only the fields you send; tasks, if sent, replace its tasks). The stop keeps its id and its place in the list.",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {
+        "tour_id": {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "stop_id": {
+          "type": "string"
+        },
+        "change": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "area": {
+              "type": "string",
+              "maxLength": 60
+            },
+            "at": {
+              "type": "object",
+              "properties": {
+                "lat": {
+                  "type": "number",
+                  "minimum": -90,
+                  "maximum": 90,
+                  "description": "Latitude, e.g. 51.4769"
+                },
+                "lng": {
+                  "type": "number",
+                  "minimum": -180,
+                  "maximum": 180,
+                  "description": "Longitude, e.g. -0.0005"
+                }
+              },
+              "required": [
+                "lat",
+                "lng"
+              ]
+            },
+            "radius_m": {
+              "type": "integer",
+              "minimum": 15,
+              "maximum": 500
+            },
+            "clue": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300,
+              "description": "How to find the place."
+            },
+            "backup_code": {
+              "description": "A word on a sign at the stop: typing it opens the stop when GPS is poor.",
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 30
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "tasks": {
+              "minItems": 1,
+              "maxItems": 6,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "description": "Only when changing a tour: the task's id from get_tour, to keep it.",
+                    "type": "string",
+                    "maxLength": 60
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "photo",
+                      "write",
+                      "audio",
+                      "talk"
+                    ],
+                    "description": "photo, write, audio (a sound recording) or talk (interview a person, recorded; under-18 groups only with an adult near)."
+                  },
+                  "prompt": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300,
+                    "description": "What the group does, in easy English for the level."
+                  },
+                  "word_target": {
+                    "description": "Writing only: about how many words.",
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 5,
+                        "maximum": 300
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "kind",
+                  "prompt"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "required": [
+        "tour_id",
+        "stop_id",
+        "change"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    },
+    "_meta": {
+      "ui": {
+        "resourceUri": "ui://result-card/v1.html"
+      },
+      "openai/outputTemplate": "ui://result-card/v1.html",
+      "openai/toolInvocation/invoking": "Changing the stop…",
+      "openai/toolInvocation/invoked": "Stop changed"
+    }
+  },
+  {
+    "name": "reorder_tour_stops",
+    "description": "Put a tour's stops in a new order: send every stop id (from get_tour) once, in the new order.",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {
+        "tour_id": {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "stop_ids": {
+          "minItems": 1,
+          "maxItems": 30,
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "tour_id",
+        "stop_ids"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    },
+    "_meta": {
+      "ui": {
+        "resourceUri": "ui://result-card/v1.html"
+      },
+      "openai/outputTemplate": "ui://result-card/v1.html",
+      "openai/toolInvocation/invoking": "Reordering the stops…",
+      "openai/toolInvocation/invoked": "Stops reordered"
+    }
+  },
+  {
+    "name": "remove_tour_stop",
+    "description": "Remove one stop from a tour (stop ids are in get_tour).",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {
+        "tour_id": {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "stop_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "tour_id",
+        "stop_id"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": false
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    },
+    "_meta": {
+      "ui": {
+        "resourceUri": "ui://result-card/v1.html"
+      },
+      "openai/outputTemplate": "ui://result-card/v1.html",
+      "openai/toolInvocation/invoking": "Removing the stop…",
+      "openai/toolInvocation/invoked": "Stop removed"
+    }
+  },
+  {
+    "name": "delete_tour",
+    "description": "Delete a whole tour. Ask the teacher first: this can't be undone.",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {
+        "tour_id": {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      "required": [
+        "tour_id"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": false
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "start_game",
+    "description": "Start a game so the class can play a quiz or walk a tour on their phones: answers a 6-character code and a play_link (students open it, or go to /play and type the code; no accounts) and a results_link for the teacher (a QR code to show the class, and live results). Each quiz of a set is its own game. Players' names and answers are kept with the game.",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "quiz",
+            "tour"
+          ],
+          "description": "\"quiz\": one quiz of a quiz set; \"tour\": a GPS tour."
+        },
+        "quiz_set_id": {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+          "description": "For a quiz: the quiz set."
+        },
+        "quiz": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10,
+          "description": "For a quiz: which quiz of the set (1, 2, 3 ...)."
+        },
+        "tour_id": {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+          "description": "For a tour: the tour."
+        },
+        "hours": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 336,
+          "default": 24,
+          "description": "How long the code works (1 hour to 14 days)."
+        }
+      },
+      "required": [
+        "kind"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "get_game_results",
+    "description": "How a game is going: every player (the name they typed), with points and questions answered for a quiz, or places reached and written answers for a tour.",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[A-Za-z2-9]{6}$",
+          "description": "The game's code, e.g. \"K7MPQ3\"."
+        }
+      },
+      "required": [
+        "code"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "get_marking_guide",
+    "description": "The rules for marking General English writing on this server (CEFR levels, four areas, every mistake). Read this before marking essays.",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {}
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "mark_essay",
+    "description": "Mark one student's essay with this server's AI marker (generic CEFR rules unless the server's owner set their own). Returns the feedback (level, the four areas, corrections, next steps) in the shape save_marked_essays takes (save it with marked_by \"school_marker\"). Nothing is saved. Uses the teacher's daily AI allowance; the same essay with the same settings again gives back the earlier result for free (reused: true).",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10000,
+          "description": "The student's writing, exactly as written (don't fix it)."
+        },
+        "level": {
+          "type": "string",
+          "enum": [
+            "A1",
+            "A2",
+            "B1",
+            "B2",
+            "C1",
+            "C2"
+          ],
+          "description": "The level the student studies at; comments are written for it."
+        },
+        "task": {
+          "description": "What the student was asked to write.",
+          "type": "string",
+          "maxLength": 600
+        },
+        "focus_grammar": {
+          "description": "This week's grammar point, if any.",
+          "type": "string",
+          "maxLength": 200
+        },
+        "every_mistake": {
+          "default": true,
+          "description": "true (teacher marking): list every mistake, up to 30. false: the short student list.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "text",
+        "level"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": true
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "list_class_sets",
+    "description": "The teacher's class sets of marked writing, newest first. Optionally only one class's.",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {
+        "class_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "get_class_set",
+    "description": "One class set: each student's level, area levels, summary and number of corrections.",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {
+        "set_id": {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      "required": [
+        "set_id"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    },
+    "_meta": {
+      "ui": {
+        "resourceUri": "ui://result-card/v1.html"
+      },
+      "openai/outputTemplate": "ui://result-card/v1.html",
+      "openai/toolInvocation/invoking": "Opening the class set…",
+      "openai/toolInvocation/invoked": "Class set"
+    }
+  },
+  {
+    "name": "save_marked_essays",
+    "description": "Save essays you have marked (following get_marking_guide, or from mark_essay) as a new class set for one of the teacher's General English classes. Each essay's text must be exactly what the student wrote, and every correction's \"original\" must be copied exactly from it.",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {
+        "marked_set": {
+          "type": "object",
+          "properties": {
+            "class_id": {
+              "type": "string",
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              "description": "One of the teacher's classes (see list_classes)."
+            },
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80,
+              "description": "e.g. \"Email to a friend, 30 Nov\""
+            },
+            "level": {
+              "type": "string",
+              "enum": [
+                "A1",
+                "A2",
+                "B1",
+                "B2",
+                "C1",
+                "C2"
+              ],
+              "description": "The level the class studies at (comments are written for it)."
+            },
+            "task": {
+              "default": "",
+              "description": "What the students were asked to write.",
+              "type": "string",
+              "maxLength": 600
+            },
+            "grammar_focus": {
+              "default": "",
+              "type": "string",
+              "maxLength": 200
+            },
+            "essays": {
+              "minItems": 1,
+              "maxItems": 30,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "student_name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80,
+                    "description": "e.g. \"Mai Tran\""
+                  },
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 10000,
+                    "description": "The student's writing, exactly as written."
+                  },
+                  "feedback": {
+                    "type": "object",
+                    "properties": {
+                      "cefr_level": {
+                        "type": "string",
+                        "enum": [
+                          "Pre-A1",
+                          "A1",
+                          "A2",
+                          "B1",
+                          "B2",
+                          "C1",
+                          "C2"
+                        ]
+                      },
+                      "confidence": {
+                        "type": "string",
+                        "enum": [
+                          "low",
+                          "medium",
+                          "high"
+                        ]
+                      },
+                      "level_explanation": {
+                        "type": "string",
+                        "maxLength": 600
+                      },
+                      "summary": {
+                        "type": "string",
+                        "maxLength": 1000
+                      },
+                      "strengths": {
+                        "minItems": 1,
+                        "maxItems": 5,
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "criteria": {
+                        "minItems": 4,
+                        "maxItems": 4,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "criterion": {
+                              "type": "string",
+                              "enum": [
+                                "Content",
+                                "Organisation",
+                                "Grammar",
+                                "Vocabulary"
+                              ]
+                            },
+                            "level": {
+                              "type": "string",
+                              "enum": [
+                                "Pre-A1",
+                                "A1",
+                                "A1+",
+                                "A2",
+                                "A2+",
+                                "B1",
+                                "B1+",
+                                "B2",
+                                "B2+",
+                                "C1",
+                                "C2"
+                              ]
+                            },
+                            "comment": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 600
+                            }
+                          },
+                          "required": [
+                            "criterion",
+                            "level",
+                            "comment"
+                          ]
+                        },
+                        "description": "Exactly Content, Organisation, Grammar, Vocabulary, in that order."
+                      },
+                      "corrections": {
+                        "maxItems": 30,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "original": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200,
+                              "description": "Copied exactly from the student's text."
+                            },
+                            "corrected": {
+                              "type": "string",
+                              "maxLength": 200
+                            },
+                            "explanation": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 300
+                            },
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "grammar",
+                                "vocabulary",
+                                "spelling",
+                                "punctuation",
+                                "word order",
+                                "style"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "original",
+                            "corrected",
+                            "explanation",
+                            "type"
+                          ]
+                        }
+                      },
+                      "focus_grammar": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "used_well": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "to_improve": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "comment": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "used_well",
+                              "to_improve",
+                              "comment"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "paragraphing": {
+                        "type": "object",
+                        "properties": {
+                          "comment": {
+                            "type": "string"
+                          },
+                          "new_paragraph_before": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "The first 3-6 words of each sentence that should start a paragraph."
+                          }
+                        },
+                        "required": [
+                          "comment",
+                          "new_paragraph_before"
+                        ]
+                      },
+                      "next_steps": {
+                        "minItems": 1,
+                        "maxItems": 5,
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "required": [
+                      "cefr_level",
+                      "confidence",
+                      "level_explanation",
+                      "summary",
+                      "strengths",
+                      "criteria",
+                      "corrections",
+                      "paragraphing",
+                      "next_steps"
+                    ],
+                    "description": "The same fields as mark_essay's feedback (see get_marking_guide)."
+                  },
+                  "marked_by": {
+                    "default": "assistant",
+                    "description": "\"school_marker\" when the feedback is mark_essay's result, unchanged; \"assistant\" when you marked it yourself or changed it.",
+                    "type": "string",
+                    "enum": [
+                      "school_marker",
+                      "assistant"
+                    ]
+                  }
+                },
+                "required": [
+                  "student_name",
+                  "text",
+                  "feedback"
+                ]
+              }
+            }
+          },
+          "required": [
+            "class_id",
+            "title",
+            "level",
+            "essays"
+          ]
+        }
+      },
+      "required": [
+        "marked_set"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    },
+    "_meta": {
+      "ui": {
+        "resourceUri": "ui://result-card/v1.html"
+      },
+      "openai/outputTemplate": "ui://result-card/v1.html",
+      "openai/toolInvocation/invoking": "Saving the marked writing…",
+      "openai/toolInvocation/invoked": "Marked writing saved"
+    }
+  },
+  {
+    "name": "add_marked_essays",
+    "description": "Add more marked essays (for example students who handed in late) to an existing class set.",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {
+        "set_id": {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "essays": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "student_name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80,
+                "description": "e.g. \"Mai Tran\""
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 10000,
+                "description": "The student's writing, exactly as written."
+              },
+              "feedback": {
+                "type": "object",
+                "properties": {
+                  "cefr_level": {
+                    "type": "string",
+                    "enum": [
+                      "Pre-A1",
+                      "A1",
+                      "A2",
+                      "B1",
+                      "B2",
+                      "C1",
+                      "C2"
+                    ]
+                  },
+                  "confidence": {
+                    "type": "string",
+                    "enum": [
+                      "low",
+                      "medium",
+                      "high"
+                    ]
+                  },
+                  "level_explanation": {
+                    "type": "string",
+                    "maxLength": 600
+                  },
+                  "summary": {
+                    "type": "string",
+                    "maxLength": 1000
+                  },
+                  "strengths": {
+                    "minItems": 1,
+                    "maxItems": 5,
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "criteria": {
+                    "minItems": 4,
+                    "maxItems": 4,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "criterion": {
+                          "type": "string",
+                          "enum": [
+                            "Content",
+                            "Organisation",
+                            "Grammar",
+                            "Vocabulary"
+                          ]
+                        },
+                        "level": {
+                          "type": "string",
+                          "enum": [
+                            "Pre-A1",
+                            "A1",
+                            "A1+",
+                            "A2",
+                            "A2+",
+                            "B1",
+                            "B1+",
+                            "B2",
+                            "B2+",
+                            "C1",
+                            "C2"
+                          ]
+                        },
+                        "comment": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 600
+                        }
+                      },
+                      "required": [
+                        "criterion",
+                        "level",
+                        "comment"
+                      ]
+                    },
+                    "description": "Exactly Content, Organisation, Grammar, Vocabulary, in that order."
+                  },
+                  "corrections": {
+                    "maxItems": 30,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "original": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200,
+                          "description": "Copied exactly from the student's text."
+                        },
+                        "corrected": {
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        "explanation": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 300
+                        },
+                        "type": {
+                          "type": "string",
+                          "enum": [
+                            "grammar",
+                            "vocabulary",
+                            "spelling",
+                            "punctuation",
+                            "word order",
+                            "style"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "original",
+                        "corrected",
+                        "explanation",
+                        "type"
+                      ]
+                    }
+                  },
+                  "focus_grammar": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "used_well": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "to_improve": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "comment": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "used_well",
+                          "to_improve",
+                          "comment"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "paragraphing": {
+                    "type": "object",
+                    "properties": {
+                      "comment": {
+                        "type": "string"
+                      },
+                      "new_paragraph_before": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "The first 3-6 words of each sentence that should start a paragraph."
+                      }
+                    },
+                    "required": [
+                      "comment",
+                      "new_paragraph_before"
+                    ]
+                  },
+                  "next_steps": {
+                    "minItems": 1,
+                    "maxItems": 5,
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "cefr_level",
+                  "confidence",
+                  "level_explanation",
+                  "summary",
+                  "strengths",
+                  "criteria",
+                  "corrections",
+                  "paragraphing",
+                  "next_steps"
+                ],
+                "description": "The same fields as mark_essay's feedback (see get_marking_guide)."
+              },
+              "marked_by": {
+                "default": "assistant",
+                "description": "\"school_marker\" when the feedback is mark_essay's result, unchanged; \"assistant\" when you marked it yourself or changed it.",
+                "type": "string",
+                "enum": [
+                  "school_marker",
+                  "assistant"
+                ]
+              }
+            },
+            "required": [
+              "student_name",
+              "text",
+              "feedback"
+            ]
+          }
+        }
+      },
+      "required": [
+        "set_id",
+        "essays"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    },
+    "_meta": {
+      "ui": {
+        "resourceUri": "ui://result-card/v1.html"
+      },
+      "openai/outputTemplate": "ui://result-card/v1.html",
+      "openai/toolInvocation/invoking": "Adding the essays…",
+      "openai/toolInvocation/invoked": "Essays added"
+    }
+  }
+]

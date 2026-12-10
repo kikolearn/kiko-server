@@ -1,0 +1,10 @@
+# Security
+
+Please **don't** report security problems in public issues.
+
+Use GitHub's private reporting instead: the **Security** tab of this repository → **Report a
+vulnerability**. Tell us what you found and how to see it happen. We'll answer within a week and
+tell you when it's fixed.
+
+Things we especially want to hear about: a teacher seeing or changing another teacher's things, a
+student seeing quiz answers before answering, or any way round the sign-in.

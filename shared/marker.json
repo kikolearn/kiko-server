@@ -1,0 +1,68 @@
+{
+  "model": "claude-haiku-5-5",
+  "effort": "medium",
+  "max_tokens": 8000,
+  "max_tokens_every_mistake": 14000,
+  "min_words": 20,
+  "max_words": 600,
+  "cefr_levels": [
+    "Pre-A1",
+    "A1",
+    "A2",
+    "B1",
+    "B2",
+    "C1",
+    "C2"
+  ],
+  "student_levels": [
+    "A1",
+    "A2",
+    "B1",
+    "B2",
+    "C1",
+    "C2"
+  ],
+  "reader_level": {
+    "A1": "A1 reader: every sentence about eight words or fewer, very common words only, no grammar terms except verb, past, full stop and capital letter, and an example instead of a rule.",
+    "A2": "A2 reader: short sentences and common words; simple grammar terms only with an example.",
+    "B1": "B1 reader: clear, everyday English.",
+    "B2": "B2 reader: natural English.",
+    "C1": "C1 reader: natural, precise English.",
+    "C2": "C2 reader: natural, precise English."
+  },
+  "every_mistake_note": "This is teacher marking: the teacher copies your corrections onto the student's paper, so ignore the usual limits on how many corrections to give. List every mistake in the text (up to 30), from the beginning to the end, in the order they appear, including the last paragraphs: do not stop after the first part. Each correction still follows the rules (shortest span, one mistake each).",
+  "price_per_million_tokens": {
+    "claude-haiku-5-5": {
+      "input": 0.1,
+      "output": 0.5
+    },
+    "claude-sonnet-5-5": {
+      "input": 2,
+      "output": 10
+    },
+    "claude-opus-5-5": {
+      "input": 4,
+      "output": 20
+    }
+  },
+  "examples": [
+    {
+      "input": {
+        "text": "Hi Sara, last weekend I go to the beach.",
+        "level": "A2",
+        "every_mistake": false
+      },
+      "message": "Write every comment for this reader. A2 reader: short sentences and common words; simple grammar terms only with an example. If you estimate a lower level than A2, write for that lower level instead.\nStudent's course level: A2\nWriting task: (none given)\nFocus grammar point this week: (none)\nWord count: 9\n\n<student_writing>\nHi Sara, last weekend I go to the beach.\n</student_writing>"
+    },
+    {
+      "input": {
+        "text": "  Hi Sara, last weekend I go to the beach.\n",
+        "level": "B1",
+        "task": " Email a friend ",
+        "focus_grammar": "past simple",
+        "every_mistake": true
+      },
+      "message": "Write every comment for this reader. B1 reader: clear, everyday English. If you estimate a lower level than B1, write for that lower level instead.\nStudent's course level: B1\nWriting task: Email a friend\nFocus grammar point this week: past simple\nWord count: 9\nThis is teacher marking: the teacher copies your corrections onto the student's paper, so ignore the usual limits on how many corrections to give. List every mistake in the text (up to 30), from the beginning to the end, in the order they appear, including the last paragraphs: do not stop after the first part. Each correction still follows the rules (shortest span, one mistake each).\n\n<student_writing>\nHi Sara, last weekend I go to the beach.\n</student_writing>"
+    }
+  ]
+}

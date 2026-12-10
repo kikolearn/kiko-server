@@ -1,0 +1,345 @@
+package web
+
+import (
+	"fmt"
+	"strconv"
+	"time"
+)
+
+func when(t time.Time) string {
+	if t.IsZero() {
+		return ""
+	}
+	return t.Local().Format("2 Jan 2006, 15:04")
+}
+
+// ---- Signing in ----------------------------------------------------------------------------
+
+templ SignInPage(s SignIn) {
+	@Layout(Page{Title: "Teacher sign-in"}) {
+		<div class="card stack">
+			if s.SignUp {
+				<h1>Make a teacher account</h1>
+			} else {
+				<h1>Teacher sign-in</h1>
+			}
+			if s.Notice != "" {
+				<p class="good">{ s.Notice }</p>
+			}
+			<form method="post" action={ templ.SafeURL(signInAction(s.SignUp)) } class="stack">
+				<input type="hidden" name="next" value={ s.Next }/>
+				if s.SignUp {
+					<div>
+						<label for="name">Your name (students and colleagues see it)</label>
+						<input id="name" type="text" name="name" maxlength="80" required/>
+					</div>
+				}
+				<div>
+					<label for="email">Email</label>
+					<input id="email" type="email" name="email" value={ s.Email } autocomplete="email" required/>
+				</div>
+				<div>
+					<label for="password">Password</label>
+					<input id="password" type="password" name="password" minlength="8" autocomplete={ passwordAutocomplete(s.SignUp) } required/>
+				</div>
+				if s.Problem != "" {
+					<p class="error">{ s.Problem }</p>
+				}
+				<button class="wide" type="submit">
+					if s.SignUp {
+						Make my account
+					} else {
+						Sign in
+					}
+				</button>
+			</form>
+			if s.SignUp {
+				<p class="small">Have an account? <a href={ templ.SafeURL("/teach/sign-in?next=" + s.Next) }>Sign in</a></p>
+			} else {
+				<p class="small">New here? <a href={ templ.SafeURL("/teach/sign-up?next=" + s.Next) }>Make a teacher account</a></p>
+			}
+		</div>
+	}
+}
+
+func signInAction(signUp bool) string {
+	if signUp {
+		return "/teach/sign-up"
+	}
+	return "/teach/sign-in"
+}
+
+func passwordAutocomplete(signUp bool) string {
+	if signUp {
+		return "new-password"
+	}
+	return "current-password"
+}
+
+// ---- Home ----------------------------------------------------------------------------------
+
+templ TeachHomePage(h TeachHome) {
+	@Layout(Page{Title: "Your classroom tools", Teacher: h.Name}) {
+		<h1>Hello, { h.Name }</h1>
+		<div class="card stack small">
+			<p><strong>Make quizzes and tours with your AI assistant.</strong> Add this server to Claude or ChatGPT as a connector (MCP), sign in here when it asks, and ask it for a quiz or a GPS tour. They appear on this page.</p>
+			<p>Connector address: <code>{ h.MCPURL }</code></p>
+			<p>Developers: <a href={ templ.SafeURL(h.APIDocs) }>web API docs</a></p>
+		</div>
+		<h2>Games</h2>
+		if len(h.Games) == 0 {
+			<p class="muted">No games yet. Start one from a quiz or a tour below.</p>
+		} else {
+			<table>
+				<tr><th>Code</th><th>What</th><th>Players</th><th></th></tr>
+				for _, g := range h.Games {
+					<tr>
+						<td><a href={ templ.SafeURL("/teach/games/" + g.Code) }><code>{ g.Code }</code></a></td>
+						<td>{ g.Title }</td>
+						<td>{ strconv.Itoa(g.Players) }</td>
+						<td class="small muted">
+							if g.Open {
+								open until { when(g.Closes) }
+							} else {
+								closed
+							}
+						</td>
+					</tr>
+				}
+			</table>
+		}
+		<h2>Grammar quizzes</h2>
+		if len(h.QuizSets) == 0 {
+			<p class="muted">None yet. Ask your assistant: “Make 3 short A2 quizzes on the past simple.”</p>
+		}
+		for _, s := range h.QuizSets {
+			<div class="card row">
+				<a href={ templ.SafeURL("/quiz/" + s.ID) }><strong>{ s.Name }</strong></a>
+				<span class="pill">{ s.Levels }</span>
+				<span class="muted small">{ strconv.Itoa(s.Quizzes) } quizzes · { when(s.Created) }</span>
+			</div>
+		}
+		<h2>GPS tours</h2>
+		if len(h.Tours) == 0 {
+			<p class="muted">None yet. Ask your assistant: “Make a B1 walking tour near our school with 6 stops.”</p>
+		}
+		for _, t := range h.Tours {
+			<div class="card row">
+				<a href={ templ.SafeURL("/tour?tour=" + t.ID) }><strong>{ t.Title }</strong></a>
+				<span class="pill">{ t.Level }</span>
+				<span class="muted small">{ strconv.Itoa(t.Stops) } stops · { when(t.Created) }</span>
+			</div>
+		}
+		<h2>Marked writing</h2>
+		if len(h.ClassSets) == 0 {
+			<p class="muted">None yet. Give your assistant your students' essays and ask it to mark and save them.</p>
+		}
+		for _, c := range h.ClassSets {
+			<div class="card row">
+				<a href={ templ.SafeURL("/class-sets/" + c.ID) }><strong>{ c.Title }</strong></a>
+				<span class="pill">{ c.Level }</span>
+				<span class="muted small">{ strconv.Itoa(c.Students) } students · { when(c.Created) }</span>
+			</div>
+		}
+	}
+}
+
+// ---- A quiz set and a tour, with "Start a game" ---------------------------------------------
+
+templ StartForm(kind, id string, quiz int, label string) {
+	<form method="post" action="/teach/games" class="row">
+		<input type="hidden" name="kind" value={ kind }/>
+		<input type="hidden" name="id" value={ id }/>
+		<input type="hidden" name="quiz" value={ strconv.Itoa(quiz) }/>
+		<label class="small muted" style="margin:0">Open for
+			<select name="hours" style="width:auto;padding:6px">
+				<option value="2">2 hours</option>
+				<option value="24" selected>1 day</option>
+				<option value="168">1 week</option>
+			</select>
+		</label>
+		<button type="submit">{ label }</button>
+	</form>
+}
+
+templ QuizSetPage(teacher string, v QuizSetView) {
+	@Layout(Page{Title: v.Name, Teacher: teacher}) {
+		<p><a href="/teach">← All your things</a></p>
+		<h1>{ v.Name }</h1>
+		for level, grammar := range v.Grammar {
+			<p class="small"><span class="pill">{ level }</span> { grammar }</p>
+		}
+		for _, q := range v.Quizzes {
+			<div class="card stack">
+				<div class="row">
+					<h2 style="margin:0">Quiz { strconv.Itoa(q.Number) }</h2>
+					<span class="muted small">{ strconv.Itoa(len(q.Questions)) } questions</span>
+				</div>
+				@StartForm("quiz", v.ID, q.Number, "▶ Start a game")
+				<details>
+					<summary>Questions and answers (only you see the answers)</summary>
+					<ol>
+						for _, question := range q.Questions {
+							<li class="stack" style="margin:10px 0">
+								<span>{ question.Prompt } <span class="pill">{ question.Level }</span></span>
+								<span class="small">
+									for i, o := range question.Options {
+										if i == question.Answer {
+											<strong class="good" style="padding:2px 6px">{ o }</strong>
+										} else {
+											<span class="muted">{ o }</span>
+										}
+										{ " · " }
+									}
+								</span>
+								if question.Why != "" {
+									<span class="small muted">{ question.Why }</span>
+								}
+							</li>
+						}
+					</ol>
+				</details>
+			</div>
+		}
+	}
+}
+
+templ TourTeachPage(teacher string, v TourView) {
+	@Layout(Page{Title: v.Title, Teacher: teacher}) {
+		<p><a href="/teach">← All your things</a></p>
+		<h1>{ v.Title }</h1>
+		<p class="muted">{ v.Level } · meet at { v.MeetingName } · groups visit { strconv.Itoa(v.Aim) } of { strconv.Itoa(len(v.Stops)) } places</p>
+		if v.Description != "" {
+			<p>{ v.Description }</p>
+		}
+		<div class="card">
+			@StartForm("tour", v.ID, 0, "▶ Start this tour")
+			<p class="small muted">The places come from your assistant and may be a little off: walk the route once before you take a class.</p>
+		</div>
+		for i, s := range v.Stops {
+			<div class="card stack">
+				<h2 style="margin:0">{ strconv.Itoa(i + 1) }. { s.Name }</h2>
+				<p class="small muted">{ s.Area } · <a href={ templ.SafeURL(fmt.Sprintf("https://www.openstreetmap.org/?mlat=%f&mlon=%f#map=18/%f/%f", s.Lat, s.Lng, s.Lat, s.Lng)) } rel="noopener" target="_blank">on the map</a> · opens within { strconv.Itoa(s.RadiusM) } m</p>
+				if s.Clue != "" {
+					<p>{ s.Clue }</p>
+				}
+				if s.BackupCode != "" {
+					<p class="small">Code word: <code>{ s.BackupCode }</code></p>
+				}
+				<ul>
+					for _, t := range s.Tasks {
+						<li>{ taskLabel(t.Kind) }: { t.Prompt }</li>
+					}
+				</ul>
+			</div>
+		}
+	}
+}
+
+// ---- A game: the code to show the class, and the results ------------------------------------
+
+templ GamePage(teacher string, g GameView) {
+	@Layout(Page{Title: "Game " + g.Code, Teacher: teacher}) {
+		<p><a href="/teach">← All your things</a></p>
+		<div class="card stack" style="text-align:center">
+			<p class="muted">{ g.Title }</p>
+			<p>Go to <strong>{ g.PlayURL }</strong> or scan:</p>
+			<div class="qr">
+				@templ.Raw(g.QRSVG)
+			</div>
+			<p class="code">{ g.Code }</p>
+			if g.Open {
+				<p class="small muted">Open until { when(g.Closes) }</p>
+				<form method="post" action={ templ.SafeURL("/teach/games/" + g.Code + "/close") }><button class="secondary" type="submit">Close the game now</button></form>
+			} else {
+				<p class="small muted">Closed</p>
+			}
+		</div>
+		<div hx-get={ "/teach/games/" + g.Code + "?part=1" } hx-trigger="every 5s" hx-swap="innerHTML">
+			@GameResults(g)
+		</div>
+	}
+}
+
+templ GameResults(g GameView) {
+	<h2>Players ({ strconv.Itoa(len(g.Players)) })</h2>
+	if len(g.Players) == 0 {
+		<p class="muted">Nobody has joined yet. This list updates by itself.</p>
+	} else if g.Kind == "quiz" {
+		<table>
+			<tr><th>#</th><th>Name</th><th>Answered</th><th>Points</th></tr>
+			for i, p := range g.Players {
+				<tr><td>{ strconv.Itoa(i + 1) }</td><td>{ p.Name }</td><td>{ strconv.Itoa(p.Done) } / { strconv.Itoa(g.Total) }</td><td>{ strconv.Itoa(p.Score) }</td></tr>
+			}
+		</table>
+	} else {
+		for _, p := range g.Players {
+			<div class="card stack">
+				<div class="row"><strong>{ p.Name }</strong><span class="pill">{ strconv.Itoa(p.Done) } of { strconv.Itoa(g.Total) } places</span></div>
+				for _, a := range p.Answers {
+					<p class="small"><span class="muted">{ a.Stop } · { a.Task }:</span> { a.Answer }</p>
+				}
+			</div>
+		}
+	}
+}
+
+// ---- Marked writing (read-only) -------------------------------------------------------------
+
+templ ClassSetPage(teacher string, v ClassSetView) {
+	@Layout(Page{Title: v.Title, Teacher: teacher}) {
+		<p><a href="/teach">← All your things</a></p>
+		<h1>{ v.Title }</h1>
+		<p class="muted">{ v.Level }
+			if v.Task != "" {
+				· { v.Task }
+			}
+		</p>
+		for _, s := range v.Students {
+			<details class="card">
+				<summary class="row"><strong>{ s.Name }</strong><span class="pill">{ s.Level }</span></summary>
+				<div class="stack" style="margin-top:10px">
+					<p>{ s.Summary }</p>
+					<table>
+						for _, a := range s.Areas {
+							<tr><td>{ a.Area }</td><td><span class="pill">{ a.Level }</span></td><td class="small">{ a.Comment }</td></tr>
+						}
+					</table>
+					if len(s.Problems) > 0 {
+						<h2>Corrections</h2>
+						<ol class="small">
+							for _, c := range s.Problems {
+								<li><s>{ c.Original }</s> → <strong>{ c.Corrected }</strong> <span class="muted">{ c.Explanation }</span></li>
+							}
+						</ol>
+					}
+					<h2>The text</h2>
+					<p style="white-space:pre-wrap">{ s.Text }</p>
+				</div>
+			</details>
+		}
+	}
+}
+
+// ---- "Allow access?" for an AI assistant (OAuth consent) -------------------------------------
+
+templ ConsentPage(c Consent) {
+	@Layout(Page{Title: "Allow access?", Teacher: c.Teacher}) {
+		<div class="card stack">
+			<h1>Allow { c.Client } to use your account?</h1>
+			<p>It will be able to see, make, change and delete your quiz sets, tours and marked writing, and mark essays (within your daily limits), as you. It can't see other teachers' things.</p>
+			if c.ClientSite != "" {
+				<p class="small muted">{ c.Client }: { c.ClientSite }</p>
+			}
+			<p class="small muted">Afterwards you go back to { c.RedirectTo }.</p>
+			if c.Problem != "" {
+				<p class="error">{ c.Problem }</p>
+			}
+			<form method="post" action="/oauth/consent" class="row">
+				<input type="hidden" name="authorization_id" value={ c.AuthorizationID }/>
+				<button type="submit" name="action" value="approve">Allow</button>
+				<button type="submit" name="action" value="deny" class="secondary">Don't allow</button>
+			</form>
+		</div>
+	}
+}

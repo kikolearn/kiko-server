@@ -1,0 +1,4159 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Kiko Learning classroom tools API",
+    "version": "8",
+    "description": "Make grammar quizzes and GPS tours, mark writing and save marked writing, in your own teacher account. Every call acts as the signed-in teacher: the database's row-level security decides what you can see and change. Sign in with a teacher's Supabase token (Authorize button). The same tools are also an MCP server at /mcp."
+  },
+  "servers": [
+    {
+      "url": "https://mcp.test"
+    }
+  ],
+  "tags": [
+    {
+      "name": "account",
+      "description": "You and your classes"
+    },
+    {
+      "name": "quizzes",
+      "description": "Grammar quizzes the class plays live"
+    },
+    {
+      "name": "tours",
+      "description": "GPS walking tours"
+    },
+    {
+      "name": "games",
+      "description": "Playing quizzes and tours on phones"
+    },
+    {
+      "name": "writing",
+      "description": "Marking writing"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "teacherToken": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "A teacher's Supabase sign-in token."
+      }
+    },
+    "schemas": {
+      "Problem": {
+        "type": "object",
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail",
+          "code"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "urn:kiko:problem:<code>"
+          },
+          "title": {
+            "type": "string",
+            "description": "Short name of the kind of problem."
+          },
+          "status": {
+            "type": "integer",
+            "description": "The HTTP status."
+          },
+          "detail": {
+            "type": "string",
+            "description": "What went wrong, in plain English (show it to the teacher)."
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "not_signed_in",
+              "teachers_only",
+              "not_allowed",
+              "not_found",
+              "no_such_route",
+              "method_not_allowed",
+              "invalid_body",
+              "rule_broken",
+              "too_many_items",
+              "unknown_reference",
+              "not_supported_yet",
+              "rate_limited",
+              "daily_limit",
+              "ai_limit",
+              "upstream_down",
+              "not_configured",
+              "internal"
+            ],
+            "description": "Stable code for programs."
+          },
+          "problems": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "invalid_body only: each field that isn't right."
+          }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/api/v1/me": {
+      "get": {
+        "tags": [
+          "account"
+        ],
+        "summary": "Who am I signed in as?",
+        "operationId": "who_am_i",
+        "security": [
+          {
+            "teacherToken": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the sign-in has run out (code not_signed_in).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not as a teacher (teachers_only), or not allowed (not_allowed).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours (not_found).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Something in the request isn't right: invalid_body (`problems` lists what), rule_broken, too_many_items, unknown_reference or not_supported_yet.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "A limit was reached (rate_limited, daily_limit or ai_limit); see Retry-After.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The database or the AI marker is unavailable (upstream_down), or this server isn't set up for it (not_configured).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/classes": {
+      "get": {
+        "tags": [
+          "account"
+        ],
+        "summary": "My classes",
+        "operationId": "list_classes",
+        "security": [
+          {
+            "teacherToken": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the sign-in has run out (code not_signed_in).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not as a teacher (teachers_only), or not allowed (not_allowed).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours (not_found).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Something in the request isn't right: invalid_body (`problems` lists what), rule_broken, too_many_items, unknown_reference or not_supported_yet.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "A limit was reached (rate_limited, daily_limit or ai_limit); see Retry-After.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The database or the AI marker is unavailable (upstream_down), or this server isn't set up for it (not_configured).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quiz-sets": {
+      "get": {
+        "tags": [
+          "quizzes"
+        ],
+        "summary": "My quiz sets (newest first)",
+        "operationId": "list_quiz_sets",
+        "security": [
+          {
+            "teacherToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "class_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the sign-in has run out (code not_signed_in).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not as a teacher (teachers_only), or not allowed (not_allowed).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours (not_found).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Something in the request isn't right: invalid_body (`problems` lists what), rule_broken, too_many_items, unknown_reference or not_supported_yet.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "A limit was reached (rate_limited, daily_limit or ai_limit); see Retry-After.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The database or the AI marker is unavailable (upstream_down), or this server isn't set up for it (not_configured).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "quizzes"
+        ],
+        "summary": "Make a quiz set from my own questions",
+        "operationId": "create_quiz_set",
+        "security": [
+          {
+            "teacherToken": []
+          }
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80,
+                    "description": "e.g. \"Week of 30 Nov\""
+                  },
+                  "grammar": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string",
+                      "enum": [
+                        "A1",
+                        "A2",
+                        "B1",
+                        "B2",
+                        "C1",
+                        "C2"
+                      ]
+                    },
+                    "additionalProperties": {
+                      "type": "string"
+                    },
+                    "description": "The grammar for each level, e.g. {\"A1\": \"present simple\", \"A2\": \"past simple vs past continuous\"}."
+                  },
+                  "quizzes": {
+                    "minItems": 1,
+                    "maxItems": 10,
+                    "type": "array",
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "level": {
+                            "type": "string",
+                            "enum": [
+                              "A1",
+                              "A2",
+                              "B1",
+                              "B2",
+                              "C1",
+                              "C2"
+                            ],
+                            "description": "The CEFR level this question is for."
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "choose",
+                              "right-wrong",
+                              "find-mistake"
+                            ],
+                            "description": "- \"choose\": a sentence with one gap written as ___ (three underscores). 4 short options (3 only when there aren't 3 good wrong ones); exactly one is correct.\n- \"right-wrong\": one sentence, in double quotes, that is either correct or has one mistake in the target grammar. options are exactly [\"Right\", \"Wrong\"]. About half are right.\n- \"find-mistake\": a sentence with exactly one mistake in the target grammar. options are 3 or 4 short parts copied exactly from the sentence (a word or two each), in the order they appear; the answer is the wrong part."
+                          },
+                          "prompt": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 300,
+                            "description": "The sentence or question."
+                          },
+                          "options": {
+                            "minItems": 2,
+                            "maxItems": 4,
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "2 to 4 answers to choose from."
+                          },
+                          "answer": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 3,
+                            "description": "Which option is right (0 = the first)."
+                          },
+                          "why": {
+                            "default": "",
+                            "description": "One short sentence in easy English explaining the answer.",
+                            "type": "string",
+                            "maxLength": 300
+                          }
+                        },
+                        "required": [
+                          "level",
+                          "kind",
+                          "prompt",
+                          "options",
+                          "answer"
+                        ]
+                      }
+                    },
+                    "description": "The quizzes in order; each is a list of questions (8-12 is usual)."
+                  },
+                  "class_id": {
+                    "description": "Optional: one of the teacher's classes (see list_classes).",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "name",
+                  "grammar",
+                  "quizzes"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the sign-in has run out (code not_signed_in).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not as a teacher (teachers_only), or not allowed (not_allowed).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours (not_found).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Something in the request isn't right: invalid_body (`problems` lists what), rule_broken, too_many_items, unknown_reference or not_supported_yet.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "A limit was reached (rate_limited, daily_limit or ai_limit); see Retry-After.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The database or the AI marker is unavailable (upstream_down), or this server isn't set up for it (not_configured).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quiz-sets/{set_id}": {
+      "get": {
+        "tags": [
+          "quizzes"
+        ],
+        "summary": "One quiz set with all its questions",
+        "operationId": "get_quiz_set",
+        "security": [
+          {
+            "teacherToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "set_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the sign-in has run out (code not_signed_in).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not as a teacher (teachers_only), or not allowed (not_allowed).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours (not_found).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Something in the request isn't right: invalid_body (`problems` lists what), rule_broken, too_many_items, unknown_reference or not_supported_yet.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "A limit was reached (rate_limited, daily_limit or ai_limit); see Retry-After.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The database or the AI marker is unavailable (upstream_down), or this server isn't set up for it (not_configured).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "quizzes"
+        ],
+        "summary": "Change a quiz set's name, grammar (and levels) or class",
+        "operationId": "update_quiz_set",
+        "security": [
+          {
+            "teacherToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "set_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "grammar": {
+                    "description": "The grammar for each level; replaces the whole list, and its levels become the set's levels.",
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string",
+                      "enum": [
+                        "A1",
+                        "A2",
+                        "B1",
+                        "B2",
+                        "C1",
+                        "C2"
+                      ]
+                    },
+                    "additionalProperties": {
+                      "type": "string"
+                    }
+                  },
+                  "class_id": {
+                    "description": "One of the teacher's classes, or null for no class.",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the sign-in has run out (code not_signed_in).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not as a teacher (teachers_only), or not allowed (not_allowed).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours (not_found).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Something in the request isn't right: invalid_body (`problems` lists what), rule_broken, too_many_items, unknown_reference or not_supported_yet.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "A limit was reached (rate_limited, daily_limit or ai_limit); see Retry-After.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The database or the AI marker is unavailable (upstream_down), or this server isn't set up for it (not_configured).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "quizzes"
+        ],
+        "summary": "Delete a quiz set",
+        "operationId": "delete_quiz_set",
+        "security": [
+          {
+            "teacherToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "set_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "401": {
+            "description": "Not signed in, or the sign-in has run out (code not_signed_in).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not as a teacher (teachers_only), or not allowed (not_allowed).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours (not_found).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Something in the request isn't right: invalid_body (`problems` lists what), rule_broken, too_many_items, unknown_reference or not_supported_yet.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "A limit was reached (rate_limited, daily_limit or ai_limit); see Retry-After.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The database or the AI marker is unavailable (upstream_down), or this server isn't set up for it (not_configured).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quiz-sets/{set_id}/quizzes/{quiz}/questions": {
+      "post": {
+        "tags": [
+          "quizzes"
+        ],
+        "summary": "Add questions to a quiz (quiz = number of quizzes + 1 starts a new one)",
+        "operationId": "add_quiz_questions",
+        "security": [
+          {
+            "teacherToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "set_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "quiz",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "level": {
+                      "type": "string",
+                      "enum": [
+                        "A1",
+                        "A2",
+                        "B1",
+                        "B2",
+                        "C1",
+                        "C2"
+                      ],
+                      "description": "The CEFR level this question is for."
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "choose",
+                        "right-wrong",
+                        "find-mistake"
+                      ],
+                      "description": "- \"choose\": a sentence with one gap written as ___ (three underscores). 4 short options (3 only when there aren't 3 good wrong ones); exactly one is correct.\n- \"right-wrong\": one sentence, in double quotes, that is either correct or has one mistake in the target grammar. options are exactly [\"Right\", \"Wrong\"]. About half are right.\n- \"find-mistake\": a sentence with exactly one mistake in the target grammar. options are 3 or 4 short parts copied exactly from the sentence (a word or two each), in the order they appear; the answer is the wrong part."
+                    },
+                    "prompt": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 300,
+                      "description": "The sentence or question."
+                    },
+                    "options": {
+                      "minItems": 2,
+                      "maxItems": 4,
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "2 to 4 answers to choose from."
+                    },
+                    "answer": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 3,
+                      "description": "Which option is right (0 = the first)."
+                    },
+                    "why": {
+                      "default": "",
+                      "description": "One short sentence in easy English explaining the answer.",
+                      "type": "string",
+                      "maxLength": 300
+                    }
+                  },
+                  "required": [
+                    "level",
+                    "kind",
+                    "prompt",
+                    "options",
+                    "answer"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the sign-in has run out (code not_signed_in).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not as a teacher (teachers_only), or not allowed (not_allowed).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours (not_found).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Something in the request isn't right: invalid_body (`problems` lists what), rule_broken, too_many_items, unknown_reference or not_supported_yet.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "A limit was reached (rate_limited, daily_limit or ai_limit); see Retry-After.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The database or the AI marker is unavailable (upstream_down), or this server isn't set up for it (not_configured).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/questions/{question_id}": {
+      "patch": {
+        "tags": [
+          "quizzes"
+        ],
+        "summary": "Change a question",
+        "operationId": "change_quiz_question",
+        "security": [
+          {
+            "teacherToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "question_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "level": {
+                    "type": "string",
+                    "enum": [
+                      "A1",
+                      "A2",
+                      "B1",
+                      "B2",
+                      "C1",
+                      "C2"
+                    ]
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "choose",
+                      "right-wrong",
+                      "find-mistake"
+                    ]
+                  },
+                  "prompt": {
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "options": {
+                    "minItems": 2,
+                    "maxItems": 4,
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "answer": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 3
+                  },
+                  "why": {
+                    "type": "string",
+                    "maxLength": 300
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the sign-in has run out (code not_signed_in).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not as a teacher (teachers_only), or not allowed (not_allowed).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours (not_found).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Something in the request isn't right: invalid_body (`problems` lists what), rule_broken, too_many_items, unknown_reference or not_supported_yet.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "A limit was reached (rate_limited, daily_limit or ai_limit); see Retry-After.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The database or the AI marker is unavailable (upstream_down), or this server isn't set up for it (not_configured).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "quizzes"
+        ],
+        "summary": "Remove a question (answers with the whole set)",
+        "operationId": "remove_quiz_question",
+        "security": [
+          {
+            "teacherToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "question_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the sign-in has run out (code not_signed_in).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not as a teacher (teachers_only), or not allowed (not_allowed).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours (not_found).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Something in the request isn't right: invalid_body (`problems` lists what), rule_broken, too_many_items, unknown_reference or not_supported_yet.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "A limit was reached (rate_limited, daily_limit or ai_limit); see Retry-After.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The database or the AI marker is unavailable (upstream_down), or this server isn't set up for it (not_configured).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tours": {
+      "get": {
+        "tags": [
+          "tours"
+        ],
+        "summary": "My tours (newest first)",
+        "operationId": "list_tours",
+        "security": [
+          {
+            "teacherToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "class_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the sign-in has run out (code not_signed_in).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not as a teacher (teachers_only), or not allowed (not_allowed).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours (not_found).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Something in the request isn't right: invalid_body (`problems` lists what), rule_broken, too_many_items, unknown_reference or not_supported_yet.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "A limit was reached (rate_limited, daily_limit or ai_limit); see Retry-After.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The database or the AI marker is unavailable (upstream_down), or this server isn't set up for it (not_configured).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "tours"
+        ],
+        "summary": "Make a tour",
+        "operationId": "create_tour",
+        "security": [
+          {
+            "teacherToken": []
+          }
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "description": {
+                    "default": "",
+                    "description": "One line for the teacher: where and what.",
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "level": {
+                    "type": "string",
+                    "enum": [
+                      "A1",
+                      "A2",
+                      "B1",
+                      "B2",
+                      "C1",
+                      "C2"
+                    ]
+                  },
+                  "meeting_point": {
+                    "type": "object",
+                    "properties": {
+                      "lat": {
+                        "type": "number",
+                        "minimum": -90,
+                        "maximum": 90,
+                        "description": "Latitude, e.g. 51.4769"
+                      },
+                      "lng": {
+                        "type": "number",
+                        "minimum": -180,
+                        "maximum": 180,
+                        "description": "Longitude, e.g. -0.0005"
+                      },
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80,
+                        "description": "e.g. \"The Level (by the café)\""
+                      }
+                    },
+                    "required": [
+                      "lat",
+                      "lng",
+                      "name"
+                    ]
+                  },
+                  "aim": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 30,
+                    "description": "How many stops each group should try to visit."
+                  },
+                  "stops": {
+                    "minItems": 1,
+                    "maxItems": 30,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "description": "Only when resending a tour's stops: the stop's id from get_tour, so students' saved work still matches.",
+                          "type": "string",
+                          "maxLength": 60
+                        },
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 80
+                        },
+                        "area": {
+                          "default": "",
+                          "description": "A part of the route, shown as a heading, e.g. \"North Laine\".",
+                          "type": "string",
+                          "maxLength": 60
+                        },
+                        "at": {
+                          "type": "object",
+                          "properties": {
+                            "lat": {
+                              "type": "number",
+                              "minimum": -90,
+                              "maximum": 90,
+                              "description": "Latitude, e.g. 51.4769"
+                            },
+                            "lng": {
+                              "type": "number",
+                              "minimum": -180,
+                              "maximum": 180,
+                              "description": "Longitude, e.g. -0.0005"
+                            }
+                          },
+                          "required": [
+                            "lat",
+                            "lng"
+                          ]
+                        },
+                        "radius_m": {
+                          "default": 40,
+                          "description": "How close (metres) a group must be for the tasks to open.",
+                          "type": "integer",
+                          "minimum": 15,
+                          "maximum": 500
+                        },
+                        "clue": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 300,
+                          "description": "How to find the place."
+                        },
+                        "backup_code": {
+                          "description": "A word on a sign at the stop: typing it opens the stop when GPS is poor.",
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "tasks": {
+                          "minItems": 1,
+                          "maxItems": 6,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "description": "Only when changing a tour: the task's id from get_tour, to keep it.",
+                                "type": "string",
+                                "maxLength": 60
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "photo",
+                                  "write",
+                                  "audio",
+                                  "talk"
+                                ],
+                                "description": "photo, write, audio (a sound recording) or talk (interview a person, recorded; under-18 groups only with an adult near)."
+                              },
+                              "prompt": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 300,
+                                "description": "What the group does, in easy English for the level."
+                              },
+                              "word_target": {
+                                "description": "Writing only: about how many words.",
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": 5,
+                                    "maximum": 300
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "prompt"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "at",
+                        "clue",
+                        "tasks"
+                      ]
+                    }
+                  },
+                  "class_id": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "title",
+                  "level",
+                  "meeting_point",
+                  "aim",
+                  "stops"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the sign-in has run out (code not_signed_in).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not as a teacher (teachers_only), or not allowed (not_allowed).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours (not_found).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Something in the request isn't right: invalid_body (`problems` lists what), rule_broken, too_many_items, unknown_reference or not_supported_yet.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "A limit was reached (rate_limited, daily_limit or ai_limit); see Retry-After.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The database or the AI marker is unavailable (upstream_down), or this server isn't set up for it (not_configured).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tours/{tour_id}": {
+      "get": {
+        "tags": [
+          "tours"
+        ],
+        "summary": "One tour with all its stops",
+        "operationId": "get_tour",
+        "security": [
+          {
+            "teacherToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tour_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the sign-in has run out (code not_signed_in).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not as a teacher (teachers_only), or not allowed (not_allowed).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours (not_found).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Something in the request isn't right: invalid_body (`problems` lists what), rule_broken, too_many_items, unknown_reference or not_supported_yet.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "A limit was reached (rate_limited, daily_limit or ai_limit); see Retry-After.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The database or the AI marker is unavailable (upstream_down), or this server isn't set up for it (not_configured).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "tours"
+        ],
+        "summary": "Change a tour (stops, if sent, replace the list)",
+        "operationId": "change_tour",
+        "security": [
+          {
+            "teacherToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tour_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "level": {
+                    "type": "string",
+                    "enum": [
+                      "A1",
+                      "A2",
+                      "B1",
+                      "B2",
+                      "C1",
+                      "C2"
+                    ]
+                  },
+                  "meeting_point": {
+                    "type": "object",
+                    "properties": {
+                      "lat": {
+                        "type": "number",
+                        "minimum": -90,
+                        "maximum": 90,
+                        "description": "Latitude, e.g. 51.4769"
+                      },
+                      "lng": {
+                        "type": "number",
+                        "minimum": -180,
+                        "maximum": 180,
+                        "description": "Longitude, e.g. -0.0005"
+                      },
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80,
+                        "description": "e.g. \"The Level (by the café)\""
+                      }
+                    },
+                    "required": [
+                      "lat",
+                      "lng",
+                      "name"
+                    ]
+                  },
+                  "aim": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 30
+                  },
+                  "stops": {
+                    "minItems": 1,
+                    "maxItems": 30,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "description": "Only when resending a tour's stops: the stop's id from get_tour, so students' saved work still matches.",
+                          "type": "string",
+                          "maxLength": 60
+                        },
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 80
+                        },
+                        "area": {
+                          "default": "",
+                          "description": "A part of the route, shown as a heading, e.g. \"North Laine\".",
+                          "type": "string",
+                          "maxLength": 60
+                        },
+                        "at": {
+                          "type": "object",
+                          "properties": {
+                            "lat": {
+                              "type": "number",
+                              "minimum": -90,
+                              "maximum": 90,
+                              "description": "Latitude, e.g. 51.4769"
+                            },
+                            "lng": {
+                              "type": "number",
+                              "minimum": -180,
+                              "maximum": 180,
+                              "description": "Longitude, e.g. -0.0005"
+                            }
+                          },
+                          "required": [
+                            "lat",
+                            "lng"
+                          ]
+                        },
+                        "radius_m": {
+                          "default": 40,
+                          "description": "How close (metres) a group must be for the tasks to open.",
+                          "type": "integer",
+                          "minimum": 15,
+                          "maximum": 500
+                        },
+                        "clue": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 300,
+                          "description": "How to find the place."
+                        },
+                        "backup_code": {
+                          "description": "A word on a sign at the stop: typing it opens the stop when GPS is poor.",
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "tasks": {
+                          "minItems": 1,
+                          "maxItems": 6,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "description": "Only when changing a tour: the task's id from get_tour, to keep it.",
+                                "type": "string",
+                                "maxLength": 60
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "photo",
+                                  "write",
+                                  "audio",
+                                  "talk"
+                                ],
+                                "description": "photo, write, audio (a sound recording) or talk (interview a person, recorded; under-18 groups only with an adult near)."
+                              },
+                              "prompt": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 300,
+                                "description": "What the group does, in easy English for the level."
+                              },
+                              "word_target": {
+                                "description": "Writing only: about how many words.",
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": 5,
+                                    "maximum": 300
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "prompt"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "at",
+                        "clue",
+                        "tasks"
+                      ]
+                    }
+                  },
+                  "class_id": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the sign-in has run out (code not_signed_in).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not as a teacher (teachers_only), or not allowed (not_allowed).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours (not_found).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Something in the request isn't right: invalid_body (`problems` lists what), rule_broken, too_many_items, unknown_reference or not_supported_yet.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "A limit was reached (rate_limited, daily_limit or ai_limit); see Retry-After.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The database or the AI marker is unavailable (upstream_down), or this server isn't set up for it (not_configured).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "tours"
+        ],
+        "summary": "Delete a tour",
+        "operationId": "delete_tour",
+        "security": [
+          {
+            "teacherToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tour_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "401": {
+            "description": "Not signed in, or the sign-in has run out (code not_signed_in).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not as a teacher (teachers_only), or not allowed (not_allowed).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours (not_found).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Something in the request isn't right: invalid_body (`problems` lists what), rule_broken, too_many_items, unknown_reference or not_supported_yet.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "A limit was reached (rate_limited, daily_limit or ai_limit); see Retry-After.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The database or the AI marker is unavailable (upstream_down), or this server isn't set up for it (not_configured).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tours/{tour_id}/stops": {
+      "post": {
+        "tags": [
+          "tours"
+        ],
+        "summary": "Add a stop at the end",
+        "operationId": "add_tour_stop",
+        "security": [
+          {
+            "teacherToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tour_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "description": "Only when resending a tour's stops: the stop's id from get_tour, so students' saved work still matches.",
+                    "type": "string",
+                    "maxLength": 60
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "area": {
+                    "default": "",
+                    "description": "A part of the route, shown as a heading, e.g. \"North Laine\".",
+                    "type": "string",
+                    "maxLength": 60
+                  },
+                  "at": {
+                    "type": "object",
+                    "properties": {
+                      "lat": {
+                        "type": "number",
+                        "minimum": -90,
+                        "maximum": 90,
+                        "description": "Latitude, e.g. 51.4769"
+                      },
+                      "lng": {
+                        "type": "number",
+                        "minimum": -180,
+                        "maximum": 180,
+                        "description": "Longitude, e.g. -0.0005"
+                      }
+                    },
+                    "required": [
+                      "lat",
+                      "lng"
+                    ]
+                  },
+                  "radius_m": {
+                    "default": 40,
+                    "description": "How close (metres) a group must be for the tasks to open.",
+                    "type": "integer",
+                    "minimum": 15,
+                    "maximum": 500
+                  },
+                  "clue": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300,
+                    "description": "How to find the place."
+                  },
+                  "backup_code": {
+                    "description": "A word on a sign at the stop: typing it opens the stop when GPS is poor.",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 30
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "tasks": {
+                    "minItems": 1,
+                    "maxItems": 6,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "description": "Only when changing a tour: the task's id from get_tour, to keep it.",
+                          "type": "string",
+                          "maxLength": 60
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "photo",
+                            "write",
+                            "audio",
+                            "talk"
+                          ],
+                          "description": "photo, write, audio (a sound recording) or talk (interview a person, recorded; under-18 groups only with an adult near)."
+                        },
+                        "prompt": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 300,
+                          "description": "What the group does, in easy English for the level."
+                        },
+                        "word_target": {
+                          "description": "Writing only: about how many words.",
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 5,
+                              "maximum": 300
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "prompt"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "name",
+                  "at",
+                  "clue",
+                  "tasks"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the sign-in has run out (code not_signed_in).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not as a teacher (teachers_only), or not allowed (not_allowed).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours (not_found).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Something in the request isn't right: invalid_body (`problems` lists what), rule_broken, too_many_items, unknown_reference or not_supported_yet.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "A limit was reached (rate_limited, daily_limit or ai_limit); see Retry-After.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The database or the AI marker is unavailable (upstream_down), or this server isn't set up for it (not_configured).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tours/{tour_id}/stops/{stop_id}": {
+      "patch": {
+        "tags": [
+          "tours"
+        ],
+        "summary": "Change one stop",
+        "operationId": "change_tour_stop",
+        "security": [
+          {
+            "teacherToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tour_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "stop_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "area": {
+                    "type": "string",
+                    "maxLength": 60
+                  },
+                  "at": {
+                    "type": "object",
+                    "properties": {
+                      "lat": {
+                        "type": "number",
+                        "minimum": -90,
+                        "maximum": 90,
+                        "description": "Latitude, e.g. 51.4769"
+                      },
+                      "lng": {
+                        "type": "number",
+                        "minimum": -180,
+                        "maximum": 180,
+                        "description": "Longitude, e.g. -0.0005"
+                      }
+                    },
+                    "required": [
+                      "lat",
+                      "lng"
+                    ]
+                  },
+                  "radius_m": {
+                    "type": "integer",
+                    "minimum": 15,
+                    "maximum": 500
+                  },
+                  "clue": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300,
+                    "description": "How to find the place."
+                  },
+                  "backup_code": {
+                    "description": "A word on a sign at the stop: typing it opens the stop when GPS is poor.",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 30
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "tasks": {
+                    "minItems": 1,
+                    "maxItems": 6,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "description": "Only when changing a tour: the task's id from get_tour, to keep it.",
+                          "type": "string",
+                          "maxLength": 60
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "photo",
+                            "write",
+                            "audio",
+                            "talk"
+                          ],
+                          "description": "photo, write, audio (a sound recording) or talk (interview a person, recorded; under-18 groups only with an adult near)."
+                        },
+                        "prompt": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 300,
+                          "description": "What the group does, in easy English for the level."
+                        },
+                        "word_target": {
+                          "description": "Writing only: about how many words.",
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 5,
+                              "maximum": 300
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "prompt"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the sign-in has run out (code not_signed_in).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not as a teacher (teachers_only), or not allowed (not_allowed).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours (not_found).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Something in the request isn't right: invalid_body (`problems` lists what), rule_broken, too_many_items, unknown_reference or not_supported_yet.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "A limit was reached (rate_limited, daily_limit or ai_limit); see Retry-After.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The database or the AI marker is unavailable (upstream_down), or this server isn't set up for it (not_configured).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "tours"
+        ],
+        "summary": "Remove a stop",
+        "operationId": "remove_tour_stop",
+        "security": [
+          {
+            "teacherToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tour_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "stop_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the sign-in has run out (code not_signed_in).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not as a teacher (teachers_only), or not allowed (not_allowed).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours (not_found).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Something in the request isn't right: invalid_body (`problems` lists what), rule_broken, too_many_items, unknown_reference or not_supported_yet.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "A limit was reached (rate_limited, daily_limit or ai_limit); see Retry-After.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The database or the AI marker is unavailable (upstream_down), or this server isn't set up for it (not_configured).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tours/{tour_id}/stop-order": {
+      "put": {
+        "tags": [
+          "tours"
+        ],
+        "summary": "Put the stops in a new order",
+        "operationId": "reorder_tour_stops",
+        "security": [
+          {
+            "teacherToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tour_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "stop_ids": {
+                    "minItems": 1,
+                    "maxItems": 30,
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "stop_ids"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the sign-in has run out (code not_signed_in).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not as a teacher (teachers_only), or not allowed (not_allowed).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours (not_found).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Something in the request isn't right: invalid_body (`problems` lists what), rule_broken, too_many_items, unknown_reference or not_supported_yet.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "A limit was reached (rate_limited, daily_limit or ai_limit); see Retry-After.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The database or the AI marker is unavailable (upstream_down), or this server isn't set up for it (not_configured).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/games": {
+      "post": {
+        "tags": [
+          "games"
+        ],
+        "summary": "Start a game (a code the class types at /play)",
+        "operationId": "start_game",
+        "security": [
+          {
+            "teacherToken": []
+          }
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "quiz",
+                      "tour"
+                    ],
+                    "description": "\"quiz\": one quiz of a quiz set; \"tour\": a GPS tour."
+                  },
+                  "quiz_set_id": {
+                    "type": "string",
+                    "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+                    "description": "For a quiz: the quiz set."
+                  },
+                  "quiz": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 10,
+                    "description": "For a quiz: which quiz of the set (1, 2, 3 ...)."
+                  },
+                  "tour_id": {
+                    "type": "string",
+                    "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+                    "description": "For a tour: the tour."
+                  },
+                  "hours": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 336,
+                    "default": 24,
+                    "description": "How long the code works (1 hour to 14 days)."
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the sign-in has run out (code not_signed_in).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not as a teacher (teachers_only), or not allowed (not_allowed).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours (not_found).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Something in the request isn't right: invalid_body (`problems` lists what), rule_broken, too_many_items, unknown_reference or not_supported_yet.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "A limit was reached (rate_limited, daily_limit or ai_limit); see Retry-After.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The database or the AI marker is unavailable (upstream_down), or this server isn't set up for it (not_configured).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/games/{code}": {
+      "get": {
+        "tags": [
+          "games"
+        ],
+        "summary": "A game's players and results",
+        "operationId": "get_game_results",
+        "security": [
+          {
+            "teacherToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the sign-in has run out (code not_signed_in).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not as a teacher (teachers_only), or not allowed (not_allowed).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours (not_found).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Something in the request isn't right: invalid_body (`problems` lists what), rule_broken, too_many_items, unknown_reference or not_supported_yet.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "A limit was reached (rate_limited, daily_limit or ai_limit); see Retry-After.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The database or the AI marker is unavailable (upstream_down), or this server isn't set up for it (not_configured).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/marking-guide": {
+      "get": {
+        "tags": [
+          "writing"
+        ],
+        "summary": "The marking rules (for whoever marks)",
+        "operationId": "get_marking_guide",
+        "security": [
+          {
+            "teacherToken": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the sign-in has run out (code not_signed_in).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not as a teacher (teachers_only), or not allowed (not_allowed).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours (not_found).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Something in the request isn't right: invalid_body (`problems` lists what), rule_broken, too_many_items, unknown_reference or not_supported_yet.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "A limit was reached (rate_limited, daily_limit or ai_limit); see Retry-After.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The database or the AI marker is unavailable (upstream_down), or this server isn't set up for it (not_configured).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/mark-essay": {
+      "post": {
+        "tags": [
+          "writing"
+        ],
+        "summary": "Mark one essay with the server's AI marker (uses the daily AI allowance; nothing is saved)",
+        "operationId": "mark_essay",
+        "security": [
+          {
+            "teacherToken": []
+          }
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 10000,
+                    "description": "The student's writing, exactly as written (don't fix it)."
+                  },
+                  "level": {
+                    "type": "string",
+                    "enum": [
+                      "A1",
+                      "A2",
+                      "B1",
+                      "B2",
+                      "C1",
+                      "C2"
+                    ],
+                    "description": "The level the student studies at; comments are written for it."
+                  },
+                  "task": {
+                    "description": "What the student was asked to write.",
+                    "type": "string",
+                    "maxLength": 600
+                  },
+                  "focus_grammar": {
+                    "description": "This week's grammar point, if any.",
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "every_mistake": {
+                    "default": true,
+                    "description": "true (teacher marking): list every mistake, up to 30. false: the short student list.",
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "text",
+                  "level"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the sign-in has run out (code not_signed_in).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not as a teacher (teachers_only), or not allowed (not_allowed).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours (not_found).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Something in the request isn't right: invalid_body (`problems` lists what), rule_broken, too_many_items, unknown_reference or not_supported_yet.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "A limit was reached (rate_limited, daily_limit or ai_limit); see Retry-After.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The database or the AI marker is unavailable (upstream_down), or this server isn't set up for it (not_configured).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/class-sets": {
+      "get": {
+        "tags": [
+          "writing"
+        ],
+        "summary": "My class sets of marked writing (newest first)",
+        "operationId": "list_class_sets",
+        "security": [
+          {
+            "teacherToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "class_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the sign-in has run out (code not_signed_in).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not as a teacher (teachers_only), or not allowed (not_allowed).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours (not_found).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Something in the request isn't right: invalid_body (`problems` lists what), rule_broken, too_many_items, unknown_reference or not_supported_yet.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "A limit was reached (rate_limited, daily_limit or ai_limit); see Retry-After.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The database or the AI marker is unavailable (upstream_down), or this server isn't set up for it (not_configured).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "writing"
+        ],
+        "summary": "Save marked essays as a new class set",
+        "operationId": "save_marked_essays",
+        "security": [
+          {
+            "teacherToken": []
+          }
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "class_id": {
+                    "type": "string",
+                    "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+                    "description": "One of the teacher's classes (see list_classes)."
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80,
+                    "description": "e.g. \"Email to a friend, 30 Nov\""
+                  },
+                  "level": {
+                    "type": "string",
+                    "enum": [
+                      "A1",
+                      "A2",
+                      "B1",
+                      "B2",
+                      "C1",
+                      "C2"
+                    ],
+                    "description": "The level the class studies at (comments are written for it)."
+                  },
+                  "task": {
+                    "default": "",
+                    "description": "What the students were asked to write.",
+                    "type": "string",
+                    "maxLength": 600
+                  },
+                  "grammar_focus": {
+                    "default": "",
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "essays": {
+                    "minItems": 1,
+                    "maxItems": 30,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "student_name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 80,
+                          "description": "e.g. \"Mai Tran\""
+                        },
+                        "text": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 10000,
+                          "description": "The student's writing, exactly as written."
+                        },
+                        "feedback": {
+                          "type": "object",
+                          "properties": {
+                            "cefr_level": {
+                              "type": "string",
+                              "enum": [
+                                "Pre-A1",
+                                "A1",
+                                "A2",
+                                "B1",
+                                "B2",
+                                "C1",
+                                "C2"
+                              ]
+                            },
+                            "confidence": {
+                              "type": "string",
+                              "enum": [
+                                "low",
+                                "medium",
+                                "high"
+                              ]
+                            },
+                            "level_explanation": {
+                              "type": "string",
+                              "maxLength": 600
+                            },
+                            "summary": {
+                              "type": "string",
+                              "maxLength": 1000
+                            },
+                            "strengths": {
+                              "minItems": 1,
+                              "maxItems": 5,
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "criteria": {
+                              "minItems": 4,
+                              "maxItems": 4,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "criterion": {
+                                    "type": "string",
+                                    "enum": [
+                                      "Content",
+                                      "Organisation",
+                                      "Grammar",
+                                      "Vocabulary"
+                                    ]
+                                  },
+                                  "level": {
+                                    "type": "string",
+                                    "enum": [
+                                      "Pre-A1",
+                                      "A1",
+                                      "A1+",
+                                      "A2",
+                                      "A2+",
+                                      "B1",
+                                      "B1+",
+                                      "B2",
+                                      "B2+",
+                                      "C1",
+                                      "C2"
+                                    ]
+                                  },
+                                  "comment": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 600
+                                  }
+                                },
+                                "required": [
+                                  "criterion",
+                                  "level",
+                                  "comment"
+                                ]
+                              },
+                              "description": "Exactly Content, Organisation, Grammar, Vocabulary, in that order."
+                            },
+                            "corrections": {
+                              "maxItems": 30,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "original": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 200,
+                                    "description": "Copied exactly from the student's text."
+                                  },
+                                  "corrected": {
+                                    "type": "string",
+                                    "maxLength": 200
+                                  },
+                                  "explanation": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 300
+                                  },
+                                  "type": {
+                                    "type": "string",
+                                    "enum": [
+                                      "grammar",
+                                      "vocabulary",
+                                      "spelling",
+                                      "punctuation",
+                                      "word order",
+                                      "style"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "original",
+                                  "corrected",
+                                  "explanation",
+                                  "type"
+                                ]
+                              }
+                            },
+                            "focus_grammar": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "used_well": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "to_improve": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "comment": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "used_well",
+                                    "to_improve",
+                                    "comment"
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "paragraphing": {
+                              "type": "object",
+                              "properties": {
+                                "comment": {
+                                  "type": "string"
+                                },
+                                "new_paragraph_before": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "description": "The first 3-6 words of each sentence that should start a paragraph."
+                                }
+                              },
+                              "required": [
+                                "comment",
+                                "new_paragraph_before"
+                              ]
+                            },
+                            "next_steps": {
+                              "minItems": 1,
+                              "maxItems": 5,
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "required": [
+                            "cefr_level",
+                            "confidence",
+                            "level_explanation",
+                            "summary",
+                            "strengths",
+                            "criteria",
+                            "corrections",
+                            "paragraphing",
+                            "next_steps"
+                          ],
+                          "description": "The same fields as mark_essay's feedback (see get_marking_guide)."
+                        },
+                        "marked_by": {
+                          "default": "assistant",
+                          "description": "\"school_marker\" when the feedback is mark_essay's result, unchanged; \"assistant\" when you marked it yourself or changed it.",
+                          "type": "string",
+                          "enum": [
+                            "school_marker",
+                            "assistant"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "student_name",
+                        "text",
+                        "feedback"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "class_id",
+                  "title",
+                  "level",
+                  "essays"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the sign-in has run out (code not_signed_in).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not as a teacher (teachers_only), or not allowed (not_allowed).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours (not_found).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Something in the request isn't right: invalid_body (`problems` lists what), rule_broken, too_many_items, unknown_reference or not_supported_yet.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "A limit was reached (rate_limited, daily_limit or ai_limit); see Retry-After.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The database or the AI marker is unavailable (upstream_down), or this server isn't set up for it (not_configured).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/class-sets/{set_id}": {
+      "get": {
+        "tags": [
+          "writing"
+        ],
+        "summary": "One class set: each student's level and summary",
+        "operationId": "get_class_set",
+        "security": [
+          {
+            "teacherToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "set_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the sign-in has run out (code not_signed_in).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not as a teacher (teachers_only), or not allowed (not_allowed).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours (not_found).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Something in the request isn't right: invalid_body (`problems` lists what), rule_broken, too_many_items, unknown_reference or not_supported_yet.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "A limit was reached (rate_limited, daily_limit or ai_limit); see Retry-After.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The database or the AI marker is unavailable (upstream_down), or this server isn't set up for it (not_configured).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/class-sets/{set_id}/essays": {
+      "post": {
+        "tags": [
+          "writing"
+        ],
+        "summary": "Add more marked essays to a class set",
+        "operationId": "add_marked_essays",
+        "security": [
+          {
+            "teacherToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "set_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "student_name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80,
+                      "description": "e.g. \"Mai Tran\""
+                    },
+                    "text": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 10000,
+                      "description": "The student's writing, exactly as written."
+                    },
+                    "feedback": {
+                      "type": "object",
+                      "properties": {
+                        "cefr_level": {
+                          "type": "string",
+                          "enum": [
+                            "Pre-A1",
+                            "A1",
+                            "A2",
+                            "B1",
+                            "B2",
+                            "C1",
+                            "C2"
+                          ]
+                        },
+                        "confidence": {
+                          "type": "string",
+                          "enum": [
+                            "low",
+                            "medium",
+                            "high"
+                          ]
+                        },
+                        "level_explanation": {
+                          "type": "string",
+                          "maxLength": 600
+                        },
+                        "summary": {
+                          "type": "string",
+                          "maxLength": 1000
+                        },
+                        "strengths": {
+                          "minItems": 1,
+                          "maxItems": 5,
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "criteria": {
+                          "minItems": 4,
+                          "maxItems": 4,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "criterion": {
+                                "type": "string",
+                                "enum": [
+                                  "Content",
+                                  "Organisation",
+                                  "Grammar",
+                                  "Vocabulary"
+                                ]
+                              },
+                              "level": {
+                                "type": "string",
+                                "enum": [
+                                  "Pre-A1",
+                                  "A1",
+                                  "A1+",
+                                  "A2",
+                                  "A2+",
+                                  "B1",
+                                  "B1+",
+                                  "B2",
+                                  "B2+",
+                                  "C1",
+                                  "C2"
+                                ]
+                              },
+                              "comment": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 600
+                              }
+                            },
+                            "required": [
+                              "criterion",
+                              "level",
+                              "comment"
+                            ]
+                          },
+                          "description": "Exactly Content, Organisation, Grammar, Vocabulary, in that order."
+                        },
+                        "corrections": {
+                          "maxItems": 30,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "original": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200,
+                                "description": "Copied exactly from the student's text."
+                              },
+                              "corrected": {
+                                "type": "string",
+                                "maxLength": 200
+                              },
+                              "explanation": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 300
+                              },
+                              "type": {
+                                "type": "string",
+                                "enum": [
+                                  "grammar",
+                                  "vocabulary",
+                                  "spelling",
+                                  "punctuation",
+                                  "word order",
+                                  "style"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "original",
+                              "corrected",
+                              "explanation",
+                              "type"
+                            ]
+                          }
+                        },
+                        "focus_grammar": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "used_well": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                },
+                                "to_improve": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                },
+                                "comment": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "used_well",
+                                "to_improve",
+                                "comment"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "paragraphing": {
+                          "type": "object",
+                          "properties": {
+                            "comment": {
+                              "type": "string"
+                            },
+                            "new_paragraph_before": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              },
+                              "description": "The first 3-6 words of each sentence that should start a paragraph."
+                            }
+                          },
+                          "required": [
+                            "comment",
+                            "new_paragraph_before"
+                          ]
+                        },
+                        "next_steps": {
+                          "minItems": 1,
+                          "maxItems": 5,
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": [
+                        "cefr_level",
+                        "confidence",
+                        "level_explanation",
+                        "summary",
+                        "strengths",
+                        "criteria",
+                        "corrections",
+                        "paragraphing",
+                        "next_steps"
+                      ],
+                      "description": "The same fields as mark_essay's feedback (see get_marking_guide)."
+                    },
+                    "marked_by": {
+                      "default": "assistant",
+                      "description": "\"school_marker\" when the feedback is mark_essay's result, unchanged; \"assistant\" when you marked it yourself or changed it.",
+                      "type": "string",
+                      "enum": [
+                        "school_marker",
+                        "assistant"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "student_name",
+                    "text",
+                    "feedback"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the sign-in has run out (code not_signed_in).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not as a teacher (teachers_only), or not allowed (not_allowed).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours (not_found).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Something in the request isn't right: invalid_body (`problems` lists what), rule_broken, too_many_items, unknown_reference or not_supported_yet.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "A limit was reached (rate_limited, daily_limit or ai_limit); see Retry-After.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The database or the AI marker is unavailable (upstream_down), or this server isn't set up for it (not_configured).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

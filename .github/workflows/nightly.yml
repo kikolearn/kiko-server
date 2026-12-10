@@ -1,0 +1,64 @@
+# Every night (and on demand from the Actions tab): fuzzing, a load test and a fresh security check.
+# A fuzz failure saves the bad input as an artifact; put it in testdata/fuzz/<FuzzName>/ and it
+# becomes a normal test.
+name: nightly
+
+on:
+  schedule:
+    - cron: "17 2 * * *" # 02:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  FUZZ_TIME: 3m # per fuzz test
+
+jobs:
+  fuzz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [FuzzBodies, FuzzIDs, FuzzProblemText]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: go test -run='^$' -fuzz='^${{ matrix.target }}$' -fuzztime=$FUZZ_TIME .
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fuzz-${{ matrix.target }}
+          path: testdata/fuzz
+
+  load:
+    # vegeta against a copy of the server started in the job, with the pretend services
+    # (contract-tests/load_test.go).
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: contract-tests/go.mod
+          cache: false
+      - run: go test -tags load -count=1 -run TestLoad -v ./...
+        working-directory: contract-tests
+
+  govulncheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        module: [".", contract-tests]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: ${{ matrix.module }}/go.mod
+          cache: false
+      - run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+        working-directory: ${{ matrix.module }}

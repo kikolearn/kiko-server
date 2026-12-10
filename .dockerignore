@@ -1,0 +1,8 @@
+.git
+.env
+.env.*
+dist
+contract-tests
+deploy
+*.md
+!shared/*.md

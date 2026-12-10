@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Result card</title>
+<style>
+  :root {
+    --bg: #ffffff; --soft: #F0F0F3; --line: #E0E1E6; --text: #11181C; --muted: #60646C;
+    --blue: #1570D1; --green: #2B8A3E; --orange: #C26A00; --purple: #7048E8; --red: #C92A2A;
+    --a0: #C92A2A; --a1: #1864AB; --a2: #9C6500; --a3: #2B8A3E;
+  }
+  :root[data-theme="dark"] {
+    --bg: #18191B; --soft: #212225; --line: #2E3135; --text: #EDEEF0; --muted: #B0B4BA;
+    --blue: #4BA3F5; --green: #40B45A; --orange: #F08C00; --purple: #9775FA; --red: #F06565;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  .card { overflow: hidden; }
+  .head { padding: 16px 18px 14px; color: #fff; background: var(--accent); }
+  .badge { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; opacity: .9; }
+  .title { margin: 4px 0 0; font-size: 21px; font-weight: 800; line-height: 1.2; }
+  .subtitle { margin-top: 4px; opacity: .92; }
+  .facts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .fact { background: rgba(255,255,255,.2); border-radius: 999px; padding: 3px 10px; font-size: 13px; font-weight: 600; }
+  .body { padding: 14px 18px 4px; }
+  .label { color: var(--muted); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; margin: 0 0 6px; }
+  .prompt { font-size: 17px; font-weight: 700; margin-bottom: 10px; }
+  .answers { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .answer { color: #fff; border-radius: 10px; padding: 10px 12px; font-weight: 700; min-height: 44px;
+    display: flex; align-items: center; gap: 8px; }
+  .answer .mark { margin-left: auto; font-size: 18px; }
+  .answer.wrong { opacity: .55; }
+  .why { color: var(--muted); margin-top: 8px; font-size: 14px; }
+  svg.route { width: 100%; height: auto; display: block; background: var(--soft); border-radius: 12px; }
+  .items { list-style: none; margin: 14px 0 0; padding: 0; }
+  .items li { display: flex; gap: 10px; align-items: baseline; padding: 8px 0; border-top: 1px solid var(--line); }
+  .items .n { color: var(--muted); font-weight: 700; min-width: 1.4em; }
+  .items .t { font-weight: 600; }
+  .items .d { color: var(--muted); font-size: 14px; }
+  .items .tag { margin-left: auto; background: var(--soft); border-radius: 999px; padding: 2px 9px; font-size: 13px; font-weight: 700; white-space: nowrap; }
+  .more { color: var(--muted); font-size: 14px; padding: 6px 0 0; }
+  .note { color: var(--muted); font-size: 13px; margin-top: 10px; }
+  .foot { padding: 14px 18px 18px; }
+  .open { display: block; width: 100%; border: 0; border-radius: 12px; padding: 14px; cursor: pointer;
+    background: var(--accent); color: #fff; font: inherit; font-size: 17px; font-weight: 800; text-align: center; text-decoration: none; }
+  .open:active { opacity: .8; }
+  .url { color: var(--muted); font-size: 12px; text-align: center; margin-top: 6px; word-break: break-all; }
+  .waiting { padding: 18px; color: var(--muted); }
+  .update { margin: 12px 18px 0; padding: 10px 12px; border-radius: 10px; background: #FFF4E5; color: #7A4100; font-size: 14px; }
+  :root[data-theme="dark"] .update { background: #3A2600; color: #FFD8A8; }
+  .version { color: var(--muted); font-size: 11px; text-align: center; margin-top: 4px; }
+</style>
+</head>
+<body>
+<div id="root"><div class="waiting">Loading…</div></div>
+<script>
+(function () {
+  "use strict";
+  var root = document.getElementById("root");
+  // The tools version this copy of the page was made for (the server fills it in).
+  var PAGE_VERSION = "__TOOLS_VERSION__";
+  var nextId = 1;
+  var shown = false;
+
+  // ---- Talking to the assistant's app (MCP Apps; ChatGPT also offers window.openai) ----
+  function send(message) { window.parent.postMessage(message, "*"); }
+  function request(method, params) { send({ jsonrpc: "2.0", id: nextId++, method: method, params: params || {} }); }
+  function notify(method, params) { send({ jsonrpc: "2.0", method: method, params: params || {} }); }
+
+  function openLink(url) {
+    if (window.openai && typeof window.openai.openExternal === "function") {
+      try { window.openai.openExternal({ href: url }); return; } catch (e) { /* try the next way */ }
+    }
+    request("ui/open-link", { url: url });
+  }
+
+  function setTheme(theme) {
+    if (theme === "dark" || theme === "light") document.documentElement.setAttribute("data-theme", theme);
+  }
+
+  function reportSize() {
+    var height = Math.ceil(document.documentElement.getBoundingClientRect().height);
+    notify("ui/notifications/size-changed", { width: document.documentElement.scrollWidth, height: height });
+  }
+
+  // Finds the card in whatever the app hands us (a tool result, or its structured part).
+  function cardFrom(result) {
+    if (!result) return null;
+    if (result.card) return result.card;
+    if (result.structuredContent && result.structuredContent.card) return result.structuredContent.card;
+    return null;
+  }
+
+  window.addEventListener("message", function (event) {
+    var m = event.data;
+    if (!m || typeof m !== "object" || m.jsonrpc !== "2.0") return;
+    if (m.id !== undefined && m.result && m.result.hostContext) {
+      // Answer to ui/initialize.
+      setTheme(m.result.hostContext.theme);
+      notify("ui/notifications/initialized", {});
+    } else if (m.method === "ui/notifications/tool-result") {
+      show(cardFrom(m.params));
+    } else if (m.method === "ui/notifications/host-context-changed" && m.params) {
+      setTheme(m.params.theme);
+    } else if (m.method === "ui/resource-teardown" && m.id !== undefined) {
+      send({ jsonrpc: "2.0", id: m.id, result: {} });
+    }
+  });
+
+  function fromOpenAi() {
+    if (!window.openai) return;
+    setTheme(window.openai.theme);
+    var c = cardFrom(window.openai.toolOutput);
+    if (c) show(c);
+  }
+  window.addEventListener("openai:set_globals", fromOpenAi);
+
+  // ---- Drawing the card ----
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined && text !== null) e.textContent = text;
+    return e;
+  }
+
+  function questionPreview(p) {
+    var box = el("div");
+    if (p.label) box.appendChild(el("p", "label", p.label));
+    box.appendChild(el("div", "prompt", p.prompt));
+    var grid = el("div", "answers");
+    var shapes = ["▲", "◆", "●", "■"];
+    (p.options || []).forEach(function (option, i) {
+      var right = p.answer === i;
+      var a = el("div", "answer" + (p.answer === null || p.answer === undefined || right ? "" : " wrong"));
+      a.style.background = "var(--a" + (i % 4) + ")";
+      a.appendChild(el("span", "", shapes[i % 4]));
+      a.appendChild(el("span", "", option));
+      if (right) a.appendChild(el("span", "mark", "✓"));
+      grid.appendChild(a);
+    });
+    box.appendChild(grid);
+    if (p.why) box.appendChild(el("div", "why", "Why: " + p.why));
+    return box;
+  }
+
+  var SVG = "http://www.w3.org/2000/svg";
+  function svgEl(tag, attrs, text) {
+    var e = document.createElementNS(SVG, tag);
+    Object.keys(attrs).forEach(function (k) { e.setAttribute(k, attrs[k]); });
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  function routePreview(p) {
+    var all = (p.points || []).slice();
+    if (p.start) all.push(p.start);
+    if (!all.length) return el("div");
+    var W = 600, H = 300, pad = 34;
+    var midLat = all.reduce(function (s, q) { return s + q.lat; }, 0) / all.length;
+    var kx = Math.cos(midLat * Math.PI / 180);
+    var xs = all.map(function (q) { return q.lng * kx; }), ys = all.map(function (q) { return q.lat; });
+    var minX = Math.min.apply(null, xs), maxX = Math.max.apply(null, xs);
+    var minY = Math.min.apply(null, ys), maxY = Math.max.apply(null, ys);
+    var span = Math.max(maxX - minX, (maxY - minY) * (W - 2 * pad) / (H - 2 * pad), 1e-6);
+    var scale = (W - 2 * pad) / span;
+    var cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+    function at(q) { return [W / 2 + (q.lng * kx - cx) * scale, H / 2 - (q.lat - cy) * scale]; }
+
+    var svg = svgEl("svg", { viewBox: "0 0 " + W + " " + H, class: "route", role: "img", "aria-label": "The stops on a map" });
+    for (var g = 1; g < 6; g++) svg.appendChild(svgEl("line", { x1: g * W / 6, y1: 0, x2: g * W / 6, y2: H, stroke: "var(--line)" }));
+    for (var h = 1; h < 3; h++) svg.appendChild(svgEl("line", { x1: 0, y1: h * H / 3, x2: W, y2: h * H / 3, stroke: "var(--line)" }));
+    if (p.points.length > 1) {
+      var path = p.points.map(function (q) { return at(q).join(","); }).join(" ");
+      svg.appendChild(svgEl("polyline", { points: path, fill: "none", stroke: "var(--accent)", "stroke-width": 2, "stroke-dasharray": "5 6", opacity: .6 }));
+    }
+    if (p.start) {
+      var s = at(p.start);
+      svg.appendChild(svgEl("rect", { x: s[0] - 11, y: s[1] - 11, width: 22, height: 22, rx: 5, fill: "var(--text)" }));
+      svg.appendChild(svgEl("text", { x: s[0], y: s[1] + 5, "text-anchor": "middle", fill: "var(--bg)", "font-size": 14, "font-weight": 700 }, "★"));
+    }
+    p.points.forEach(function (q, i) {
+      var c = at(q);
+      svg.appendChild(svgEl("circle", { cx: c[0], cy: c[1], r: 13, fill: "var(--accent)", stroke: "var(--bg)", "stroke-width": 3 }));
+      svg.appendChild(svgEl("text", { x: c[0], y: c[1] + 5, "text-anchor": "middle", fill: "#fff", "font-size": 13, "font-weight": 800 }, String(i + 1)));
+    });
+    var box = el("div");
+    box.appendChild(svg);
+    if (p.start) box.appendChild(el("div", "note", "★ " + (p.start.label || "Meeting point") + " (start) · a sketch: the app shows the real map"));
+    return box;
+  }
+
+  function show(c) {
+    if (!c) return;
+    shown = true;
+    var accent = "var(--" + (c.colour || "blue") + ")";
+    document.documentElement.style.setProperty("--accent", accent);
+    root.innerHTML = "";
+    var card = el("div", "card");
+
+    var head = el("div", "head");
+    head.appendChild(el("div", "badge", (c.emoji ? c.emoji + "  " : "") + c.badge));
+    head.appendChild(el("h1", "title", c.title));
+    if (c.subtitle) head.appendChild(el("div", "subtitle", c.subtitle));
+    if (c.facts && c.facts.length) {
+      var facts = el("div", "facts");
+      c.facts.forEach(function (f) { facts.appendChild(el("span", "fact", f)); });
+      head.appendChild(facts);
+    }
+    card.appendChild(head);
+
+    if (c.version && c.version !== PAGE_VERSION) {
+      card.appendChild(el("div", "update",
+        "New version of these tools (" + c.version + "). In ChatGPT: Settings → Plugins → this app → Refresh tools."));
+    }
+
+    var body = el("div", "body");
+    if (c.preview && c.preview.type === "question") body.appendChild(questionPreview(c.preview));
+    if (c.preview && c.preview.type === "route") body.appendChild(routePreview(c.preview));
+    if (c.items && c.items.length) {
+      if (c.items_title) { var t = el("p", "label", c.items_title); t.style.marginTop = c.preview ? "16px" : "0"; body.appendChild(t); }
+      var list = el("ul", "items");
+      c.items.forEach(function (it, i) {
+        var li = el("li");
+        li.appendChild(el("span", "n", String(i + 1)));
+        var text = el("div");
+        text.appendChild(el("div", "t", it.title));
+        if (it.detail) text.appendChild(el("div", "d", it.detail));
+        li.appendChild(text);
+        if (it.tag) li.appendChild(el("span", "tag", it.tag));
+        list.appendChild(li);
+      });
+      body.appendChild(list);
+      if (c.more) body.appendChild(el("div", "more", "+ " + c.more + " more in the app"));
+    }
+    if (c.note) body.appendChild(el("div", "note", c.note));
+    card.appendChild(body);
+
+    var foot = el("div", "foot");
+    var button = el("a", "open", c.link.label + "  →");
+    button.href = c.link.url;
+    button.target = "_blank";
+    button.rel = "noopener";
+    button.addEventListener("click", function (e) { e.preventDefault(); openLink(c.link.url); });
+    foot.appendChild(button);
+    foot.appendChild(el("div", "url", c.link.url.replace(/^https?:\/\//, "")));
+    foot.appendChild(el("div", "version", "Tools version " + (c.version || PAGE_VERSION)));
+    card.appendChild(foot);
+
+    root.appendChild(card);
+    reportSize();
+  }
+
+  if (window.ResizeObserver) new ResizeObserver(reportSize).observe(document.body);
+
+  // Say hello to the app; it answers with the theme and then sends the tool's result.
+  request("ui/initialize", {
+    protocolVersion: "2026-01-26",
+    appInfo: { name: "result-card", version: "1" },
+    clientInfo: { name: "result-card", version: "1" },
+    appCapabilities: {},
+    capabilities: {}
+  });
+  fromOpenAi();
+  setTimeout(function () { if (!shown) fromOpenAi(); }, 300);
+})();
+</script>
+</body>
+</html>

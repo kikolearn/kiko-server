@@ -1,0 +1,256 @@
+package web
+
+import "time"
+
+// Page is what every page needs.
+type Page struct {
+	Title   string
+	Teacher string // the signed-in teacher's name ("" on player pages)
+}
+
+// ---- Players -------------------------------------------------------------------------------
+
+// GameInfo is what anyone with the code may see before joining.
+type GameInfo struct {
+	Code          string
+	Kind          string // "quiz" or "tour"
+	Title         string
+	QuestionCount int
+}
+
+type Question struct {
+	ID      string
+	Kind    string // choose, right-wrong, find-mistake
+	Prompt  string
+	Options []string
+	Level   string
+}
+
+type QuizStep struct {
+	Code     string
+	Title    string
+	Name     string
+	Number   int // 1-based
+	Total    int
+	Score    int
+	Question Question
+}
+
+type QuizFeedback struct {
+	Code    string
+	Correct bool
+	Chosen  string
+	Right   string
+	Why     string
+	Score   int
+	Last    bool
+}
+
+type RankRow struct {
+	Name  string
+	Score int
+	Me    bool
+}
+
+type QuizDone struct {
+	Code    string
+	Title   string
+	Name    string
+	Score   int
+	Right   int
+	Total   int
+	Ranking []RankRow
+}
+
+type TourTask struct {
+	ID         string
+	Kind       string // photo, write, audio, talk
+	Prompt     string
+	WordTarget int
+	Answer     string
+	Saved      bool
+}
+
+type TourStop struct {
+	ID       string
+	Name     string
+	Area     string
+	Clue     string
+	Lat, Lng float64
+	RadiusM  int
+	Reached  bool
+	Tasks    []TourTask
+	Problem  string // "You aren't there yet (about 120 m away)."
+}
+
+type TourPlay struct {
+	Code        string
+	Title       string
+	Description string
+	Level       string
+	Name        string
+	Aim         int
+	Reached     int
+	MeetingName string
+	MeetingLat  float64
+	MeetingLng  float64
+	Stops       []TourStop
+}
+
+// ---- Teachers ------------------------------------------------------------------------------
+
+type SignIn struct {
+	Next    string
+	Problem string
+	Email   string
+	Notice  string
+	SignUp  bool
+}
+
+type QuizSetItem struct {
+	ID      string
+	Name    string
+	Levels  string
+	Quizzes int
+	Created time.Time
+}
+
+type TourItem struct {
+	ID      string
+	Title   string
+	Level   string
+	Stops   int
+	Created time.Time
+}
+
+type GameItem struct {
+	Code    string
+	Kind    string
+	Title   string
+	Players int
+	Open    bool
+	Closes  time.Time
+}
+
+type ClassSetItem struct {
+	ID       string
+	Title    string
+	Level    string
+	Students int
+	Created  time.Time
+}
+
+type TeachHome struct {
+	Name      string
+	Role      string
+	QuizSets  []QuizSetItem
+	Tours     []TourItem
+	Games     []GameItem
+	ClassSets []ClassSetItem
+	MCPURL    string
+	APIDocs   string
+}
+
+type TeacherQuestion struct {
+	Kind    string
+	Level   string
+	Prompt  string
+	Options []string
+	Answer  int
+	Why     string
+}
+
+type TeacherQuiz struct {
+	Number    int
+	Questions []TeacherQuestion
+}
+
+type QuizSetView struct {
+	ID      string
+	Name    string
+	Grammar map[string]string
+	Quizzes []TeacherQuiz
+}
+
+type TeacherStop struct {
+	Name       string
+	Area       string
+	Clue       string
+	Lat, Lng   float64
+	RadiusM    int
+	BackupCode string
+	Tasks      []TourTask
+}
+
+type TourView struct {
+	ID          string
+	Title       string
+	Description string
+	Level       string
+	Aim         int
+	MeetingName string
+	Stops       []TeacherStop
+}
+
+type PlayerResult struct {
+	Name    string
+	Score   int // quiz: points
+	Done    int // quiz: questions answered; tour: stops reached
+	Answers []TourAnswerView
+}
+
+type TourAnswerView struct {
+	Stop   string
+	Task   string
+	Answer string
+}
+
+type GameView struct {
+	Code    string
+	Kind    string
+	Title   string
+	PlayURL string
+	QRSVG   string // an <svg> of PlayURL, made by the server
+	Open    bool
+	Closes  time.Time
+	Total   int // quiz: questions; tour: aim
+	Players []PlayerResult
+}
+
+type ClassSetStudent struct {
+	Name     string
+	Level    string
+	Summary  string
+	Areas    []AreaLevel
+	Text     string
+	Problems []CorrectionView
+}
+
+type AreaLevel struct {
+	Area    string
+	Level   string
+	Comment string
+}
+
+type CorrectionView struct {
+	Original    string
+	Corrected   string
+	Explanation string
+}
+
+type ClassSetView struct {
+	ID       string
+	Title    string
+	Level    string
+	Task     string
+	Students []ClassSetStudent
+}
+
+type Consent struct {
+	AuthorizationID string
+	Client          string
+	ClientSite      string
+	RedirectTo      string
+	Teacher         string
+	Problem         string
+}

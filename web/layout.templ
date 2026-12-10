@@ -1,0 +1,48 @@
+package web
+
+// Layout is the frame of every page: the stylesheet, htmx, and a top bar.
+templ Layout(p Page) {
+	<!DOCTYPE html>
+	<html lang="en">
+		<head>
+			<meta charset="utf-8"/>
+			<meta name="viewport" content="width=device-width, initial-scale=1"/>
+			<meta name="referrer" content="same-origin"/>
+			<title>{ p.Title }</title>
+			<link rel="stylesheet" href="/static/kiko.css"/>
+			<script src="/static/vendor/htmx.min.js" defer></script>
+		</head>
+		<body>
+			<header class="top">
+				if p.Teacher != "" {
+					<a href="/teach">Kiko · Teacher</a>
+					<span class="row small">
+						<span class="muted">{ p.Teacher }</span>
+						<form method="post" action="/teach/sign-out"><button class="secondary" type="submit">Sign out</button></form>
+					</span>
+				} else {
+					<a href="/play">Kiko · Play</a>
+				}
+			</header>
+			<main>
+				{ children... }
+			</main>
+			<footer>
+				Kiko server · <a href="https://github.com/kikolearn/kiko-server">open source (AGPL-3.0)</a>
+			</footer>
+		</body>
+	</html>
+}
+
+// Message is a simple page with one heading and one sentence (errors, "not found" ...).
+templ Message(p Page, heading, text, linkText, link string) {
+	@Layout(p) {
+		<div class="card stack">
+			<h1>{ heading }</h1>
+			<p>{ text }</p>
+			if link != "" {
+				<a class="button" href={ templ.SafeURL(link) }>{ linkText }</a>
+			}
+		</div>
+	}
+}

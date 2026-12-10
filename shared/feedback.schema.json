@@ -1,0 +1,180 @@
+{
+  "type": "object",
+  "properties": {
+    "cefr_level": {
+      "enum": [
+        "Pre-A1",
+        "A1",
+        "A2",
+        "B1",
+        "B2",
+        "C1",
+        "C2"
+      ]
+    },
+    "confidence": {
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ]
+    },
+    "level_explanation": {
+      "type": "string"
+    },
+    "summary": {
+      "type": "string"
+    },
+    "strengths": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "criteria": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "criterion": {
+            "enum": [
+              "Content",
+              "Organisation",
+              "Grammar",
+              "Vocabulary"
+            ]
+          },
+          "level": {
+            "enum": [
+              "Pre-A1",
+              "A1",
+              "A1+",
+              "A2",
+              "A2+",
+              "B1",
+              "B1+",
+              "B2",
+              "B2+",
+              "C1",
+              "C2"
+            ]
+          },
+          "comment": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "criterion",
+          "level",
+          "comment"
+        ]
+      }
+    },
+    "corrections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "original": {
+            "type": "string"
+          },
+          "corrected": {
+            "type": "string"
+          },
+          "explanation": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "grammar",
+              "vocabulary",
+              "spelling",
+              "punctuation",
+              "word order",
+              "style"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "original",
+          "corrected",
+          "explanation",
+          "type"
+        ]
+      }
+    },
+    "focus_grammar": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "used_well": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "to_improve": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "comment": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "used_well",
+            "to_improve",
+            "comment"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "paragraphing": {
+      "type": "object",
+      "properties": {
+        "comment": {
+          "type": "string"
+        },
+        "new_paragraph_before": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "comment",
+        "new_paragraph_before"
+      ]
+    },
+    "next_steps": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "cefr_level",
+    "confidence",
+    "level_explanation",
+    "summary",
+    "strengths",
+    "criteria",
+    "corrections",
+    "focus_grammar",
+    "paragraphing",
+    "next_steps"
+  ]
+}

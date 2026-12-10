@@ -1,0 +1,28 @@
+# The gateway: one address (like a Supabase project's URL) in front of Supabase Auth and PostgREST.
+# /auth/v1/...  -> Supabase Auth (sign-in, and the OAuth 2.1 server that AI assistants use)
+# /rest/v1/...  -> PostgREST (the database's web API; needs the publishable key)
+:8000 {
+	# OAuth discovery as RFC 8414 asks for it (path after the well-known part).
+	handle /.well-known/oauth-authorization-server/auth/v1 {
+		rewrite * /.well-known/oauth-authorization-server
+		reverse_proxy auth:9999
+	}
+	handle /.well-known/openid-configuration/auth/v1 {
+		rewrite * /.well-known/openid-configuration
+		reverse_proxy auth:9999
+	}
+	handle_path /auth/v1/* {
+		reverse_proxy auth:9999
+	}
+	handle_path /rest/v1/* {
+		# route keeps these steps in this order (Caddy would otherwise sort them itself).
+		route {
+			@nokey not header apikey {$PUBLISHABLE_KEY}
+			respond @nokey `{"message":"Missing or wrong apikey"}` 401
+			# PostgREST uses the anon role when there is no Authorization header.
+			request_header -apikey
+			reverse_proxy rest:3000
+		}
+	}
+	respond 404
+}

@@ -1,0 +1,275 @@
+package web
+
+import (
+	"fmt"
+	"strconv"
+)
+
+// ---- Joining -------------------------------------------------------------------------------
+
+templ CodePage(problem string) {
+	@Layout(Page{Title: "Join a game"}) {
+		<div class="card stack">
+			<h1>Join a game</h1>
+			<p class="muted">Type the code your teacher gave you.</p>
+			<form method="post" action="/play" class="stack">
+				<input type="text" name="code" maxlength="6" autocomplete="off" autocapitalize="characters" class="code" placeholder="ABC234" required aria-label="Game code"/>
+				if problem != "" {
+					<p class="error">{ problem }</p>
+				}
+				<button class="wide" type="submit">Go</button>
+			</form>
+		</div>
+	}
+}
+
+templ JoinPage(g GameInfo, name, problem string) {
+	@Layout(Page{Title: g.Title}) {
+		<div class="card stack">
+			<p class="muted">
+				if g.Kind == "quiz" {
+					Quiz · { strconv.Itoa(g.QuestionCount) } questions
+				} else {
+					GPS tour
+				}
+			</p>
+			<h1>{ g.Title }</h1>
+			<form method="post" action={ templ.SafeURL("/play/" + g.Kind + "/" + g.Code + "/join") } class="stack">
+				<div>
+					<label for="name">
+						if g.Kind == "quiz" {
+							Your name
+						} else {
+							Your group's name
+						}
+					</label>
+					<input id="name" type="text" name="name" maxlength="40" value={ name } autocomplete="given-name" required/>
+				</div>
+				if problem != "" {
+					<p class="error">{ problem }</p>
+				}
+				<button class="wide" type="submit">Start</button>
+			</form>
+		</div>
+	}
+}
+
+// ---- Quiz ----------------------------------------------------------------------------------
+
+templ QuizPage(s QuizStep) {
+	@Layout(Page{Title: s.Title}) {
+		<div id="quiz">
+			@QuizQuestion(s)
+		</div>
+	}
+}
+
+templ QuizQuestion(s QuizStep) {
+	<div class="card stack">
+		<div class="row small muted">
+			<span>{ s.Name }</span>
+			<span>·</span>
+			<span>Question { strconv.Itoa(s.Number) } of { strconv.Itoa(s.Total) }</span>
+			<span>·</span>
+			<span>{ strconv.Itoa(s.Score) } points</span>
+		</div>
+		<div class="progress"><div style={ fmt.Sprintf("width:%d%%", 100*(s.Number-1)/max(s.Total, 1)) }></div></div>
+		<p class="pill">{ kindLabel(s.Question.Kind) }</p>
+		<p class="big">{ s.Question.Prompt }</p>
+		<form method="post" action={ templ.SafeURL("/play/quiz/" + s.Code + "/answer") } hx-post={ "/play/quiz/" + s.Code + "/answer" } hx-target="#quiz" class="options">
+			<input type="hidden" name="question" value={ s.Question.ID }/>
+			for i, o := range s.Question.Options {
+				<button type="submit" name="choice" value={ strconv.Itoa(i) }>{ o }</button>
+			}
+		</form>
+	</div>
+}
+
+func kindLabel(kind string) string {
+	switch kind {
+	case "right-wrong":
+		return "Is it right or wrong?"
+	case "find-mistake":
+		return "Find the mistake"
+	}
+	return "Choose the answer"
+}
+
+templ QuizAnswered(f QuizFeedback) {
+	<div class="card stack">
+		if f.Correct {
+			<p class="good big">Right! { f.Right }</p>
+		} else {
+			<p class="bad big">Not quite. You chose “{ f.Chosen }”. The answer is “{ f.Right }”.</p>
+		}
+		if f.Why != "" {
+			<p>{ f.Why }</p>
+		}
+		<p class="muted">{ strconv.Itoa(f.Score) } points</p>
+		<a class="button wide" href={ templ.SafeURL("/play/quiz/" + f.Code) } hx-get={ "/play/quiz/" + f.Code + "?part=1" } hx-target="#quiz" autofocus>
+			if f.Last {
+				See the results
+			} else {
+				Next question
+			}
+		</a>
+	</div>
+}
+
+templ QuizAnsweredPage(title string, f QuizFeedback) {
+	@Layout(Page{Title: title}) {
+		<div id="quiz">
+			@QuizAnswered(f)
+		</div>
+	}
+}
+
+templ QuizResults(d QuizDone) {
+	<div class="card stack" hx-get={ "/play/quiz/" + d.Code + "?part=1" } hx-trigger="every 10s" hx-swap="outerHTML">
+		<h1>Well done, { d.Name }!</h1>
+		<p class="big">{ strconv.Itoa(d.Right) } of { strconv.Itoa(d.Total) } right · { strconv.Itoa(d.Score) } points</p>
+		<h2>Top of the class</h2>
+		<table>
+			for i, r := range d.Ranking {
+				<tr>
+					<td>{ strconv.Itoa(i + 1) }</td>
+					<td>
+						if r.Me {
+							<strong>{ r.Name } (you)</strong>
+						} else {
+							{ r.Name }
+						}
+					</td>
+					<td>{ strconv.Itoa(r.Score) }</td>
+				</tr>
+			}
+		</table>
+		<p class="muted small">This list updates while others finish. You can close this page.</p>
+	</div>
+}
+
+templ QuizDonePage(d QuizDone) {
+	@Layout(Page{Title: d.Title}) {
+		<div id="quiz">
+			@QuizResults(d)
+		</div>
+	}
+}
+
+// ---- Tour ----------------------------------------------------------------------------------
+
+templ TourPage(t TourPlay) {
+	@Layout(Page{Title: t.Title}) {
+		<link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css"/>
+		<div class="stack">
+			<h1>{ t.Title }</h1>
+			<p class="muted">{ t.Name } · { t.Level } · visit { strconv.Itoa(t.Aim) } places · <span id="reached-count">{ strconv.Itoa(t.Reached) }</span> reached</p>
+			if t.Description != "" {
+				<p>{ t.Description }</p>
+			}
+			<p class="small muted">Meet at { t.MeetingName }. Walk to a place, then press “I'm here” (your phone checks where you are), or type the code word you find written there.</p>
+			<div id="map" aria-label="Map of the places"></div>
+			<p class="small muted" id="where">Finding where you are…</p>
+			for _, s := range t.Stops {
+				@StopCard(t.Code, s)
+			}
+		</div>
+		@templ.JSONScript("tour-places", tourPlaces(t))
+		<script src="/static/vendor/leaflet/leaflet.js"></script>
+		<script src="/static/tour.js"></script>
+	}
+}
+
+type place struct {
+	ID      string  `json:"id"`
+	Name    string  `json:"name"`
+	Lat     float64 `json:"lat"`
+	Lng     float64 `json:"lng"`
+	Reached bool    `json:"reached"`
+	Meeting bool    `json:"meeting,omitempty"`
+}
+
+func tourPlaces(t TourPlay) []place {
+	list := []place{{ID: "meeting", Name: "Meet here: " + t.MeetingName, Lat: t.MeetingLat, Lng: t.MeetingLng, Meeting: true}}
+	for _, s := range t.Stops {
+		list = append(list, place{ID: s.ID, Name: s.Name, Lat: s.Lat, Lng: s.Lng, Reached: s.Reached})
+	}
+	return list
+}
+
+templ StopCard(code string, s TourStop) {
+	<section id={ "stop-" + s.ID } class={ "card", "stack", templ.KV("reached", s.Reached) } data-stop={ s.ID } data-lat={ fmt.Sprint(s.Lat) } data-lng={ fmt.Sprint(s.Lng) }>
+		<div class="row">
+			<h2 style="margin:0">{ s.Name }</h2>
+			if s.Reached {
+				<span class="pill">✓ reached</span>
+			} else {
+				<span class="pill distance"></span>
+			}
+		</div>
+		if s.Area != "" {
+			<p class="muted small">{ s.Area }</p>
+		}
+		if s.Clue != "" {
+			<p>{ s.Clue }</p>
+		}
+		if !s.Reached {
+			<form method="post" action={ templ.SafeURL("/play/tour/" + code + "/reach") } hx-post={ "/play/tour/" + code + "/reach" } hx-target={ "#stop-" + s.ID } hx-swap="outerHTML" class="stack here-form">
+				<input type="hidden" name="stop" value={ s.ID }/>
+				<input type="hidden" name="lat" value=""/>
+				<input type="hidden" name="lng" value=""/>
+				<button type="submit" name="how" value="place" class="wide">I'm here</button>
+				<details>
+					<summary class="small">No GPS? Type the code word from a sign there</summary>
+					<div class="row" style="margin-top:8px">
+						<input type="text" name="code_word" autocomplete="off" aria-label="Code word" style="flex:1"/>
+						<button type="submit" name="how" value="code" class="secondary">Check</button>
+					</div>
+				</details>
+				if s.Problem != "" {
+					<p class="error">{ s.Problem }</p>
+				}
+			</form>
+		} else {
+			for _, task := range s.Tasks {
+				@TaskForm(code, s.ID, task)
+			}
+		}
+	</section>
+}
+
+templ TaskForm(code, stopID string, task TourTask) {
+	<form id={ "task-" + stopID + "-" + task.ID } method="post" action={ templ.SafeURL("/play/tour/" + code + "/answer") } hx-post={ "/play/tour/" + code + "/answer" } hx-swap="outerHTML" class="stack">
+		<input type="hidden" name="stop" value={ stopID }/>
+		<input type="hidden" name="task" value={ task.ID }/>
+		<label for={ "a-" + stopID + "-" + task.ID }>{ taskLabel(task.Kind) }: { task.Prompt }</label>
+		if task.Kind == "photo" || task.Kind == "audio" {
+			<p class="small muted">Take it with your phone's camera and show your teacher. You can write a note about it here.</p>
+		}
+		if task.Kind == "talk" {
+			<p class="small muted">Read your consent sentence first, and only talk to adults. Write what you found out.</p>
+		}
+		<textarea id={ "a-" + stopID + "-" + task.ID } name="answer" maxlength="2000">{ task.Answer }</textarea>
+		<div class="row">
+			<button type="submit" class="secondary">Save</button>
+			if task.WordTarget > 0 {
+				<span class="small muted">About { strconv.Itoa(task.WordTarget) } words.</span>
+			}
+			if task.Saved {
+				<span class="small good">Saved ✓</span>
+			}
+		</div>
+	</form>
+}
+
+func taskLabel(kind string) string {
+	switch kind {
+	case "photo":
+		return "📷 Photo"
+	case "audio":
+		return "🎙️ Recording"
+	case "talk":
+		return "💬 Talk to someone"
+	}
+	return "✏️ Write"
+}

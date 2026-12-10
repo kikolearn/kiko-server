@@ -1,0 +1,35 @@
+# GoReleaser: what a release contains. Try it locally with: goreleaser release --snapshot --clean
+version: 2
+
+builds:
+  - id: kiko-server
+    binary: kiko-server
+    env: [CGO_ENABLED=0]
+    flags: [-trimpath]
+    ldflags: ["-s -w"]
+    goos: [linux, darwin, windows]
+    goarch: [amd64, arm64]
+
+archives:
+  - formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    files: [LICENSE, README.md, .env.example, docker-compose.yml, deploy/*, supabase/migrations/*]
+
+checksum:
+  name_template: checksums.txt
+
+dockers_v2:
+  - images: [ghcr.io/kikolearn/kiko-server]
+    tags: ["{{ .Version }}", latest]
+    platforms: [linux/amd64, linux/arm64]
+    dockerfile: Dockerfile.release
+    labels:
+      org.opencontainers.image.source: https://github.com/kikolearn/kiko-server
+      org.opencontainers.image.licenses: AGPL-3.0-only
+
+changelog:
+  use: github
+  filters:
+    exclude: ["^docs:", "^test:"]

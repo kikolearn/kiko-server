@@ -1,0 +1,144 @@
+# Kiko server
+
+An open-source server for language teachers. A teacher's AI assistant (Claude, ChatGPT or any
+[MCP](https://modelcontextprotocol.io) client) uses it to make **grammar quizzes**, **GPS walking
+tours** and **marked writing**, straight into the teacher's own account. Students then play the
+quizzes and tours on their phones in the browser: no app, no account, just a code.
+
+- **MCP server** at `/mcp` (27 tools) and the same things as a **web API** at `/api/v1`
+  (OpenAPI docs at `/docs`).
+- **Web player**: `/play/quiz/{code}` (live quiz with points and a ranking) and
+  `/play/tour/{code}` (map, GPS or code word at each stop, tasks to answer).
+- **Teacher pages** at `/teach`: sign up, see what your assistant made, start a game, show the QR
+  code on the board, watch results come in.
+- **AI marking** of essays against CEFR levels (optional, with your own Anthropic API key), with a
+  generic marking guide you can swap for your school's own.
+- **One Go program** (plus Postgres, Supabase Auth and PostgREST). Every teacher only ever sees
+  their own things: the server acts *as* the signed-in teacher and the database's row-level security
+  decides.
+
+## Quick start (about 5 minutes)
+
+You need [Docker](https://docs.docker.com/get-docker/) with Docker Compose.
+
+```
+git clone https://github.com/kikolearn/kiko-server.git
+cd kiko-server
+cp .env.example .env
+./deploy/new-secrets.sh
+docker compose up -d
+```
+
+Then open http://localhost:8080/teach and choose **Make a teacher account**. The first account becomes
+the admin. You get an example quiz and an example tour: open one, press **Start a game**, and open
+the student link on your phone (same wifi: use your computer's address instead of `localhost`).
+
+Stop it with `docker compose down` (your data stays in a Docker volume; `down -v` deletes it).
+
+On Windows, run `./deploy/new-secrets.sh` in Git Bash or WSL, or fill the empty secrets in `.env`
+yourself with long random strings.
+
+## Connect an AI assistant
+
+The MCP address is `PUBLIC_URL` + `/mcp`, e.g. `https://kiko.example.org/mcp`. Assistants sign the
+teacher in with OAuth: they open the server's "Allow access?" page, the teacher approves, and from
+then on the assistant works as that teacher.
+
+Claude.ai and ChatGPT connect from the internet, so they need a public **https** address (see
+"Running it for real" below). For a quick try from your own computer, a tunnel such as
+`cloudflared tunnel --url http://localhost:8080` works: set `PUBLIC_URL` to the tunnel's address
+and give the gateway (port 8000) a tunnel too, set as `SUPABASE_PUBLIC_URL`.
+
+Then ask your assistant something like: *"Make a quiz set for my A2 class on the past simple, 2
+quizzes of 8 questions, and start a game with the first one."*
+
+## Running it for real
+
+`docker-compose.yml` is a complete setup for one machine. For a real server:
+
+1. Point two names at the machine, e.g. `kiko.example.org` (the server) and `auth.kiko.example.org`
+   (the gateway), and put an https proxy in front (Caddy does this in two lines per name).
+2. In `.env` set `PUBLIC_URL=https://kiko.example.org`,
+   `SUPABASE_PUBLIC_URL=https://auth.kiko.example.org` and `ADDRESS_HEADER=X-Forwarded-For`.
+3. Set up email (`SMTP_*`, and `MAILER_AUTOCONFIRM=false`) so new teachers confirm their address.
+4. Decide who may become a teacher: by default anyone who signs up. To close sign-up, as the
+   database's `postgres` user:
+   `update public.server_settings set open_teacher_signup = false;`
+   (`new_teacher_role = 'guest_teacher'` gives newcomers lower daily limits instead.)
+
+**With a hosted Supabase project instead:** apply `supabase/migrations/` to it (`supabase db push`
+or paste them into the SQL editor in order), turn on **Authentication → OAuth Server** with the
+authorization path `/oauth/consent` and your server's address as the site URL, then run only the
+server: `docker run -p 8080:8080 -e SUPABASE_URL=… -e SUPABASE_PUBLISHABLE_KEY=… -e PUBLIC_URL=…
+ghcr.io/kikolearn/kiko-server`. It also runs as-is on hosts that take a container, such as Google
+Cloud Run or Fly.io.
+
+## Settings
+
+All settings are environment variables; `.env.example` lists every one with a note.
+
+| Setting | What it is |
+| --- | --- |
+| `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | Your Supabase (or the compose gateway) and its publishable key. **Required**: the server won't start without them. |
+| `SUPABASE_PUBLIC_URL` | The same Supabase as browsers and assistants reach it, when that differs. |
+| `PUBLIC_URL` | Where people reach this server. Links, QR codes and the MCP address use it. |
+| `ANTHROPIC_API_KEY` | For the AI marker (`mark_essay`). Optional. |
+| `MARKING_GUIDE_FILE`, `MARKER_RULES_FILE` | Your own marking rules (Markdown) instead of the generic CEFR ones in `shared/`. |
+| `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL` | Tracing of every tool call in [Langfuse](https://langfuse.com). Optional. |
+| `ADDRESS_HEADER` | The header with the caller's address behind a proxy (for the per-minute limits). |
+
+Limits (calls a minute, essays a day, game length, ...) are named constants at the top of the Go
+file they belong to, e.g. `config.go`, `limits.go`, `web.go`.
+
+## How the code is laid out
+
+It is a plain Go program (`package main`) with the web pages in `web/`. If you know Java:
+
+| Here | Java equivalent |
+| --- | --- |
+| `main.go`: reads settings, builds the router, starts the server | `public static void main` + a Spring `@Configuration` |
+| `api.go` (web API routes), `mcp.go` (MCP tools) | `@RestController` classes |
+| `quizzes.go`, `tours.go`, `writing.go`, `games.go` | `@Service` classes, one per area |
+| `supabase.go`: calls PostgREST and Supabase Auth as the teacher | a `RestTemplate`/`WebClient` wrapper |
+| `shared/tools.json`, `shared/openapi.json` | the published interface (like an OpenAPI-first contract) |
+| `web/*.templ` compiled by [templ](https://templ.guide) into `*_templ.go` | JSP/Thymeleaf templates, but type-checked at build time |
+| `web.go`, `teach.go`: the player and teacher pages | Spring MVC `@Controller`s |
+| `supabase/migrations/*.sql` | Flyway migrations |
+| `contract-tests/`: the whole server over HTTP against pretend services | an integration test module with WireMock |
+
+The web pages use a little [htmx](https://htmx.org) for live updates and
+[Leaflet](https://leafletjs.com) with OpenStreetMap for tour maps; both are vendored in
+`web/static/vendor/`, so the server needs no CDN.
+
+## Developing
+
+You need Go 1.27 or newer.
+
+```
+go test ./...                    # unit tests and fuzz seeds
+go run github.com/a-h/templ/cmd/templ@v0.3.1118 generate   # after changing a .templ file
+cd contract-tests && go test ./...                         # the full server over HTTP
+cd contract-tests && KIKO_DB=real go test ./...            # the same on a real Postgres (needs Docker)
+```
+
+CI runs all of these plus `golangci-lint`, `govulncheck`, nightly fuzzing and a load test. See
+`contract-tests/README.md` for how the contract tests work.
+
+## Not included (yet)
+
+- Photo and sound answers in tours are done on the phone and shown to the teacher in class; the
+  web player doesn't upload them.
+- The server doesn't write quizzes with AI itself: the teacher's own assistant writes them (and
+  the tool descriptions tell it how to write good ones).
+
+## Licence
+
+[AGPL-3.0](LICENSE). You may use, change and host it, including for a school or a business. If you
+offer a changed version to people over a network, you must share your changes under the same
+licence.
+
+Contributions are welcome: please read [CONTRIBUTING.md](CONTRIBUTING.md). We ask contributors to
+agree to a short [contributor licence agreement](CLA.md), so the project can also be offered under
+other terms (for example to schools that can't use AGPL software).
+
+Security problems: see [SECURITY.md](SECURITY.md).

@@ -1,0 +1,14 @@
+# Settings with secrets
+.env
+.env.*
+!.env.example
+# Built programs
+/kiko-server
+/dist/
+*.exe
+*.test
+contract-tests/kiko-server-test*
+# Editors and OS
+.idea/
+.vscode/
+.DS_Store

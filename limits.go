@@ -1,0 +1,178 @@
+package main
+
+// Limits: how much one person (or one internet address) may do.
+//
+//   - Per internet address, per minute, and per teacher, per minute: counted in this server's
+//     memory. Run one copy of the server (on Cloud Run: max instances 1), so one count is the
+//     real count. With more copies each would count on its own (then use Redis or the database).
+//   - Per teacher, per day: changes, AI markings and AI spend in US dollars, by role. These are
+//     counted in the database table `mcp_usage` (one row per change or AI call, written AS the
+//     teacher, so RLS lets them add rows but never change or delete them).
+
+import (
+	"fmt"
+	"math"
+	"net"
+	"net/http"
+	"strings"
+	"sync"
+	"time"
+)
+
+// ===========================================================================
+// Settings (the per-minute numbers are in config.go)
+// ===========================================================================
+
+// Changes (add / edit / remove) per teacher per day, by role.
+var CHANGES_PER_DAY = map[string]int{"admin": 2000, "teacher": 500, "guest_teacher": 100}
+
+// AI essay markings (mark_essay) per teacher per day, by role.
+var AI_MARKINGS_PER_DAY = map[string]int{"admin": 200, "teacher": 50, "guest_teacher": 5}
+
+// Most AI spend per teacher per day, in US dollars, by role: the "spend cap".
+var AI_SPEND_USD_PER_DAY = map[string]float64{"admin": 5, "teacher": 1, "guest_teacher": 0.1}
+
+// ===========================================================================
+
+const MINUTE_S = 60
+
+// MinuteLimiter counts uses per key in the current minute ("fixed window").
+type MinuteLimiter struct {
+	limit  int
+	mu     sync.Mutex
+	minute int64
+	counts map[string]int
+}
+
+func newMinuteLimiter(limit int) *MinuteLimiter {
+	return &MinuteLimiter{limit: limit, counts: map[string]int{}}
+}
+
+// Allow counts one use; false when the key has used up its minute.
+func (l *MinuteLimiter) Allow(key string) bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	now := time.Now().Unix() / 60
+	if now != l.minute { // a new minute: forget the old counts
+		l.minute, l.counts = now, map[string]int{}
+	}
+	l.counts[key]++
+	return l.counts[key] <= l.limit
+}
+
+var (
+	addressLimiter = newMinuteLimiter(ADDRESS_PER_MINUTE)
+	teacherLimiter = newMinuteLimiter(TEACHER_PER_MINUTE)
+)
+
+func checkAddress(address string) error {
+	if !addressLimiter.Allow("address:" + address) {
+		return tooManyRequests("Too many requests from your network. Please wait a minute.", MINUTE_S)
+	}
+	return nil
+}
+
+func checkTeacherMinute(userID string) error {
+	if !teacherLimiter.Allow("teacher:" + userID) {
+		return tooManyRequests("That's a lot of requests in one minute. Please wait a minute.", MINUTE_S)
+	}
+	return nil
+}
+
+// callerAddress: the caller's internet address, from the header the host sets.
+// For X-Forwarded-For the LAST address is the one Google's front end saw (earlier ones are
+// whatever the caller wrote, so they can't be trusted).
+func callerAddress(cfg Config, r *http.Request) string {
+	value := ""
+	if cfg.AddressHeader != "" {
+		value = r.Header.Get(cfg.AddressHeader)
+	}
+	if value == "" { // no proxy in front: the address that connected
+		if host, _, err := net.SplitHostPort(r.RemoteAddr); err == nil {
+			return host
+		}
+		return "unknown"
+	}
+	parts := strings.Split(value, ",")
+	return strings.TrimSpace(parts[len(parts)-1])
+}
+
+// UsageToday is today's totals for the signed-in teacher (database function my_mcp_usage_today).
+type UsageToday struct {
+	Changes int     `json:"changes"`
+	AICalls int     `json:"ai_calls"`
+	CostUSD float64 `json:"cost_usd"`
+}
+
+func usageToday(db *UserDb) (UsageToday, error) {
+	var rows []struct {
+		Changes *float64 `json:"changes"`
+		AICalls *float64 `json:"ai_calls"`
+		CostUSD any      `json:"cost_usd"` // Postgres numeric can arrive as a number or a string
+	}
+	if err := db.RPC("my_mcp_usage_today", nil, &rows); err != nil {
+		return UsageToday{}, err
+	}
+	var today UsageToday
+	if len(rows) > 0 {
+		if rows[0].Changes != nil {
+			today.Changes = int(*rows[0].Changes)
+		}
+		if rows[0].AICalls != nil {
+			today.AICalls = int(*rows[0].AICalls)
+		}
+		_, _ = fmt.Sscan(str(rows[0].CostUSD), &today.CostUSD) // blank or unreadable = 0
+	}
+	return today, nil
+}
+
+func untilMidnightUTC() int {
+	now := time.Now().UTC()
+	midnight := time.Date(now.Year(), now.Month(), now.Day()+1, 0, 0, 0, 0, time.UTC)
+	return max(1, int(math.Ceil(midnight.Sub(now).Seconds())))
+}
+
+// ChangeCount is what a save needs to count itself in the database (the tool's name and today's limit).
+type ChangeCount struct {
+	Tool       string
+	DailyLimit int
+}
+
+func changeCountFor(tool, role string) ChangeCount {
+	return ChangeCount{Tool: tool, DailyLimit: CHANGES_PER_DAY[role]}
+}
+
+// countChange checks today's changes and writes the usage row in ONE database transaction
+// (kiko_count_change, with a per-teacher lock, so two calls at once can't both slip under the
+// limit). Called BEFORE a single-write save; multi-write saves do the same in their own function.
+func countChange(db *UserDb, change ChangeCount) error {
+	var ignored any
+	return db.RPC("kiko_count_change", Row{"p_tool": change.Tool, "p_daily_limit": change.DailyLimit}, &ignored)
+}
+
+// checkAIBudget is the spend cap: refuse an AI call when today's count or dollars are used up.
+func checkAIBudget(role string, today UsageToday) error {
+	markings := AI_MARKINGS_PER_DAY[role]
+	if today.AICalls >= markings {
+		return tooManyRequestsCode("ai_limit", fmt.Sprintf("You've marked %d essays with the AI today, today's limit. It resets at midnight (UTC).", markings), untilMidnightUTC())
+	}
+	if today.CostUSD >= AI_SPEND_USD_PER_DAY[role] {
+		return tooManyRequestsCode("ai_limit", "Today's AI budget for your account is used up. It resets at midnight (UTC).", untilMidnightUTC())
+	}
+	return nil
+}
+
+// UsageRow is one row in mcp_usage.
+type UsageRow struct {
+	Tool         string  `json:"tool"`
+	IsChange     bool    `json:"is_change"`
+	Model        *string `json:"model,omitempty"`
+	InputTokens  int     `json:"input_tokens,omitempty"`
+	OutputTokens int     `json:"output_tokens,omitempty"`
+	CostUSD      float64 `json:"cost_usd,omitempty"`
+}
+
+func recordUsage(db *UserDb, row UsageRow) error {
+	_, err := db.Insert("mcp_usage", row)
+	return err
+}

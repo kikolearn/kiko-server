@@ -1,0 +1,8 @@
+# The release image: GoReleaser has already built the program, so this only adds it to a tiny base
+# (no shell, no package manager). For building from source, see Dockerfile.
+FROM gcr.io/distroless/static-debian12:nonroot
+ARG TARGETPLATFORM
+COPY $TARGETPLATFORM/kiko-server /kiko-server
+ENV PORT=8080
+EXPOSE 8080
+ENTRYPOINT ["/kiko-server"]

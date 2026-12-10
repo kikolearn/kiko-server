@@ -1,0 +1,94 @@
+# On every push and pull request: lint, format, known security holes, unit tests, and the
+# contract tests (the whole server over HTTP), with pretend services and on a real Postgres.
+name: check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        module: [".", contract-tests]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: ${{ matrix.module }}/go.mod
+          cache: false
+      - uses: golangci/golangci-lint-action@v8
+        with:
+          version: v2.16.0
+          working-directory: ${{ matrix.module }}
+      - name: gofmt
+        working-directory: ${{ matrix.module }}
+        run: test -z "$(gofmt -l .)" || (gofmt -l . && echo "Run gofmt -w ." && exit 1)
+      - name: govulncheck (known security holes in Go or our libraries that our code actually reaches)
+        working-directory: ${{ matrix.module }}
+        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+
+  templ:
+    # The generated *_templ.go files must match the .templ files.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: go run github.com/a-h/templ/cmd/templ@v0.3.1118 generate
+      - run: git diff --exit-code -- web || (echo "Run templ generate and commit the result." && exit 1)
+
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: go vet ./... && go test -count=1 ./...
+      - name: Contract tests (pretend Supabase, Claude and Langfuse)
+        run: go vet ./... && go test -count=1 -v ./...
+        working-directory: contract-tests
+
+  real-database:
+    # The contract tests on a real Postgres (every migration, with its row-level security) and a
+    # real PostgREST, started in Docker by testcontainers-go. Includes the web player tests.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: contract-tests/go.mod
+          cache-dependency-path: contract-tests/go.sum
+      - run: go test -count=1 -v ./...
+        working-directory: contract-tests
+        env:
+          KIKO_DB: real
+
+  compose:
+    # The quick start from the README really works: start everything, sign up, see the examples.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: cp .env.example .env && ./deploy/new-secrets.sh
+      - run: docker compose up -d --build --wait --wait-timeout 300 db auth rest gateway server
+      - name: Sign up a teacher and find the example quiz
+        run: |
+          for i in $(seq 1 30); do curl -sf http://localhost:8080/ >/dev/null && break; sleep 2; done
+          curl -sf -c jar -b jar -o /dev/null -H 'Origin: http://localhost:8080' \
+            -d 'name=Test Teacher&email=test@example.org&password=a-long-password-1&next=/teach' \
+            http://localhost:8080/teach/sign-up
+          curl -sf -b jar http://localhost:8080/teach | grep -q 'Example: past simple'
+      - if: failure()
+        run: docker compose logs --tail 100
