@@ -8,6 +8,10 @@ package main
 //   - Per teacher, per day: changes, AI markings and AI spend in US dollars, by role. These are
 //     counted in the database table `mcp_usage` (one row per change or AI call, written AS the
 //     teacher, so RLS lets them add rows but never change or delete them).
+//   - The whole server, per day: AI spend in US dollars, all teachers together
+//     (AI_SPEND_USD_PER_DAY_TOTAL in config.go), because the AI key is the server owner's.
+//   - AI calls still running are counted too (reserveAICall), so calls sent at the same moment
+//     can't all slip under a limit. Like the per-minute counts, this needs one server copy.
 
 import (
 	"fmt"
@@ -160,6 +164,67 @@ func checkAIBudget(role string, today UsageToday) error {
 		return tooManyRequestsCode("ai_limit", "Today's AI budget for your account is used up. It resets at midnight (UTC).", untilMidnightUTC())
 	}
 	return nil
+}
+
+// ---- AI calls still running ----------------------------------------------------------------
+
+// aiRunning: AI calls that passed the limits but whose usage row isn't written yet, by teacher.
+// Java comparison: a ConcurrentHashMap updated inside one synchronized block (aiGate).
+type aiRunning struct {
+	calls int
+	usd   float64 // the most each running call could cost (aiCallEstimate)
+}
+
+var (
+	aiGate      sync.Mutex // one check-and-reserve at a time, for the whole server
+	aiRunningBy = map[string]*aiRunning{}
+)
+
+// reserveAICall checks the AI limits with today's usage AND the calls still running, and if there is
+// room, counts this call as running until release is called (after its usage row is written).
+func reserveAICall(db *UserDb, cfg Config, teacher *Teacher, estimateUSD float64) (release func(), err error) {
+	aiGate.Lock()
+	defer aiGate.Unlock()
+	today, err := usageToday(db)
+	if err != nil {
+		return nil, err
+	}
+	var serverToday any
+	if err := db.RPC("kiko_ai_spend_today_total", nil, &serverToday); err != nil {
+		return nil, err
+	}
+	var serverUSD float64
+	_, _ = fmt.Sscan(str(serverToday), &serverUSD) // Postgres numeric: a number or a string
+	mine := aiRunningBy[teacher.UserID]
+	if mine == nil {
+		mine = &aiRunning{}
+	}
+	allRunningUSD := 0.0
+	for _, r := range aiRunningBy {
+		allRunningUSD += r.usd
+	}
+	if err := checkAIBudget(teacher.Role, UsageToday{AICalls: today.AICalls + mine.calls, CostUSD: today.CostUSD + mine.usd}); err != nil {
+		return nil, err
+	}
+	if serverUSD+allRunningUSD+estimateUSD > cfg.AISpendUSDPerDayTotal {
+		logEvent("warn", "ai_server_limit", Row{"spent_usd": serverUSD, "running_usd": allRunningUSD, "limit_usd": cfg.AISpendUSDPerDayTotal})
+		return nil, tooManyRequestsCode("ai_limit", "The AI marker has reached this server's limit for today. It resets at midnight (UTC).", untilMidnightUTC())
+	}
+	mine.calls++
+	mine.usd += estimateUSD
+	aiRunningBy[teacher.UserID] = mine
+	var once sync.Once
+	return func() {
+		once.Do(func() {
+			aiGate.Lock()
+			defer aiGate.Unlock()
+			mine.calls--
+			mine.usd -= estimateUSD
+			if mine.calls <= 0 {
+				delete(aiRunningBy, teacher.UserID)
+			}
+		})
+	}, nil
 }
 
 // UsageRow is one row in mcp_usage.

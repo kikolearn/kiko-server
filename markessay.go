@@ -160,6 +160,18 @@ func markEssay(ctx context.Context, cfg Config, args MarkEssayArgs, report func(
 	return Row{"feedback": feedback, "word_count": words, "model": model}, nil
 }
 
+// aiCallEstimate: the most one marking could cost, in US dollars: the whole prompt (about 3
+// characters a token, on the safe side) plus every output token allowed. Used to reserve room
+// under the spend caps while the call runs; the real cost is what gets recorded.
+func aiCallEstimate(a MarkEssayArgs) float64 {
+	maxTokens := MARKER.MaxTokens
+	if a.everyMistake() {
+		maxTokens = MARKER.MaxTokensEveryMistake
+	}
+	inputTokens := (len(MARKER_INSTRUCTIONS) + len(userMessage(a)) + len(FEEDBACK_SCHEMA)) / 3
+	return costOf(MARKER.Model, inputTokens, maxTokens).Total
+}
+
 // claudeAnswer is the part of the Messages API answer we use.
 type claudeAnswer struct {
 	Content []struct {
@@ -251,13 +263,13 @@ func markEssayFor(call *Call, args MarkEssayArgs) (any, error) {
 		kept["reused"] = true
 		return kept, nil
 	}
-	today, err := usageToday(call.DB)
+	// The limits, counting calls still running; this call counts as running until its usage row
+	// is written (inside paidMarking), so two calls at once can't both slip under a limit.
+	release, err := reserveAICall(call.DB, call.Cfg, call.Teacher, aiCallEstimate(args))
 	if err != nil {
 		return nil, err
 	}
-	if err := checkAIBudget(call.Teacher.Role, today); err != nil {
-		return nil, err
-	}
+	defer release()
 	result, err := paidMarking(call, args)
 	if err != nil {
 		return nil, err

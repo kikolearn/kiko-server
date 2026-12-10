@@ -115,8 +115,9 @@ func goServer(port int, vars map[string]string) (*exec.Cmd, error) {
 		return nil, fmt.Errorf("go build: %w\n%s", err, out)
 	}
 	cmd := exec.Command(binary)
-	// ADDRESS_HEADER is left at its default, X-Forwarded-For, as on Cloud Run (send sets both headers).
-	cmd.Env = append(os.Environ(), "PORT="+fmt.Sprint(port))
+	// ADDRESS_HEADER=X-Forwarded-For, as behind Cloud Run or Caddy (send sets both headers), so each
+	// test can have its own address.
+	cmd.Env = append(os.Environ(), "PORT="+fmt.Sprint(port), "ADDRESS_HEADER=X-Forwarded-For")
 	for k, v := range vars {
 		cmd.Env = append(cmd.Env, k+"="+v)
 	}

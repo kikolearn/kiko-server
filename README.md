@@ -61,10 +61,13 @@ quizzes of 8 questions, and start a game with the first one."*
 2. In `.env` set `PUBLIC_URL=https://kiko.example.org`,
    `SUPABASE_PUBLIC_URL=https://auth.kiko.example.org` and `ADDRESS_HEADER=X-Forwarded-For`.
 3. Set up email (`SMTP_*`, and `MAILER_AUTOCONFIRM=false`) so new teachers confirm their address.
-4. Decide who may become a teacher: by default anyone who signs up. To close sign-up, as the
-   database's `postgres` user:
-   `update public.server_settings set open_teacher_signup = false;`
-   (`new_teacher_role = 'guest_teacher'` gives newcomers lower daily limits instead.)
+4. Sign up yourself straight away: the first account becomes the admin.
+5. Decide who may become a teacher. By default anyone who signs up becomes a **guest teacher**
+   (low daily limits, 10 US cents of AI a day). As the database's `postgres` user:
+   `update public.server_settings set open_teacher_signup = false;` closes sign-up, and
+   `update public.server_settings set new_teacher_role = 'teacher';` gives newcomers normal limits.
+6. If you set `ANTHROPIC_API_KEY`, the AI marker spends your money: `AI_SPEND_USD_PER_DAY_TOTAL`
+   (default 10 US dollars) is the most the whole server spends on it in a day, all teachers together.
 
 **With a hosted Supabase project instead:** apply `supabase/migrations/` to it (`supabase db push`
 or paste them into the SQL editor in order), turn on **Authentication → OAuth Server** with the
@@ -85,7 +88,8 @@ All settings are environment variables; `.env.example` lists every one with a no
 | `ANTHROPIC_API_KEY` | For the AI marker (`mark_essay`). Optional. |
 | `MARKING_GUIDE_FILE`, `MARKER_RULES_FILE` | Your own marking rules (Markdown) instead of the generic CEFR ones in `shared/`. |
 | `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL` | Tracing of every tool call in [Langfuse](https://langfuse.com). Optional. |
-| `ADDRESS_HEADER` | The header with the caller's address behind a proxy (for the per-minute limits). |
+| `AI_SPEND_USD_PER_DAY_TOTAL` | The most the whole server spends on the AI marker a day, in US dollars (default 10; 0 switches it off). |
+| `ADDRESS_HEADER` | Behind a proxy (Cloud Run, Caddy, nginx): the header with the caller's address, usually `X-Forwarded-For`. Leave it empty without a proxy: anyone can write that header themselves. |
 
 Limits (calls a minute, essays a day, game length, ...) are named constants at the top of the Go
 file they belong to, e.g. `config.go`, `limits.go`, `web.go`.
