@@ -200,7 +200,7 @@ func TestTeacherPagesNeedSignIn(t *testing.T) {
 	b := newBrowser(t)
 	for _, path := range []string{"/teach", "/quiz/" + NO_SUCH_ID, "/tour?tour=" + NO_SUCH_ID, "/class-sets/" + NO_SUCH_ID, "/oauth/consent?authorization_id=x"} {
 		_, body := b.page("GET", path, nil)
-		contains(t, path, body, "Teacher sign-in")
+		contains(t, path, body, "Already have an account? Sign in")
 	}
 	// Forms posted from another site are refused (CSRF protection).
 	req, _ := http.NewRequest("POST", serverURL+"/teach/games", strings.NewReader("kind=quiz"))

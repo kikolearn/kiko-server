@@ -97,7 +97,7 @@ func TestTeacherSignInAndOut(t *testing.T) {
 	status, page := laptop.open("GET", "/teach", nil)
 	is(t, "status", status, 200)
 	is(t, "on the sign-in page", laptop.at(), "/teach/sign-in")
-	contains(t, "sign-in page", page, "Teacher sign-in")
+	contains(t, "sign-in page", page, "Already have an account? Sign in")
 	contains(t, "comes back", page, `name="next" value="/teach"`)
 
 	// A wrong password: a kind message, no cookie.

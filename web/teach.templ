@@ -16,76 +16,130 @@ func when(t time.Time) string {
 // ---- Signing in ----------------------------------------------------------------------------
 
 templ SignInPage(s SignIn) {
-	@Layout(Page{Title: "Teacher sign-in"}) {
-		<div class="card stack">
-			if s.SignUp {
-				<h1>Make a teacher account</h1>
-			} else {
-				<h1>Teacher sign-in</h1>
-			}
-			if s.Notice != "" {
-				<p class="good">{ s.Notice }</p>
-			}
-			<form method="post" action={ templ.SafeURL(signInAction(s.SignUp)) } class="stack">
+	@Layout(Page{Title: "Make your free teacher account"}) {
+		if s.Notice != "" {
+			<p class="good">{ s.Notice } <a href="#sign-in">Sign in ↓</a></p>
+		} else {
+			<p class="small">Already have an account? <a href="#sign-in">Sign in below ↓</a></p>
+		}
+		<div class="card stack hero">
+			<h1>Make your free teacher account</h1>
+			<p>It takes a minute. Then connect your AI assistant (Claude, ChatGPT and others) and ask it for grammar quizzes, walking tours and conversation questions. Your class plays them on their phones, with no accounts.</p>
+			<form method="post" action="/teach/sign-up" class="stack">
 				<input type="hidden" name="next" value={ s.Next }/>
-				if s.SignUp {
-					<div>
-						<label for="name">Your name (students and colleagues see it)</label>
-						<input id="name" type="text" name="name" maxlength="80" required/>
-					</div>
-				}
+				<div>
+					<label for="name">Your name (students and colleagues see it)</label>
+					<input id="name" type="text" name="name" maxlength="80" required/>
+				</div>
 				<div>
 					<label for="email">Email</label>
-					<input id="email" type="email" name="email" value={ s.Email } autocomplete="email" required/>
+					<input id="email" type="email" name="email" value={ signUpEmail(s) } autocomplete="email" required/>
 				</div>
 				<div>
-					<label for="password">Password</label>
-					<input id="password" type="password" name="password" minlength="8" autocomplete={ passwordAutocomplete(s.SignUp) } required/>
+					<label for="password">Password (8 characters or more)</label>
+					<input id="password" type="password" name="password" minlength="8" autocomplete="new-password" required/>
 				</div>
-				if s.Problem != "" {
+				if s.SignUp && s.Problem != "" {
 					<p class="error">{ s.Problem }</p>
 				}
-				<button class="wide" type="submit">
-					if s.SignUp {
-						Make my account
-					} else {
-						Sign in
-					}
-				</button>
+				<button class="wide big" type="submit">Make my free account</button>
 			</form>
-			if s.SignUp {
-				<p class="small">Have an account? <a href={ templ.SafeURL("/teach/sign-in?next=" + s.Next) }>Sign in</a></p>
-			} else {
-				<p class="small">New here? <a href={ templ.SafeURL("/teach/sign-up?next=" + s.Next) }>Make a teacher account</a></p>
-			}
+		</div>
+		<div class="card stack" id="sign-in">
+			<h2 style="margin:0">Already have an account? Sign in</h2>
+			<form method="post" action="/teach/sign-in" class="stack">
+				<input type="hidden" name="next" value={ s.Next }/>
+				<div>
+					<label for="sign-in-email">Email</label>
+					<input id="sign-in-email" type="email" name="email" value={ signInEmail(s) } autocomplete="username" required/>
+				</div>
+				<div>
+					<label for="sign-in-password">Password</label>
+					<input id="sign-in-password" type="password" name="password" autocomplete="current-password" required/>
+				</div>
+				if !s.SignUp && s.Problem != "" {
+					<p class="error">{ s.Problem }</p>
+				}
+				<button class="wide secondary" type="submit">Sign in</button>
+			</form>
 		</div>
 	}
 }
 
-func signInAction(signUp bool) string {
-	if signUp {
-		return "/teach/sign-up"
+// The email typed before a problem goes back into the form it came from.
+func signUpEmail(s SignIn) string {
+	if s.SignUp {
+		return s.Email
 	}
-	return "/teach/sign-in"
+	return ""
 }
 
-func passwordAutocomplete(signUp bool) string {
-	if signUp {
-		return "new-password"
+func signInEmail(s SignIn) string {
+	if s.SignUp {
+		return ""
 	}
-	return "current-password"
+	return s.Email
 }
 
 // ---- Home ----------------------------------------------------------------------------------
 
+// What a new teacher can ask their assistant first (each with a Copy button).
+var exampleAsks = []string{
+	"Make 3 short A2 grammar quizzes on the past simple, 8 questions each.",
+	"Make 20 B1 conversation questions about food, with 3 follow-ups each.",
+	"Make a B1 walking tour near our school with 6 stops.",
+}
+
+// CopyBox shows text with a one-tap Copy button (static/copy.js).
+templ CopyBox(text string) {
+	<div class="copy-box">
+		<code>{ text }</code>
+		<button type="button" class="secondary" data-copy={ text }>Copy</button>
+	</div>
+}
+
 templ TeachHomePage(h TeachHome) {
 	@Layout(Page{Title: "Your classroom tools", Teacher: h.Name}) {
 		<h1>Hello, { h.Name }</h1>
-		<div class="card stack small">
-			<p><strong>Make quizzes and tours with your AI assistant.</strong> Add this server to Claude or ChatGPT as a connector (MCP), sign in here when it asks, and ask it for a quiz or a GPS tour. They appear on this page.</p>
-			<p>Connector address: <code>{ h.MCPURL }</code></p>
-			<p>Developers: <a href={ templ.SafeURL(h.APIDocs) }>web API docs</a></p>
+		<div class="card stack hero">
+			<h2 style="margin:0">Connect your AI assistant</h2>
+			<p>This is the main step. Add Kiko to your AI assistant once, then just ask it for a quiz, a walking tour or conversation questions. Everything it makes appears on this page, ready to play with your class.</p>
+			<p><strong>1. Copy this connector address</strong></p>
+			@CopyBox(h.MCPURL)
+			<p><strong>2. Add it to your assistant</strong></p>
+			<details open>
+				<summary><strong>Claude</strong> (website, desktop or phone app; the free plan allows one connector)</summary>
+				<ol class="steps">
+					<li>Open <a href="https://claude.ai/customize/connectors" rel="noopener" target="_blank">Customize → Connectors</a>.</li>
+					<li>Tap <strong>+ Add</strong>, then <strong>Add custom connector</strong>.</li>
+					<li>Paste the address and tap <strong>Continue</strong>. Leave the sign-in method as <strong>OAuth</strong>, then tap <strong>Add</strong>.</li>
+					<li>Tap <strong>Connect</strong>. A Kiko page opens: sign in with this account and tap <strong>Allow</strong>.</li>
+					<li>In a chat, tap <strong>+</strong> → <strong>Connectors</strong> and make sure Kiko is switched on.</li>
+				</ol>
+			</details>
+			<details>
+				<summary><strong>ChatGPT</strong> (paid plans, in developer mode)</summary>
+				<ol class="steps">
+					<li>Open <strong>Settings → Apps</strong> (called Connectors on some plans) → <strong>Advanced settings</strong> and switch on <strong>Developer mode</strong>.</li>
+					<li>Tap <strong>Create app</strong>, call it Kiko, paste the address and choose <strong>OAuth</strong> sign-in.</li>
+					<li>A Kiko page opens: sign in with this account and tap <strong>Allow</strong>.</li>
+					<li>In a chat, tap <strong>+</strong> and choose Kiko.</li>
+				</ol>
+				<p class="small muted">ChatGPT renames these menus now and then. Look for Apps, Connectors or Developer mode.</p>
+			</details>
+			<details>
+				<summary><strong>Other assistants</strong></summary>
+				<p class="small">Any assistant that can add a remote MCP server with OAuth sign-in works: paste the address where it asks for a server URL.</p>
+			</details>
+			<p><strong>3. Ask for something</strong></p>
+			for _, ask := range exampleAsks {
+				<div class="copy-box">
+					<span class="ask">“{ ask }”</span>
+					<button type="button" class="secondary" data-copy={ ask }>Copy</button>
+				</div>
+			}
 		</div>
+		<p class="small muted">Want to see what students see first? Start a game from the example quiz below and open the link on your phone. Developers: <a href={ templ.SafeURL(h.APIDocs) }>web API docs</a></p>
 		<h2>Games</h2>
 		if len(h.Games) == 0 {
 			<p class="muted">No games yet. Start one from a quiz or a tour below.</p>
