@@ -50,6 +50,9 @@ func TestMain(m *testing.M) {
 		}
 		world.db = db
 		fmt.Println("using the real database (Postgres + PostgREST)")
+	} else {
+		fmt.Println("NOTE: the tests that need the real database (the web player, the teacher pages, row-level")
+		fmt.Println("security, calls at once) are SKIPPED. Run them with Docker: KIKO_DB=real go test ./...")
 	}
 	stop, err := startServer()
 	if err != nil {

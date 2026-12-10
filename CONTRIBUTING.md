@@ -26,9 +26,13 @@ Thanks for helping! Bug reports, ideas and pull requests are all welcome.
    ```
    gofmt -l .
    go vet ./...
-   go test ./...
+   go test -race ./...
    cd contract-tests && go test ./...
+   KIKO_DB=real go test ./...   # needs Docker: the web player, teacher pages and database rules
    ```
+
+   Without `KIKO_DB=real` about a third of the contract tests are skipped (the run says so). CI
+   runs both, with the race detector.
 
 7. Open the pull request and describe what changed and why.
 
