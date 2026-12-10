@@ -6,7 +6,11 @@ package main
 
 import (
 	"fmt"
+	"log/slog"
+	"math"
 	"os"
+	"slices"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -32,9 +36,15 @@ const (
 	ANTHROPIC_RETRIES = 2
 	// The default port; Cloud Run and most hosts set PORT themselves.
 	DEFAULT_PORT = "8080"
+	// The most the whole server may spend on AI (mark_essay) a day, in US dollars, all teachers
+	// together: the AI key is the server owner's. Change it with AI_SPEND_USD_PER_DAY_TOTAL.
+	DEFAULT_AI_SPEND_USD_PER_DAY_TOTAL = 10.0
 	// Used for Langfuse traces only when LANGFUSE_PUBLIC_KEY and LANGFUSE_SECRET_KEY are set.
 	DEFAULT_LANGFUSE_URL = "https://cloud.langfuse.com"
 )
+
+// The tools that need the web player (students play on /play). WEB_PLAYER=off leaves them out.
+var GAME_TOOLS = []string{"start_game", "get_game_results"}
 
 // Roles that may use the teacher tools (teachers.role in the database).
 var TEACHER_ROLES = []string{"admin", "teacher", "guest_teacher"}
@@ -56,15 +66,26 @@ type Config struct {
 	LangfuseSecretKey string // secret
 	AnthropicAPIKey   string // secret; without it mark_essay says it isn't set up
 	AnthropicBaseURL  string
+	// The most the whole server may spend on AI a day, in US dollars (AI_SPEND_USD_PER_DAY_TOTAL).
+	AISpendUSDPerDayTotal float64
 	// Your own marking rules, instead of the generic CEFR ones in shared/ (optional):
 	// MARKING_GUIDE_FILE is what assistants read (get_marking_guide); MARKER_RULES_FILE is the
 	// AI marker's system prompt (mark_essay). Plain Markdown files.
 	MarkingGuideFile string
 	MarkerRulesFile  string
-	// Which request header holds the caller's internet address. Cloud Run: X-Forwarded-For
-	// (the last address in it is the one Google saw). Tests send CF-Connecting-IP.
+	// Which request header holds the caller's internet address, when a proxy is in front. Cloud
+	// Run, Caddy, nginx: X-Forwarded-For (the last address in it is the one the proxy saw). Empty
+	// (the default): the address that connected. Never set it without a proxy: anyone can write
+	// that header themselves and so dodge the per-minute limits.
 	AddressHeader string
-	Port          string
+	// WEB_PLAYER: on (the default) serves the web player (/play) and the teacher pages (/teach ...)
+	// and offers the game tools. off: only the MCP server and the web API, for a server that sits
+	// behind another app which has its own player and pages.
+	WebPlayer bool
+	// The lowest level of log line written (LOG_LEVEL: debug, info, warn or error; info by default).
+	// Debug adds the database's own words when it refuses something, which can include what was sent.
+	LogLevel slog.Level
+	Port     string
 }
 
 // loadConfig reads the settings. It refuses to start without the two Supabase settings, so a
@@ -85,8 +106,24 @@ func loadConfig() (Config, error) {
 		AnthropicBaseURL:       trimSlash(env("ANTHROPIC_BASE_URL", "https://api.anthropic.com")),
 		MarkingGuideFile:       env("MARKING_GUIDE_FILE", ""),
 		MarkerRulesFile:        env("MARKER_RULES_FILE", ""),
-		AddressHeader:          env("ADDRESS_HEADER", "X-Forwarded-For"),
+		AddressHeader:          addressHeader(),
 		Port:                   port,
+	}
+	switch strings.ToLower(strings.TrimSpace(env("WEB_PLAYER", "on"))) {
+	case "on", "true", "1", "yes":
+		cfg.WebPlayer = true
+	case "off", "false", "0", "no":
+		cfg.WebPlayer = false
+	default:
+		return cfg, fmt.Errorf("WEB_PLAYER must be on or off")
+	}
+	total, err := strconv.ParseFloat(env("AI_SPEND_USD_PER_DAY_TOTAL", fmt.Sprint(DEFAULT_AI_SPEND_USD_PER_DAY_TOTAL)), 64)
+	if err != nil || total < 0 || math.IsNaN(total) || math.IsInf(total, 0) {
+		return cfg, fmt.Errorf("AI_SPEND_USD_PER_DAY_TOTAL must be a number of US dollars, e.g. 10 (0 switches the AI marker off)")
+	}
+	cfg.AISpendUSDPerDayTotal = total
+	if cfg.LogLevel, err = parseLogLevel(os.Getenv("LOG_LEVEL")); err != nil {
+		return cfg, err
 	}
 	var missing []string
 	if cfg.SupabaseURL == "" {
@@ -131,6 +168,21 @@ func useOwnMarkingRules(cfg Config) error {
 // AuthIssuerURL is where assistants sign in: Supabase Auth's OAuth 2.1 server.
 // It is the public address: the assistant's browser goes there.
 func (c Config) AuthIssuerURL() string { return c.SupabasePublicURL + "/auth/v1" }
+
+// ToolOn: false for the game tools when the web player is off (WEB_PLAYER=off).
+func (c Config) ToolOn(name string) bool {
+	return c.WebPlayer || !slices.Contains(GAME_TOOLS, name)
+}
+
+// addressHeader: ADDRESS_HEADER, where empty, unset or "none" all mean "no proxy: use the address
+// that connected". (env() can't be used: it treats empty as "not set".)
+func addressHeader() string {
+	v := strings.TrimSpace(os.Getenv("ADDRESS_HEADER"))
+	if strings.EqualFold(v, "none") {
+		return ""
+	}
+	return v
+}
 
 func env(name, fallback string) string {
 	// Trimmed: a secret pasted into a terminal often ends with a newline.

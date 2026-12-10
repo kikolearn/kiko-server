@@ -73,6 +73,9 @@ func unverifiedClaims(token string) map[string]any {
 	if err == nil {
 		_ = json.Unmarshal(raw, &claims)
 	}
+	if claims == nil { // the part was JSON null
+		return map[string]any{}
+	}
 	return claims
 }
 
@@ -142,6 +145,13 @@ func callerForToken(ctx context.Context, cfg Config, token string) (*Caller, err
 	tokenCache.entries[key] = cachedCaller{until: time.Now().Add(TOKEN_CACHE_TIME), caller: caller}
 	tokenCache.Unlock()
 	return caller, nil
+}
+
+// forgetToken drops a token from the memory (signing out), so it stops working at once here.
+func forgetToken(token string) {
+	tokenCache.Lock()
+	delete(tokenCache.entries, fingerprint(token))
+	tokenCache.Unlock()
 }
 
 // requireTeacher returns the caller as a teacher, or a clear "teachers only" error.

@@ -10,11 +10,14 @@ package main
 // task sent back with its id keeps it.
 
 import (
+	"errors"
 	"fmt"
 	"math"
+	"math/rand/v2"
 	"regexp"
 	"slices"
 	"strings"
+	"time"
 )
 
 // ===========================================================================
@@ -276,12 +279,49 @@ func loadTour(db *UserDb, tourID string) (Row, []any, error) {
 	return row, stops, nil
 }
 
-func saveTour(db *UserDb, appURL, tourID string, values Row) (Row, error) {
-	row, err := db.Update("tours", Filters{"id": "eq." + tourID}, values, "tour")
+// TOUR_CHANGE_TRIES: how often a change is tried when another change to the same tour was saved
+// between reading and saving it (assistants call tools in parallel). Between tries it waits a
+// random moment up to TOUR_CHANGE_WAIT × the try's number, so the calls stop colliding.
+const (
+	TOUR_CHANGE_TRIES = 10
+	TOUR_CHANGE_WAIT  = 20 * time.Millisecond
+)
+
+// errTourChanged: the tour was changed by someone else after we read it.
+var errTourChanged = errors.New("the tour changed while saving")
+
+// saveTour saves a change to a tour read as `read`, only if nobody saved another change since
+// (its updated_at is still the same): optimistic locking, like JPA's @Version. Otherwise
+// errTourChanged, and tourChange reads it again and redoes the change.
+func saveTour(db *UserDb, appURL, tourID string, values Row, read Row) (Row, error) {
+	filters := Filters{"id": "eq." + tourID}
+	if version := str(read["updated_at"]); version != "" {
+		filters["updated_at"] = "eq." + version
+	}
+	rows, err := db.rows("PATCH", "tours", filters, values, "return=representation")
 	if err != nil {
 		return nil, err
 	}
-	return linked(appURL, row), nil
+	if len(rows) == 0 {
+		if _, ok := filters["updated_at"]; ok {
+			return nil, errTourChanged
+		}
+		return nil, notFound("I couldn't find that tour in your account.")
+	}
+	return linked(appURL, rows[0]), nil
+}
+
+// tourChange runs one read-change-save of a tour, again from the start when another change got
+// there first. Every change to a saved tour goes through here.
+func tourChange(change func() (Row, error)) (Row, error) {
+	for try := range TOUR_CHANGE_TRIES {
+		row, err := change()
+		if !errors.Is(err, errTourChanged) {
+			return row, err
+		}
+		time.Sleep(time.Duration(rand.Int64N(int64(TOUR_CHANGE_WAIT) * int64(try+1))))
+	}
+	return nil, tooManyRequestsCode("rate_limited", "This tour is being changed by several calls at once. Please try again in a moment.", 1)
 }
 
 func getTour(db *UserDb, appURL, tourID string) (Row, error) {
@@ -328,113 +368,119 @@ func createTour(db *UserDb, appURL string, input NewTour) (Row, error) {
 }
 
 func changeTour(db *UserDb, appURL, tourID string, change TourChange) (Row, error) {
-	values := Row{}
-	if change.Title != nil {
-		values["title"] = *change.Title
-	}
-	if change.Description != nil {
-		values["description"] = *change.Description
-	}
-	if change.Level != nil {
-		values["level"] = *change.Level
-	}
-	if change.MeetingPoint != nil {
-		values["meeting_point"] = *change.MeetingPoint
-	}
-	if change.Aim != nil {
-		values["aim"] = *change.Aim
-	}
-	if change.ClassID.Sent {
-		values["class_id"] = change.ClassID.Value
-	}
-	current, stops, err := loadTour(db, tourID)
-	if err != nil {
-		return nil, err
-	}
-	if change.Stops != nil {
-		// Stops sent with their ids keep them; new ones get new ids.
-		appStops, err := stopsForApp(*change.Stops, stops, nil)
+	return tourChange(func() (Row, error) {
+		values := Row{}
+		if change.Title != nil {
+			values["title"] = *change.Title
+		}
+		if change.Description != nil {
+			values["description"] = *change.Description
+		}
+		if change.Level != nil {
+			values["level"] = *change.Level
+		}
+		if change.MeetingPoint != nil {
+			values["meeting_point"] = *change.MeetingPoint
+		}
+		if change.Aim != nil {
+			values["aim"] = *change.Aim
+		}
+		if change.ClassID.Sent {
+			values["class_id"] = change.ClassID.Value
+		}
+		current, stops, err := loadTour(db, tourID)
 		if err != nil {
 			return nil, err
 		}
-		stops = rowsAsAny(appStops)
-		values["stops"] = appStops
-	}
-	aim := toInt(current["aim"])
-	if change.Aim != nil {
-		aim = *change.Aim
-	}
-	if err := checkAim(aim, len(stops)); err != nil {
-		return nil, err
-	}
-	if change.Stops != nil || change.MeetingPoint != nil {
-		meeting := current["meeting_point"]
-		if change.MeetingPoint != nil {
-			meeting = *change.MeetingPoint
+		if change.Stops != nil {
+			// Stops sent with their ids keep them; new ones get new ids.
+			appStops, err := stopsForApp(*change.Stops, stops, nil)
+			if err != nil {
+				return nil, err
+			}
+			stops = rowsAsAny(appStops)
+			values["stops"] = appStops
 		}
-		if err := checkDistances(meeting, stops); err != nil {
+		aim := toInt(current["aim"])
+		if change.Aim != nil {
+			aim = *change.Aim
+		}
+		if err := checkAim(aim, len(stops)); err != nil {
 			return nil, err
 		}
-	}
-	if len(values) == 0 {
-		return linked(appURL, current), nil
-	}
-	return saveTour(db, appURL, tourID, values)
+		if change.Stops != nil || change.MeetingPoint != nil {
+			meeting := current["meeting_point"]
+			if change.MeetingPoint != nil {
+				meeting = *change.MeetingPoint
+			}
+			if err := checkDistances(meeting, stops); err != nil {
+				return nil, err
+			}
+		}
+		if len(values) == 0 {
+			return linked(appURL, current), nil
+		}
+		return saveTour(db, appURL, tourID, values, current)
+	})
 }
 
 func addStop(db *UserDb, appURL, tourID string, stop StopIn) (Row, error) {
-	current, stops, err := loadTour(db, tourID)
-	if err != nil {
-		return nil, err
-	}
-	if len(stops) >= MAX_STOPS {
-		return nil, badInputCode("too_many_items", "A tour can have at most %d stops.", MAX_STOPS)
-	}
-	if stop.ID != nil {
-		return nil, badInput("A new stop gets its id when it is saved: leave out `id`.")
-	}
-	made, err := stopsForApp([]StopIn{stop}, nil, stopIDs(stops))
-	if err != nil {
-		return nil, err
-	}
-	if err := checkDistances(current["meeting_point"], rowsAsAny(made)); err != nil {
-		return nil, err
-	}
-	return saveTour(db, appURL, tourID, Row{"stops": append(stops, made[0])})
+	return tourChange(func() (Row, error) {
+		current, stops, err := loadTour(db, tourID)
+		if err != nil {
+			return nil, err
+		}
+		if len(stops) >= MAX_STOPS {
+			return nil, badInputCode("too_many_items", "A tour can have at most %d stops.", MAX_STOPS)
+		}
+		if stop.ID != nil {
+			return nil, badInput("A new stop gets its id when it is saved: leave out `id`.")
+		}
+		made, err := stopsForApp([]StopIn{stop}, nil, stopIDs(stops))
+		if err != nil {
+			return nil, err
+		}
+		if err := checkDistances(current["meeting_point"], rowsAsAny(made)); err != nil {
+			return nil, err
+		}
+		return saveTour(db, appURL, tourID, Row{"stops": append(stops, made[0])}, current)
+	})
 }
 
 // changeStop changes one stop, found by its id; it keeps its id and place in the list.
 func changeStop(db *UserDb, appURL, tourID, stopID string, change map[string]any) (Row, error) {
-	current, stops, err := loadTour(db, tourID)
-	if err != nil {
-		return nil, err
-	}
-	index := slices.Index(stopIDs(stops), stopID)
-	if index < 0 {
-		return nil, notFound(fmt.Sprintf(`This tour has no stop with the id "%s". Its stops are: %s.`, stopID, strings.Join(stopIDs(stops), ", ")))
-	}
-	merged := toJSONValue(stopsForAPI(stops[index : index+1])[0]).(map[string]any)
-	for k, v := range change {
-		merged[k] = v
-	}
-	// The whole stop must still be valid (the same rules as add_tour_stop).
-	if problems := checkSchema("StopIn", stopSchema(), merged); len(problems) > 0 {
-		return nil, badInput("That change would break the stop: %s", strings.Join(problems, "; "))
-	}
-	var stop StopIn
-	if err := decode(merged, &stop); err != nil {
-		return nil, badInput("That change would break the stop: %s", err.Error())
-	}
-	made, err := stopsForApp([]StopIn{stop}, stops, nil)
-	if err != nil {
-		return nil, err
-	}
-	if err := checkDistances(current["meeting_point"], rowsAsAny(made)); err != nil {
-		return nil, err
-	}
-	changed := slices.Clone(stops)
-	changed[index] = made[0]
-	return saveTour(db, appURL, tourID, Row{"stops": changed})
+	return tourChange(func() (Row, error) {
+		current, stops, err := loadTour(db, tourID)
+		if err != nil {
+			return nil, err
+		}
+		index := slices.Index(stopIDs(stops), stopID)
+		if index < 0 {
+			return nil, notFound(fmt.Sprintf(`This tour has no stop with the id "%s". Its stops are: %s.`, stopID, strings.Join(stopIDs(stops), ", ")))
+		}
+		merged := toJSONValue(stopsForAPI(stops[index : index+1])[0]).(map[string]any)
+		for k, v := range change {
+			merged[k] = v
+		}
+		// The whole stop must still be valid (the same rules as add_tour_stop).
+		if problems := checkSchema("StopIn", stopSchema(), merged); len(problems) > 0 {
+			return nil, badInput("That change would break the stop: %s", strings.Join(problems, "; "))
+		}
+		var stop StopIn
+		if err := decode(merged, &stop); err != nil {
+			return nil, badInput("That change would break the stop: %s", err.Error())
+		}
+		made, err := stopsForApp([]StopIn{stop}, stops, nil)
+		if err != nil {
+			return nil, err
+		}
+		if err := checkDistances(current["meeting_point"], rowsAsAny(made)); err != nil {
+			return nil, err
+		}
+		changed := slices.Clone(stops)
+		changed[index] = made[0]
+		return saveTour(db, appURL, tourID, Row{"stops": changed}, current)
+	})
 }
 
 // stopSchema: one stop's rules, from add_tour_stop's input in tools.json.
@@ -444,45 +490,49 @@ func stopSchema() any {
 
 // reorderStops puts the stops in a new order: every stop id once.
 func reorderStops(db *UserDb, appURL, tourID string, order []string) (Row, error) {
-	_, stops, err := loadTour(db, tourID)
-	if err != nil {
-		return nil, err
-	}
-	ids := stopIDs(stops)
-	seen := map[string]bool{}
-	same := len(order) == len(ids)
-	for _, id := range order {
-		same = same && slices.Contains(ids, id) && !seen[id]
-		seen[id] = true
-	}
-	if !same {
-		return nil, badInput("Send every stop id once, in the new order. This tour's stops are: %s.", strings.Join(ids, ", "))
-	}
-	reordered := []any{}
-	for _, id := range order {
-		reordered = append(reordered, stops[slices.Index(ids, id)])
-	}
-	return saveTour(db, appURL, tourID, Row{"stops": reordered})
+	return tourChange(func() (Row, error) {
+		current, stops, err := loadTour(db, tourID)
+		if err != nil {
+			return nil, err
+		}
+		ids := stopIDs(stops)
+		seen := map[string]bool{}
+		same := len(order) == len(ids)
+		for _, id := range order {
+			same = same && slices.Contains(ids, id) && !seen[id]
+			seen[id] = true
+		}
+		if !same {
+			return nil, badInput("Send every stop id once, in the new order. This tour's stops are: %s.", strings.Join(ids, ", "))
+		}
+		reordered := []any{}
+		for _, id := range order {
+			reordered = append(reordered, stops[slices.Index(ids, id)])
+		}
+		return saveTour(db, appURL, tourID, Row{"stops": reordered}, current)
+	})
 }
 
 func removeStop(db *UserDb, appURL, tourID, stopID string) (Row, error) {
-	current, all, err := loadTour(db, tourID)
-	if err != nil {
-		return nil, err
-	}
-	kept := []any{}
-	for _, s := range all {
-		if str(s.(map[string]any)["id"]) != stopID {
-			kept = append(kept, s)
+	return tourChange(func() (Row, error) {
+		current, all, err := loadTour(db, tourID)
+		if err != nil {
+			return nil, err
 		}
-	}
-	if len(kept) == len(all) {
-		return nil, notFound(fmt.Sprintf(`This tour has no stop with the id "%s". Its stops are: %s.`, stopID, strings.Join(stopIDs(all), ", ")))
-	}
-	if len(kept) == 0 {
-		return nil, badInput("A tour needs at least one stop. Delete the whole tour instead.")
-	}
-	return saveTour(db, appURL, tourID, Row{"stops": kept, "aim": min(toInt(current["aim"]), len(kept))})
+		kept := []any{}
+		for _, s := range all {
+			if str(s.(map[string]any)["id"]) != stopID {
+				kept = append(kept, s)
+			}
+		}
+		if len(kept) == len(all) {
+			return nil, notFound(fmt.Sprintf(`This tour has no stop with the id "%s". Its stops are: %s.`, stopID, strings.Join(stopIDs(all), ", ")))
+		}
+		if len(kept) == 0 {
+			return nil, badInput("A tour needs at least one stop. Delete the whole tour instead.")
+		}
+		return saveTour(db, appURL, tourID, Row{"stops": kept, "aim": min(toInt(current["aim"]), len(kept))}, current)
+	})
 }
 
 func deleteTour(db *UserDb, tourID string) error {

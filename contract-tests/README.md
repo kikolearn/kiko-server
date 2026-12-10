@@ -18,14 +18,18 @@ It needs Go 1.27+. No internet, no accounts, no cost: Supabase, Claude and Langf
 
 To test a server that is already running: `KIKO_SERVER_URL=http://127.0.0.1:8787 go test ./...`
 (PowerShell: `$env:KIKO_SERVER_URL="…"`). That server must use the pretend services as its
-Supabase, Claude and Langfuse address; the suite prints their address when it starts.
+Supabase, Claude and Langfuse address, and `ADDRESS_HEADER=X-Forwarded-For`; the suite prints their address when it starts.
 
 **Against a real database:** `KIKO_DB=real go test ./...` (needs Docker) swaps the pretend tables
 for a real Postgres loaded with every file in `../supabase/migrations` (tables, functions and
 row-level security) and a real PostgREST (what Supabase runs for `/rest/v1`), both started by
 testcontainers-go. Sign-in, Claude and Langfuse stay pretend. It shows that the server's database
 calls and the real RLS rules work, not just the pretend copy. The game tests (`games_test.go`:
-the web player, students who aren't signed in) only run in this mode.
+the web player, students who aren't signed in), the teacher pages (`teach_test.go`) and the
+calls-at-once tests (`atonce_test.go`) only run in this mode.
+
+**With the race detector:** `KIKO_RACE=1 go test -race ./...` builds the server with `-race`; any
+data race it reports fails the run. CI always does this.
 
 ## How it works (for a Java developer)
 

@@ -18,6 +18,7 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"sync"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -28,7 +29,7 @@ import (
 
 // TOOLS_VERSION: add 1 whenever a tool is added, renamed or gets new inputs (and remake
 // shared/tools.json). ChatGPT keeps its own copy of the tool list until "Refresh tools".
-const TOOLS_VERSION = "8"
+const TOOLS_VERSION = "9"
 
 const METADATA_PATH = "/.well-known/oauth-protected-resource/mcp"
 
@@ -67,6 +68,7 @@ func toolHandlers(app string) map[string]toolHandler {
 	quizCard := rowCard(func(r Row) Card { return quizSetCard(r, nil) })
 	tour := rowCard(tourCard)
 	classSet := rowCard(classSetCard)
+	questionSet := rowCard(questionSetCard)
 	id := func(args map[string]any, name string) string { return str(args[name]) }
 
 	return map[string]toolHandler{
@@ -181,6 +183,55 @@ func toolHandlers(app string) map[string]toolHandler {
 			return "Deleted.", deleteTour(c.DB, id(a, "tour_id"))
 		}},
 
+		// ---- Question sets ----
+		"list_question_sets": {kind: READ, run: func(a map[string]any, c *Call) (any, error) {
+			sets, err := listQuestionSets(c.DB, app, c.Teacher.UserID, str(a["kind"]))
+			return Row{"question_sets": sets}, err
+		}},
+		"get_question_set": {kind: READ, card: questionSet, run: func(a map[string]any, c *Call) (any, error) {
+			return getQuestionSet(c.DB, app, c.Teacher.UserID, id(a, "set_id"))
+		}},
+		"create_question_set": {kind: CHANGE, card: questionSet, run: func(a map[string]any, c *Call) (any, error) {
+			set, err := arg[NewQuestionSet](a, "question_set")
+			if err != nil {
+				return nil, err
+			}
+			return createQuestionSet(c.DB, app, c.Teacher.UserID, set, c.Change)
+		}},
+		"add_questions": {kind: CHANGE, card: questionSet, run: func(a map[string]any, c *Call) (any, error) {
+			questions, err := arg[[]SetQuestionIn](a, "questions")
+			if err != nil {
+				return nil, err
+			}
+			return addSetQuestions(c.DB, app, c.Teacher.UserID, id(a, "set_id"), questions, str(a["csv"]), c.Change)
+		}},
+		"update_question_set": {kind: CHANGE, card: questionSet, run: func(a map[string]any, c *Call) (any, error) {
+			change, err := arg[QuestionSetChange](a, "changes")
+			if err != nil {
+				return nil, err
+			}
+			return updateQuestionSet(c.DB, app, c.Teacher.UserID, id(a, "set_id"), change)
+		}},
+		"change_question": {kind: CHANGE, card: questionSet, run: func(a map[string]any, c *Call) (any, error) {
+			change, err := arg[SetQuestionChange](a, "changes")
+			if err != nil {
+				return nil, err
+			}
+			return changeSetQuestion(c.DB, app, c.Teacher.UserID, id(a, "question_id"), change)
+		}},
+		"remove_question": {kind: CHANGE, card: questionSet, run: func(a map[string]any, c *Call) (any, error) {
+			return removeSetQuestion(c.DB, app, c.Teacher.UserID, id(a, "question_id"))
+		}},
+		"share_question_set": {kind: CHANGE, card: questionSet, run: func(a map[string]any, c *Call) (any, error) {
+			return shareQuestionSet(c.DB, app, c.Teacher.UserID, id(a, "set_id"), str(a["sharing"]))
+		}},
+		"copy_question_set": {kind: CHANGE, card: questionSet, run: func(a map[string]any, c *Call) (any, error) {
+			return copyQuestionSet(c.DB, app, c.Teacher.UserID, str(a["share_code"]))
+		}},
+		"delete_question_set": {kind: CHANGE, run: func(a map[string]any, c *Call) (any, error) {
+			return deleteQuestionSet(c.DB, c.Teacher.UserID, id(a, "set_id"))
+		}},
+
 		// ---- Games: playing quizzes and tours on phones ----
 		"start_game": {kind: CHANGE, run: func(a map[string]any, c *Call) (any, error) {
 			return startGameArgs(c, a)
@@ -228,37 +279,59 @@ func toolHandlers(app string) map[string]toolHandler {
 	}
 }
 
-// toolDefinitions: tools.json, each read into the SDK's mcp.Tool (name, schema, _meta ...).
-func toolDefinitions() []*mcp.Tool {
-	tools := make([]*mcp.Tool, 0, len(TOOL_DEFINITIONS))
+// parsedTools: tools.json read into the SDK's mcp.Tool (name, schema, _meta ...), once.
+var parsedTools = sync.OnceValue(func() []mcp.Tool {
+	tools := make([]mcp.Tool, 0, len(TOOL_DEFINITIONS))
 	for _, raw := range TOOL_DEFINITIONS {
 		var tool mcp.Tool
 		if err := json.Unmarshal(raw, &tool); err != nil {
 			panic(fmt.Errorf("tools.json: %w", err))
 		}
-		tools = append(tools, &tool)
+		tools = append(tools, tool)
+	}
+	return tools
+})
+
+// toolSchemas: each tool's input schema as plain JSON values, by name, made once.
+var toolSchemas = sync.OnceValue(func() map[string]map[string]any {
+	schemas := map[string]map[string]any{}
+	for _, tool := range parsedTools() {
+		var schema map[string]any
+		_ = decode(tool.InputSchema, &schema)
+		schemas[tool.Name] = schema
+	}
+	return schemas
+})
+
+// toolDefinitions: the tools for one MCP server, each its own copy (the SDK keeps a pointer).
+func toolDefinitions() []*mcp.Tool {
+	parsed := parsedTools()
+	tools := make([]*mcp.Tool, len(parsed))
+	for i := range parsed {
+		tool := parsed[i]
+		tools[i] = &tool
 	}
 	return tools
 }
 
-// toolInputSchema: one tool's input schema from tools.json, as plain JSON values.
+// toolInputSchema: one tool's input schema from tools.json, as plain JSON values. Callers only
+// read it.
 func toolInputSchema(name string) map[string]any {
-	for _, tool := range toolDefinitions() {
-		if tool.Name == name {
-			var schema map[string]any
-			_ = decode(tool.InputSchema, &schema)
-			return schema
-		}
+	if schema, ok := toolSchemas()[name]; ok {
+		return schema
 	}
 	panic("no tool " + name + " in tools.json")
 }
 
 // buildMCPServer makes the server for one request, for one caller.
 func buildMCPServer(ctx context.Context, cfg Config, caller *Caller, telemetry *Telemetry) *mcp.Server {
-	server := mcp.NewServer(&mcp.Implementation{Name: "Classroom tools", Version: TOOLS_VERSION}, &mcp.ServerOptions{Instructions: MCP_INSTRUCTIONS})
+	server := mcp.NewServer(&mcp.Implementation{Name: "Classroom tools", Version: TOOLS_VERSION}, &mcp.ServerOptions{Instructions: mcpInstructions(cfg)})
 	addCardPage(server)
 	handlers := toolHandlers(cfg.AppURL)
 	for _, tool := range toolDefinitions() {
+		if !cfg.ToolOn(tool.Name) {
+			continue
+		}
 		handler, ok := handlers[tool.Name]
 		if !ok {
 			panic("tools.json has " + tool.Name + " but mcp.go has no handler for it")
@@ -266,6 +339,20 @@ func buildMCPServer(ctx context.Context, cfg Config, caller *Caller, telemetry *
 		server.AddTool(tool, toolFunc(ctx, cfg, caller, telemetry, tool, handler))
 	}
 	return server
+}
+
+// mcpInstructions: what assistants are told; without the web player, not the part about games.
+func mcpInstructions(cfg Config) string {
+	if cfg.WebPlayer {
+		return MCP_INSTRUCTIONS
+	}
+	var kept []string
+	for _, part := range strings.Split(MCP_INSTRUCTIONS, "\n\n") {
+		if !strings.HasPrefix(part, "Playing with a class") {
+			kept = append(kept, part)
+		}
+	}
+	return strings.Join(kept, "\n\n")
 }
 
 // toolFunc wraps a handler: check the arguments, run it through runCall, build the answer.

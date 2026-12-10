@@ -193,6 +193,7 @@ type TourView struct {
 }
 
 type PlayerResult struct {
+	ID      string
 	Name    string
 	Score   int // quiz: points
 	Done    int // quiz: questions answered; tour: stops reached
@@ -212,6 +213,7 @@ type GameView struct {
 	PlayURL string
 	QRSVG   string // an <svg> of PlayURL, made by the server
 	Open    bool
+	Locked  bool // no new players may join
 	Closes  time.Time
 	Total   int // quiz: questions; tour: aim
 	Players []PlayerResult

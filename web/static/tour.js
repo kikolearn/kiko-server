@@ -1,6 +1,13 @@
 // The tour page: a map of the places, the phone's position, distances, and the position sent
 // with "I'm here". Works without this file too (then only code words open a stop).
 (function () {
+  // Leaflet reads a string popup as HTML, so names (written by teachers and their AI assistants)
+  // go in as plain text: an element whose textContent is the name.
+  function asText(text) {
+    var span = document.createElement('span');
+    span.textContent = text;
+    return span;
+  }
   var places = JSON.parse(document.getElementById('tour-places').textContent);
   var here = null;
   var map = null;
@@ -14,7 +21,7 @@
     places.forEach(function (p) {
       var marker = L.circleMarker([p.lat, p.lng], {
         radius: p.meeting ? 7 : 10, color: p.reached ? '#137a3b' : (p.meeting ? '#5d6677' : '#2f5bea'), fillOpacity: 0.6
-      }).addTo(map).bindPopup(p.name);
+      }).addTo(map).bindPopup(asText(p.name));
       bounds.push([p.lat, p.lng]);
     });
     if (bounds.length) map.fitBounds(bounds, { padding: [30, 30] });

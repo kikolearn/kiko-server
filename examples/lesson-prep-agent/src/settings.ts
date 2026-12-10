@@ -66,6 +66,10 @@ export const BLOCKED_TOOLS = [
   "get_class_set",
   "start_game",
   "get_game_results",
+  "remove_question",
+  "delete_question_set",
+  "share_question_set",
+  "copy_question_set",
 ] as const;
 
 /** Tools whose inputs and results may go to Langfuse. The others (who_am_i has the teacher's

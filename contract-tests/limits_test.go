@@ -4,6 +4,7 @@ package contract
 
 import (
 	"fmt"
+	"sync"
 	"testing"
 	"time"
 )
@@ -62,4 +63,42 @@ func TestAIDollarCap(t *testing.T) {
 	is(t, "AI calls", calls, 1)
 	// Another teacher's spending doesn't count.
 	status(t, api(t, "POST", "/mark-essay", bea, Row{"text": essay, "level": "B1"}), 200)
+}
+
+// Calls sent at the same moment can't all slip under the AI limit: a guest teacher may mark
+// AI_MARKINGS_PER_DAY["guest_teacher"] = 5 essays a day, and sends 12 at once while the AI is slow.
+func TestAICallsAtOnceKeepTheLimit(t *testing.T) {
+	fresh(t)
+	world.SetAnthropicReply(feedback())
+	world.SetAnthropicDelay(300 * time.Millisecond)
+	var wg sync.WaitGroup
+	var mu sync.Mutex
+	statuses := map[int]int{}
+	for i := 0; i < 12; i++ {
+		wg.Add(1)
+		go func(i int) {
+			defer wg.Done()
+			// A different task each time, so no call can reuse a kept result.
+			a := api(t, "POST", "/mark-essay", ali, Row{"text": essay, "level": "A2", "task": fmt.Sprintf("Task %d", i)})
+			mu.Lock()
+			statuses[a.Status]++
+			mu.Unlock()
+		}(i)
+	}
+	wg.Wait()
+	calls, _ := world.Counts()
+	is(t, "markings that went through", statuses[200], 5)
+	is(t, "refused with 429", statuses[429], 7)
+	is(t, "AI calls made", calls, 5)
+}
+
+// The whole server stops at AI_SPEND_USD_PER_DAY_TOTAL ($10 by default), whichever teacher spent it.
+func TestAIServerLimit(t *testing.T) {
+	fresh(t)
+	world.SetAnthropicReply(feedback())
+	world.Insert("mcp_usage", Row{"user_id": eveID, "tool": "mark_essay", "model": "claude-haiku-5-5", "cost_usd": 10.0, "created_at": time.Now().UTC().Format(time.RFC3339)})
+	a := api(t, "POST", "/mark-essay", ana, Row{"text": essay, "level": "A2"})
+	contains(t, "server limit", problem(t, a, "ai_limit"), "this server's limit")
+	calls, _ := world.Counts()
+	is(t, "AI calls", calls, 0)
 }
