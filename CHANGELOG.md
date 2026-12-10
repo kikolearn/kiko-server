@@ -5,6 +5,9 @@ What changed in each release. Releases are tags `vX.Y.Z`; each has binaries and 
 
 ## Unreleased
 
+- **MCP Registry:** each release is listed in the official MCP Registry by a workflow
+  (`.github/workflows/mcp-registry.yml`, GitHub OIDC sign-in, no token).
+
 ## v0.4.1 (10 Dec 2026)
 
 - **CLA:** names who "Kiko Learning" is (Gregory Ball, trading as Kiko Learning) and lets the

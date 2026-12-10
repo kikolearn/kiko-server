@@ -1,0 +1,53 @@
+# Lists each release in the official MCP Registry (https://registry.modelcontextprotocol.io).
+# Runs after the release workflow has pushed the Docker image, or by hand for a given tag.
+# Signs in with GitHub's built-in OIDC token, which may publish io.github.kikolearn/* names
+# because this repository belongs to the kikolearn organization: no token to keep.
+name: mcp-registry
+
+on:
+  workflow_run:
+    workflows: [release]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to list, e.g. v0.4.1"
+        required: true
+
+permissions:
+  contents: read
+  id-token: write # the OIDC sign-in to the registry
+
+jobs:
+  publish:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TAG: ${{ github.event.inputs.tag || github.event.workflow_run.head_branch }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - name: Version from the tag
+        run: |
+          case "$TAG" in v[0-9]*) ;; *) echo "not a release tag: $TAG"; exit 1 ;; esac
+          echo "VERSION=${TAG#v}" >> "$GITHUB_ENV"
+      - name: server.json uses this version and image
+        # A release whose server.json still names an older version gets the right one here,
+        # so the registry entry always matches the image it points at.
+        run: |
+          jq --arg v "$VERSION" '.version = $v
+            | .packages |= map(.identifier = "ghcr.io/kikolearn/kiko-server:" + $v)' \
+            server.json > server.json.new && mv server.json.new server.json
+          cat server.json
+      - name: Install mcp-publisher
+        run: |
+          os=$(uname -s | tr '[:upper:]' '[:lower:]')
+          arch=$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')
+          curl -fsSL "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_${os}_${arch}.tar.gz" | tar xz mcp-publisher
+      - run: ./mcp-publisher validate
+      - run: ./mcp-publisher login github-oidc
+      - run: ./mcp-publisher publish
+      - name: Check the listing
+        run: curl -fsS "https://registry.modelcontextprotocol.io/v0/servers?search=kiko-server" | jq '.servers[].server | {name, version}'
