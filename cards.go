@@ -220,3 +220,42 @@ func classSetCard(markedSet Row) Card {
 		Link: CardLink{str(markedSet["link"]), "Open the class set"},
 	}.finish()
 }
+
+var SHARING_NAMES = map[string]string{"private": "Private", "link": "Shared with a link", "public": "Public pick"}
+
+// questionSetCard: the set's questions, each with how many follow-ups it has.
+func questionSetCard(set Row) Card {
+	questions, _ := set["questions"].([]Row)
+	items := []CardItem{}
+	for _, q := range questions {
+		if q["active"] == false {
+			continue
+		}
+		detail := "general follow-ups"
+		if n := len(strings_(q["follow_ups"])); n > 0 {
+			detail = plural(n, "follow-up")
+		}
+		items = append(items, CardItem{short(str(q["text"]), 120), detail, str(q["level"])})
+	}
+	levels := strings.Join(strings_(set["levels"]), " + ")
+	if levels == "" {
+		levels = "any level"
+	}
+	subtitle := str(set["purpose"])
+	if from := str(set["copied_from_name"]); from != "" {
+		subtitle = strings.TrimSpace(subtitle + " · Copied from “" + from + "”")
+		if by := str(set["copied_from_owner"]); by != "" {
+			subtitle += " by " + by
+		}
+	}
+	note := ""
+	if link := str(set["share_link"]); link != "" {
+		note = "Share link: " + link
+	}
+	return Card{
+		Badge: "Question set", Emoji: "💬", Colour: "blue", Title: str(set["name"]), Subtitle: subtitle,
+		Facts:      []string{plural(len(items), "question"), levels, SHARING_NAMES[str(set["sharing"])]},
+		ItemsTitle: "Questions", Items: items, Note: note,
+		Link: CardLink{str(set["link"]), "Open the set"},
+	}.finish()
+}

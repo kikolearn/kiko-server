@@ -2,10 +2,10 @@
 
 An open-source server for language teachers. A teacher's AI assistant (Claude, ChatGPT or any
 [MCP](https://modelcontextprotocol.io) client) uses it to make **grammar quizzes**, **GPS walking
-tours** and **marked writing**, straight into the teacher's own account. Students then play the
+tours**, **question sets** for speaking activities and **marked writing**, straight into the teacher's own account. Students then play the
 quizzes and tours on their phones in the browser: no app, no account, just a code.
 
-- **MCP server** at `/mcp` (27 tools) and the same things as a **web API** at `/api/v1`
+- **MCP server** at `/mcp` (37 tools) and the same things as a **web API** at `/api/v1`
   (OpenAPI docs at `/docs`).
 - **Web player**: `/play/quiz/{code}` (live quiz with points and a ranking) and
   `/play/tour/{code}` (map, GPS or code word at each stop, tasks to answer).

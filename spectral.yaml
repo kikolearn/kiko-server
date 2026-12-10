@@ -1,0 +1,55 @@
+# API style rules for the web API's OpenAPI file (shared/openapi.json). CI (job api-spec) runs:
+#   npx @stoplight/spectral-cli lint shared/openapi.json --ruleset spectral.yaml
+extends: [["spectral:oas", "recommended"]]
+rules:
+  # Each route has a one-line summary; that is enough here.
+  operation-description: off
+  info-contact: off
+
+  # Every field name in what the API takes and answers is snake_case (radius_m, not radiusM).
+  kiko-snake-case-fields:
+    description: Field names are snake_case.
+    message: '"{{property}}" is not snake_case.'
+    severity: error
+    given: "$..properties"
+    then:
+      field: "@key"
+      function: pattern
+      functionOptions:
+        match: "^[a-z][a-z0-9]*(_[a-z0-9]+)*$"
+
+  # Every error answer is RFC 9457 Problem Details.
+  kiko-errors-are-problem-details:
+    description: 4xx and 5xx answers are application/problem+json.
+    severity: error
+    given: "$.paths[*][*].responses[?(@property.match(/^[45]/))].content"
+    then:
+      field: "application/problem+json"
+      function: truthy
+
+  # Deleting a whole thing (/things/{id}) answers 204 with no body ...
+  kiko-delete-whole-thing-204:
+    description: DELETE /api/v1/<things>/{id} answers 204 (no body).
+    severity: error
+    given: "$.paths[?(@property.match(/^\\/api\\/v1\\/[a-z-]+\\/\\{[a-z_]+\\}$/) && @property != '/api/v1/questions/{question_id}' && @property != '/api/v1/set-questions/{question_id}')].delete.responses"
+    then:
+      function: schema
+      functionOptions:
+        schema:
+          type: object
+          required: ["204"]
+          not: { anyOf: [{ required: ["200"] }, { required: ["201"] }, { required: ["202"] }] }
+
+  # ... and removing a part of one (/things/{id}/parts/{part_id}, /questions/{id}) answers 200 with
+  # the whole thing as it is now.
+  kiko-remove-part-200:
+    description: Removing a part answers 200 with what is left.
+    severity: error
+    given: "$.paths[?(@property.match(/^\\/api\\/v1\\/[a-z-]+\\/\\{[a-z_]+\\}\\/.+$/) || @property == '/api/v1/questions/{question_id}' || @property == '/api/v1/set-questions/{question_id}')].delete.responses"
+    then:
+      function: schema
+      functionOptions:
+        schema:
+          type: object
+          required: ["200"]
+          not: { required: ["204"] }

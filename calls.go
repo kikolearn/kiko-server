@@ -24,7 +24,8 @@ const (
 // SAVES_COUNTED_IN_DATABASE: saves that write more than one thing. Their database function checks
 // the daily limit, saves and writes the usage row in one transaction, so runCall
 // doesn't count them itself.
-var SAVES_COUNTED_IN_DATABASE = []string{"create_quiz_set", "add_quiz_questions", "save_marked_essays", "add_marked_essays"}
+var SAVES_COUNTED_IN_DATABASE = []string{"create_quiz_set", "add_quiz_questions", "save_marked_essays", "add_marked_essays",
+	"create_question_set", "add_questions"}
 
 // Call is what the work function gets (a request-scoped context object).
 type Call struct {
