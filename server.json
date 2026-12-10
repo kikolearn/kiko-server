@@ -3,7 +3,7 @@
   "name": "io.github.kikolearn/kiko-server",
   "title": "Kiko server",
   "description": "Grammar quizzes, GPS walking tours and essay marking for language teachers' AI assistants.",
-  "version": "0.1.0",
+  "version": "0.3.1",
   "websiteUrl": "https://kikolearning.com",
   "repository": {
     "url": "https://github.com/kikolearn/kiko-server",
@@ -12,7 +12,7 @@
   "packages": [
     {
       "registryType": "oci",
-      "identifier": "ghcr.io/kikolearn/kiko-server:0.1.0",
+      "identifier": "ghcr.io/kikolearn/kiko-server:0.3.1",
       "transport": {
         "type": "streamable-http",
         "url": "http://localhost:8080/mcp"
