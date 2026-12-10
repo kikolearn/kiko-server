@@ -108,6 +108,27 @@ templ TeachHomePage(h TeachHome) {
 				}
 			</table>
 		}
+		<h2>Question sets</h2>
+		if len(h.QuestionSets) == 0 {
+			<p class="muted">None yet. Ask your assistant: “Make me 20 B1 conversation questions about food, with 3 follow-ups each.”</p>
+		}
+		for _, s := range h.QuestionSets {
+			<div class="card stack">
+				<div class="row">
+					<strong>{ s.Name }</strong>
+					if s.Levels != "" {
+						<span class="pill">{ s.Levels }</span>
+					}
+					if s.Pick {
+						<span class="pill">Kiko pick</span>
+					}
+				</div>
+				<div class="muted small">{ strconv.Itoa(s.Questions) } questions</div>
+				if s.Questions > 0 {
+					<a class="button wide" href={ templ.SafeURL("/teach/board/" + s.ID) }>▶ Show on the board</a>
+				}
+			</div>
+		}
 		<h2>Grammar quizzes</h2>
 		if len(h.QuizSets) == 0 {
 			<p class="muted">None yet. Ask your assistant: “Make 3 short A2 quizzes on the past simple.”</p>
@@ -363,4 +384,62 @@ templ ConsentPage(c Consent) {
 			</form>
 		</div>
 	}
+}
+
+// ---- The board: one question from a question set on the classroom screen ----------------------
+
+templ BoardPage(teacher string, b BoardView) {
+	<!DOCTYPE html>
+	<html lang="en">
+		<head>
+			<meta charset="utf-8"/>
+			<meta name="viewport" content="width=device-width, initial-scale=1"/>
+			<meta name="referrer" content="same-origin"/>
+			<title>{ b.Name }</title>
+			<link rel="stylesheet" href="/static/kiko.css"/>
+			<script src="/static/vendor/htmx.min.js" defer></script>
+			<script src="/static/board.js" defer></script>
+		</head>
+		<!-- hx-boost: Next and Back swap the page in place, so full screen stays on. -->
+		<body class="board" hx-boost="true">
+			<header class="top">
+				<strong>{ b.Name }</strong>
+				if b.Number <= b.Total {
+					<span class="muted">Question { strconv.Itoa(b.Number) } of { strconv.Itoa(b.Total) }</span>
+				} else {
+					<span class="muted">{ strconv.Itoa(b.Total) } of { strconv.Itoa(b.Total) }</span>
+				}
+				<span class="row">
+					<button type="button" class="secondary" id="full-screen">⛶ Full screen</button>
+					<a class="button secondary" href="/teach">✕ Close</a>
+				</span>
+			</header>
+			<section class="board-question">
+				if b.Number <= b.Total {
+					<h1>{ b.Text }</h1>
+					if len(b.FollowUps) > 0 {
+						<p class="follow-up"><strong>Then ask:</strong></p>
+						for _, f := range b.FollowUps {
+							<p class="follow-up">↳ { f }</p>
+						}
+					}
+				} else {
+					<div style="text-align:center">
+						<h1>That's all { strconv.Itoa(b.Total) } questions 🎉</h1>
+						<p class="muted big">Start again in a new order, or close the board.</p>
+					</div>
+				}
+			</section>
+			<div class="progress board-progress"><div style={ fmt.Sprintf("width:%d%%", 100*min(b.Number, b.Total)/b.Total) }></div></div>
+			<footer class="board-buttons">
+				<a class="button secondary" id="back" href={ templ.SafeURL(b.Back) }>◀ Back</a>
+				<span class="small muted">Space or → = next · ← = back</span>
+				if b.Next != "" {
+					<a class="button" id="next" href={ templ.SafeURL(b.Next) }>Next ▶</a>
+				} else {
+					<a class="button" id="next" href={ templ.SafeURL(b.Again) }>🔀 Start again (new order)</a>
+				}
+			</footer>
+		</body>
+	</html>
 }
