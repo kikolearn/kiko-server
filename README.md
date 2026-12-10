@@ -1,12 +1,25 @@
 # Kiko server
 
+<!-- mcp-name: io.github.kikolearn/kiko-server -->
+
+[![check](https://github.com/kikolearn/kiko-server/actions/workflows/check.yml/badge.svg)](https://github.com/kikolearn/kiko-server/actions/workflows/check.yml)
+[![release](https://img.shields.io/github/v/release/kikolearn/kiko-server?include_prereleases&sort=semver)](https://github.com/kikolearn/kiko-server/releases)
+[![licence: AGPL-3.0](https://img.shields.io/badge/licence-AGPL--3.0-blue)](LICENSE)
+[![Go](https://img.shields.io/github/go-mod/go-version/kikolearn/kiko-server)](go.mod)
+
 An open-source server for language teachers. A teacher's AI assistant (Claude, ChatGPT or any
 [MCP](https://modelcontextprotocol.io) client) uses it to make **grammar quizzes**, **GPS walking
 tours**, **question sets** for speaking activities and **marked writing**, straight into the teacher's own account. Students then play the
 quizzes and tours on their phones in the browser: no app, no account, just a code.
 
-- **MCP server** at `/mcp` (37 tools) and the same things as a **web API** at `/api/v1`
-  (OpenAPI docs at `/docs`).
+![A teacher starts a quiz and students answer on their phones](docs/images/kiko-demo.gif)
+
+**Status: early (v0.x).** It is built by an English teacher and used in real lessons at a top UK
+English language school, but it has one main user so far. Expect rough edges, and please open an
+issue when you find one.
+
+- **MCP server** at `/mcp` (37 tools, OAuth 2.1 sign-in) and the same things as a **web API** at
+  `/api/v1` (OpenAPI docs at `/docs`).
 - **Web player**: `/play/quiz/{code}` (live quiz with points and a ranking) and
   `/play/tour/{code}` (map, GPS or code word at each stop, tasks to answer).
 - **Teacher pages** at `/teach`: sign up, see what your assistant made, start a game, show the QR
@@ -16,6 +29,21 @@ quizzes and tours on their phones in the browser: no app, no account, just a cod
 - **One Go program** (plus Postgres, Supabase Auth and PostgREST). Every teacher only ever sees
   their own things: the server acts *as* the signed-in teacher and the database's row-level security
   decides.
+
+### The MCP tools
+
+| Area | Tools |
+| --- | --- |
+| You and your classes | `who_am_i`, `list_classes` |
+| Grammar quizzes | `list_quiz_sets`, `get_quiz_set`, `create_quiz_set`, `add_quiz_questions`, `change_quiz_question`, `update_quiz_set`, `remove_quiz_question`, `delete_quiz_set` |
+| GPS walking tours | `list_tours`, `get_tour`, `create_tour`, `change_tour`, `add_tour_stop`, `change_tour_stop`, `reorder_tour_stops`, `remove_tour_stop`, `delete_tour` |
+| Speaking question sets | `list_question_sets`, `get_question_set`, `create_question_set`, `add_questions`, `update_question_set`, `change_question`, `remove_question`, `share_question_set`, `copy_question_set`, `delete_question_set` |
+| Live games | `start_game`, `get_game_results` |
+| Marking writing | `get_marking_guide`, `mark_essay`, `list_class_sets`, `get_class_set`, `save_marked_essays`, `add_marked_essays` |
+
+The full definitions are in [`shared/tools.json`](shared/tools.json); the server's instructions tell
+the assistant how to write good quizzes (wrong options that are real learner mistakes) and tours
+(real places, a code word on a sign at each stop).
 
 ## Quick start (about 5 minutes)
 

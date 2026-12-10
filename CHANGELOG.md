@@ -5,6 +5,27 @@ What changed in each release. Releases are tags `vX.Y.Z`; each has binaries and 
 
 ## Unreleased
 
+- **README:** a demo GIF (teacher's screen and a student's phone), made by `scripts/demo-gif/record.mjs`
+  so it can be made again after page changes.
+
+- **MCP Registry:** each release is listed in the official MCP Registry by a workflow
+  (`.github/workflows/mcp-registry.yml`, GitHub OIDC sign-in, no token).
+
+## v0.4.1 (10 Dec 2026)
+
+- **CLA:** names who "Kiko Learning" is (Gregory Ball, trading as Kiko Learning) and lets the
+  rights pass to a successor, such as a company that takes over the project.
+- **MCP Registry:** `server.json` points at this release's image.
+
+## v0.4.0 (10 Dec 2026)
+
+- **Question sets on the board:** the teacher pages list your question sets (and public picks) with
+  "Show on the board": `/teach/board/{id}` shows one question big on the classroom screen with its
+  follow-ups, in a shuffled order, with Next / Back (Space and arrow keys) and full screen. No phones,
+  pairs or timers.
+
+## v0.3.0 (10 Dec 2026)
+
 - **Games:** the teacher can stop new players joining and remove a player; at most 60 new players a
   minute per game (checked in the database); game codes from a strong random source; teachers may
   only close or lock their games, a game must play their own quiz or tour and is open at most 14

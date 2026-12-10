@@ -277,6 +277,24 @@ func (p *Pages) home(w http.ResponseWriter, r *http.Request, t *Teacher) {
 	for _, c := range classSets {
 		h.ClassSets = append(h.ClassSets, web.ClassSetItem{ID: str(c["id"]), Title: firstNonEmpty(str(c["title"]), "Marked writing"), Level: str(c["level"]), Students: toInt(c["page_count"]), Created: parseTime(c["created_at"])})
 	}
+	questionSets, err := listQuestionSets(db, p.cfg.AppURL, t.UserID, "")
+	if err != nil {
+		p.failed(w, r, err)
+		return
+	}
+	for _, s := range questionSets {
+		levels := []string{}
+		for _, l := range asList(s["levels"]) {
+			levels = append(levels, str(l))
+		}
+		if s["active"] == false {
+			continue
+		}
+		h.QuestionSets = append(h.QuestionSets, web.QuestionSetItem{
+			ID: str(s["id"]), Name: str(s["name"]), Levels: strings.Join(levels, ", "),
+			Questions: toInt(s["question_count"]), Pick: s["kind"] == "pick",
+		})
+	}
 	render(w, r, 200, web.TeachHomePage(h))
 }
 
