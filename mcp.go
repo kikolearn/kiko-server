@@ -18,6 +18,7 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"sync"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -278,27 +279,46 @@ func toolHandlers(app string) map[string]toolHandler {
 	}
 }
 
-// toolDefinitions: tools.json, each read into the SDK's mcp.Tool (name, schema, _meta ...).
-func toolDefinitions() []*mcp.Tool {
-	tools := make([]*mcp.Tool, 0, len(TOOL_DEFINITIONS))
+// parsedTools: tools.json read into the SDK's mcp.Tool (name, schema, _meta ...), once.
+var parsedTools = sync.OnceValue(func() []mcp.Tool {
+	tools := make([]mcp.Tool, 0, len(TOOL_DEFINITIONS))
 	for _, raw := range TOOL_DEFINITIONS {
 		var tool mcp.Tool
 		if err := json.Unmarshal(raw, &tool); err != nil {
 			panic(fmt.Errorf("tools.json: %w", err))
 		}
-		tools = append(tools, &tool)
+		tools = append(tools, tool)
+	}
+	return tools
+})
+
+// toolSchemas: each tool's input schema as plain JSON values, by name, made once.
+var toolSchemas = sync.OnceValue(func() map[string]map[string]any {
+	schemas := map[string]map[string]any{}
+	for _, tool := range parsedTools() {
+		var schema map[string]any
+		_ = decode(tool.InputSchema, &schema)
+		schemas[tool.Name] = schema
+	}
+	return schemas
+})
+
+// toolDefinitions: the tools for one MCP server, each its own copy (the SDK keeps a pointer).
+func toolDefinitions() []*mcp.Tool {
+	parsed := parsedTools()
+	tools := make([]*mcp.Tool, len(parsed))
+	for i := range parsed {
+		tool := parsed[i]
+		tools[i] = &tool
 	}
 	return tools
 }
 
-// toolInputSchema: one tool's input schema from tools.json, as plain JSON values.
+// toolInputSchema: one tool's input schema from tools.json, as plain JSON values. Callers only
+// read it.
 func toolInputSchema(name string) map[string]any {
-	for _, tool := range toolDefinitions() {
-		if tool.Name == name {
-			var schema map[string]any
-			_ = decode(tool.InputSchema, &schema)
-			return schema
-		}
+	if schema, ok := toolSchemas()[name]; ok {
+		return schema
 	}
 	panic("no tool " + name + " in tools.json")
 }

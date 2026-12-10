@@ -52,6 +52,41 @@ and give the gateway (port 8000) a tunnel too, set as `SUPABASE_PUBLIC_URL`.
 Then ask your assistant something like: *"Make a quiz set for my A2 class on the past simple, 2
 quizzes of 8 questions, and start a game with the first one."*
 
+## Use the web API
+
+Everything an assistant can do over MCP is also a plain web API under `/api/v1` (interactive docs
+at `/docs`). It works as a teacher, so it needs that teacher's sign-in token from Supabase Auth.
+With the quick-start stack (gateway on port 8000, the key from `.env`'s `PUBLISHABLE_KEY`):
+
+```sh
+TOKEN=$(curl -s "http://localhost:8000/auth/v1/token?grant_type=password" \
+  -H "apikey: $PUBLISHABLE_KEY" -H "Content-Type: application/json" \
+  -d '{"email":"you@example.org","password":"your password"}' | jq -r .access_token)
+
+curl -s http://localhost:8080/api/v1/me -H "Authorization: Bearer $TOKEN"
+curl -s http://localhost:8080/api/v1/quiz-sets -H "Authorization: Bearer $TOKEN"
+```
+
+The token lasts an hour. Errors come back as `application/problem+json` with a `code` you can act on.
+
+## Upgrade and back up
+
+**Upgrade** (compose): `git pull`, then `docker compose up -d --build`. The `migrate` service runs
+every file in `supabase/migrations/` again at each start. There is no table of applied migrations,
+so every migration must be safe to run twice (`create ... if not exists`, `create or replace`,
+`drop policy if exists`): CONTRIBUTING asks for that, and CI starts from an empty database each time.
+See `CHANGELOG.md` for what changed.
+
+**Back up** the database (everything is in it, sign-in accounts included):
+
+```sh
+docker compose exec -T db pg_dump -U postgres -Fc postgres > kiko-$(date +%F).dump
+# restore into a fresh stack:
+docker compose exec -T db pg_restore -U postgres -d postgres --clean --if-exists < kiko-2026-12-10.dump
+```
+
+Keep the `.env` file too: its `JWT_SECRET` and passwords must match the database.
+
 ## Running it for real
 
 `docker-compose.yml` is a complete setup for one machine. For a real server:
@@ -124,6 +159,9 @@ Limits (calls a minute, essays a day, game length, ...) are named constants at t
 file they belong to, e.g. `config.go`, `limits.go`, `web.go`.
 
 ## How the code is laid out
+
+The tables and their row-level security rules: [docs/data-model.md](docs/data-model.md).
+
 
 It is a plain Go program (`package main`) with the web pages in `web/`. If you know Java:
 

@@ -2,8 +2,8 @@ package main
 
 // Logs and Langfuse traces.
 //
-// Logs: one JSON line per event on standard output. Most hosts (Cloud Run, Fly, Docker) collect these;
-// which understands the "severity" field.
+// Logs: one JSON line per event on standard output. Most hosts (Cloud Run, Fly, Docker) collect
+// these; the level is in a "severity" field, which Google Cloud Logging understands.
 //
 // Traces (OpenTelemetry): see "Tracing" below. In Langfuse every tool call is a TRACE; an AI call
 // inside it is a GENERATION (a child span with model, tokens and cost), sent to Langfuse's
