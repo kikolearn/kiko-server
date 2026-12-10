@@ -45,6 +45,13 @@ const (
 	DEFAULT_GAME_HOURS = 24
 	// The newest games shown on the teacher's home page.
 	HOME_GAMES = 10
+	// What a page may load (Content-Security-Policy): scripts only from this server (htmx, Leaflet
+	// and tour.js are vendored), map tiles from OpenStreetMap, nobody may frame the pages. A second
+	// line of defence if text ever gets into a page as HTML. Inline styles stay allowed (the pages
+	// and htmx use a few). No form-action: the "Allow access?" page must redirect to the assistant.
+	CONTENT_SECURITY_POLICY = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; " +
+		"img-src 'self' data: https://tile.openstreetmap.org; connect-src 'self'; object-src 'none'; " +
+		"base-uri 'none'; frame-ancestors 'none'"
 	// Teacher sign-in cookies: the access token lives as long as Supabase says; the refresh token
 	// this long.
 	REFRESH_COOKIE_DAYS = 30
@@ -117,6 +124,7 @@ func (p *Pages) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		p.message(w, r, 429, "Please wait a minute", "There have been a lot of requests from your network. Try again in a minute.", "", "")
 		return
 	}
+	w.Header().Set("Content-Security-Policy", CONTENT_SECURITY_POLICY)
 	w.Header().Set("X-Frame-Options", "DENY")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Referrer-Policy", "same-origin")
@@ -635,5 +643,9 @@ func (p *Pages) answerTask(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
-	p.failed(w, r, err)
+	if err != nil {
+		p.failed(w, r, err)
+		return
+	}
+	seeOther(w, r, "/play/tour/"+code) // the tour changed meanwhile: show it as it is now
 }

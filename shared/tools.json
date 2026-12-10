@@ -1481,6 +1481,554 @@
     }
   },
   {
+    "name": "list_question_sets",
+    "description": "The question sets the teacher can use, newest first (without the questions): their own (kind \"mine\"), ones they copied from a shared set (\"copied\") and public picks (\"pick\"). Optionally only one kind.",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "mine",
+            "copied",
+            "pick"
+          ]
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "get_question_set",
+    "description": "One question set with all its questions and their follow-ups (the teacher's own, or a public pick). Its answer is also the set's JSON export: create_question_set takes it back as it is.",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {
+        "set_id": {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      "required": [
+        "set_id"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    },
+    "_meta": {
+      "ui": {
+        "resourceUri": "ui://result-card/v1.html"
+      },
+      "openai/outputTemplate": "ui://result-card/v1.html",
+      "openai/toolInvocation/invoking": "Opening the question set…",
+      "openai/toolInvocation/invoked": "Question set ready"
+    }
+  },
+  {
+    "name": "create_question_set",
+    "description": "Make a question set for speaking activities from the teacher's questions (or yours: ask the teacher first). Each question can have up to 3 follow-up questions; without them the activity uses its general ones. Send the questions as a list, or as CSV text to import a spreadsheet. The set is private to the teacher until they share it.",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {
+        "question_set": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80,
+              "description": "e.g. \"First lesson ice-breakers\""
+            },
+            "purpose": {
+              "type": "string",
+              "maxLength": 200,
+              "description": "One line on what the set is for."
+            },
+            "levels": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "A1",
+                  "A2",
+                  "B1",
+                  "B2",
+                  "C1",
+                  "C2"
+                ]
+              },
+              "uniqueItems": true,
+              "description": "CEFR levels it suits; [] or left out = any level."
+            },
+            "language": {
+              "type": "string",
+              "pattern": "^[a-z]{2,3}(-[A-Za-z]{2,4})?$",
+              "description": "The questions' language (ISO code, default \"en\")."
+            },
+            "questions": {
+              "type": "array",
+              "maxItems": 200,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300,
+                    "description": "The question, e.g. \"What's the best thing you've done this year?\""
+                  },
+                  "follow_ups": {
+                    "type": "array",
+                    "maxItems": 3,
+                    "items": {
+                      "type": "string",
+                      "maxLength": 200
+                    },
+                    "description": "Up to 3 follow-up questions the listener can ask next (leave out or [] to use the activity's general follow-ups)."
+                  },
+                  "level": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "A1",
+                          "A2",
+                          "B1",
+                          "B2",
+                          "C1",
+                          "C2"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Only for a mixed set: the level this one question suits."
+                  }
+                },
+                "required": [
+                  "text"
+                ]
+              }
+            },
+            "csv": {
+              "type": "string",
+              "maxLength": 200000,
+              "description": "Instead of questions: CSV text, one question a row: question, follow_up_1, follow_up_2, follow_up_3, level (all but the question may be empty or left out; a first row of these column names is skipped)."
+            }
+          },
+          "required": [
+            "name"
+          ]
+        }
+      },
+      "required": [
+        "question_set"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    },
+    "_meta": {
+      "ui": {
+        "resourceUri": "ui://result-card/v1.html"
+      },
+      "openai/outputTemplate": "ui://result-card/v1.html",
+      "openai/toolInvocation/invoking": "Making the question set…",
+      "openai/toolInvocation/invoked": "Question set made"
+    }
+  },
+  {
+    "name": "add_questions",
+    "description": "Add questions at the end of one of the teacher's question sets (a list, or CSV text).",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {
+        "set_id": {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "questions": {
+          "type": "array",
+          "maxItems": 200,
+          "items": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300,
+                "description": "The question, e.g. \"What's the best thing you've done this year?\""
+              },
+              "follow_ups": {
+                "type": "array",
+                "maxItems": 3,
+                "items": {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                "description": "Up to 3 follow-up questions the listener can ask next (leave out or [] to use the activity's general follow-ups)."
+              },
+              "level": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "A1",
+                      "A2",
+                      "B1",
+                      "B2",
+                      "C1",
+                      "C2"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Only for a mixed set: the level this one question suits."
+              }
+            },
+            "required": [
+              "text"
+            ]
+          }
+        },
+        "csv": {
+          "type": "string",
+          "maxLength": 200000,
+          "description": "Instead of questions: CSV text, one question a row: question, follow_up_1, follow_up_2, follow_up_3, level (all but the question may be empty or left out; a first row of these column names is skipped)."
+        }
+      },
+      "required": [
+        "set_id"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    },
+    "_meta": {
+      "ui": {
+        "resourceUri": "ui://result-card/v1.html"
+      },
+      "openai/outputTemplate": "ui://result-card/v1.html",
+      "openai/toolInvocation/invoking": "Adding the questions…",
+      "openai/toolInvocation/invoked": "Questions added"
+    }
+  },
+  {
+    "name": "update_question_set",
+    "description": "Change a question set's name, purpose, levels or language, or switch it off/on (active). Send only what changes.",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {
+        "set_id": {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "changes": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80,
+              "description": "e.g. \"First lesson ice-breakers\""
+            },
+            "purpose": {
+              "type": "string",
+              "maxLength": 200,
+              "description": "One line on what the set is for."
+            },
+            "levels": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "A1",
+                  "A2",
+                  "B1",
+                  "B2",
+                  "C1",
+                  "C2"
+                ]
+              },
+              "uniqueItems": true,
+              "description": "CEFR levels it suits; [] or left out = any level."
+            },
+            "language": {
+              "type": "string",
+              "pattern": "^[a-z]{2,3}(-[A-Za-z]{2,4})?$",
+              "description": "The questions' language (ISO code, default \"en\")."
+            },
+            "active": {
+              "type": "boolean",
+              "description": "false hides the set from the activity's setup screen."
+            }
+          }
+        }
+      },
+      "required": [
+        "set_id",
+        "changes"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    },
+    "_meta": {
+      "ui": {
+        "resourceUri": "ui://result-card/v1.html"
+      },
+      "openai/outputTemplate": "ui://result-card/v1.html",
+      "openai/toolInvocation/invoking": "Changing the question set…",
+      "openai/toolInvocation/invoked": "Question set changed"
+    }
+  },
+  {
+    "name": "change_question",
+    "description": "Change one question in one of the teacher's sets: its text, follow-ups (the list sent replaces them), level, or switch it off/on. Send only what changes. Returns the whole set.",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {
+        "question_id": {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "changes": {
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300,
+              "description": "The question, e.g. \"What's the best thing you've done this year?\""
+            },
+            "follow_ups": {
+              "type": "array",
+              "maxItems": 3,
+              "items": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "description": "Up to 3 follow-up questions the listener can ask next (leave out or [] to use the activity's general follow-ups)."
+            },
+            "level": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "A1",
+                    "A2",
+                    "B1",
+                    "B2",
+                    "C1",
+                    "C2"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only for a mixed set: the level this one question suits."
+            },
+            "active": {
+              "type": "boolean",
+              "description": "false switches the question off without deleting it."
+            }
+          }
+        }
+      },
+      "required": [
+        "question_id",
+        "changes"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    },
+    "_meta": {
+      "ui": {
+        "resourceUri": "ui://result-card/v1.html"
+      },
+      "openai/outputTemplate": "ui://result-card/v1.html",
+      "openai/toolInvocation/invoking": "Changing the question…",
+      "openai/toolInvocation/invoked": "Question changed"
+    }
+  },
+  {
+    "name": "remove_question",
+    "description": "Remove one question from one of the teacher's sets. Returns the whole set as it is now.",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {
+        "question_id": {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      "required": [
+        "question_id"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": false
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    },
+    "_meta": {
+      "ui": {
+        "resourceUri": "ui://result-card/v1.html"
+      },
+      "openai/outputTemplate": "ui://result-card/v1.html",
+      "openai/toolInvocation/invoking": "Removing the question…",
+      "openai/toolInvocation/invoked": "Question removed"
+    }
+  },
+  {
+    "name": "share_question_set",
+    "description": "Share one of the teacher's question sets with a link (anyone with it can copy the set into their own account), or make it private again. The answer has the share_link to send.",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {
+        "set_id": {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "sharing": {
+          "type": "string",
+          "enum": [
+            "private",
+            "link",
+            "public"
+          ],
+          "description": "private: only you. link: anyone with the share link can see it and copy it into their own sets (they get a copy; yours never changes). public: listed for everyone (admins only)."
+        }
+      },
+      "required": [
+        "set_id",
+        "sharing"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    },
+    "_meta": {
+      "ui": {
+        "resourceUri": "ui://result-card/v1.html"
+      },
+      "openai/outputTemplate": "ui://result-card/v1.html",
+      "openai/toolInvocation/invoking": "Sharing the question set…",
+      "openai/toolInvocation/invoked": "Sharing changed"
+    }
+  },
+  {
+    "name": "copy_question_set",
+    "description": "Copy a shared question set into the teacher's own sets, from the code at the end of its share link. The copy is theirs to change, and names the original.",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {
+        "share_code": {
+          "type": "string",
+          "pattern": "^[A-Za-z2-9]{8}$",
+          "description": "The 8-letter code at the end of a share link."
+        }
+      },
+      "required": [
+        "share_code"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    },
+    "_meta": {
+      "ui": {
+        "resourceUri": "ui://result-card/v1.html"
+      },
+      "openai/outputTemplate": "ui://result-card/v1.html",
+      "openai/toolInvocation/invoking": "Copying the question set…",
+      "openai/toolInvocation/invoked": "Question set copied"
+    }
+  },
+  {
+    "name": "delete_question_set",
+    "description": "Delete one of the teacher's question sets and its questions. Ask the teacher first: this can't be undone. Copies other teachers made stay.",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {
+        "set_id": {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        }
+      },
+      "required": [
+        "set_id"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": false
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
     "name": "start_game",
     "description": "Start a game so the class can play a quiz or walk a tour on their phones: answers a 6-character code and a play_link (students open it, or go to /play and type the code; no accounts) and a results_link for the teacher (a QR code to show the class, and live results). Each quiz of a set is its own game. Players' names and answers are kept with the game.",
     "inputSchema": {

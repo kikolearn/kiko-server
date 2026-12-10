@@ -25,6 +25,14 @@ func (w *FakeWorld) kiko(fn string, a Row, userID string) (int, any) {
 			}
 		}
 		return 200, nil
+	case "kiko_ai_spend_today_total": // every teacher's AI spend today
+		total := 0.0
+		for _, u := range w.tables["mcp_usage"] {
+			if m, ok := u["model"].(string); ok && m != "" && strings.HasPrefix(fmt.Sprint(u["created_at"]), now[:10]) {
+				total += num(u["cost_usd"])
+			}
+		}
+		return 200, total
 	case "kiko_keep_marking":
 		w.tables["response_cache"] = append(w.tables["response_cache"], Row{"key": key, "kind": "mark_essay", "response": a["p_result"], "created_at": now})
 		return 200, nil

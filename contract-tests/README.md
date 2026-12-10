@@ -18,7 +18,7 @@ It needs Go 1.27+. No internet, no accounts, no cost: Supabase, Claude and Langf
 
 To test a server that is already running: `KIKO_SERVER_URL=http://127.0.0.1:8787 go test ./...`
 (PowerShell: `$env:KIKO_SERVER_URL="…"`). That server must use the pretend services as its
-Supabase, Claude and Langfuse address; the suite prints their address when it starts.
+Supabase, Claude and Langfuse address, and `ADDRESS_HEADER=X-Forwarded-For`; the suite prints their address when it starts.
 
 **Against a real database:** `KIKO_DB=real go test ./...` (needs Docker) swaps the pretend tables
 for a real Postgres loaded with every file in `../supabase/migrations` (tables, functions and

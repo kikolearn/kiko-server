@@ -152,9 +152,22 @@ func (p *Pages) teacher(page func(http.ResponseWriter, *http.Request, *Teacher))
 }
 
 // safeNext: only a path on this server (never another site) to go back to after signing in.
+// Browsers drop tabs and line breaks from an address and read "\\" as "/", so "/<tab>/evil.com"
+// would become "//evil.com", another site: any control character or backslash is refused, and what
+// is left must parse as a plain path. Java comparison: Spring's "redirect:" needs the same care.
 func safeNext(next string) string {
+	const fallback = "/teach"
 	if !strings.HasPrefix(next, "/") || strings.HasPrefix(next, "//") || strings.Contains(next, "\\") {
-		return "/teach"
+		return fallback
+	}
+	for _, c := range next {
+		if c < 0x20 || c == 0x7f {
+			return fallback
+		}
+	}
+	u, err := url.Parse(next)
+	if err != nil || u.Scheme != "" || u.Host != "" || u.User != nil || !strings.HasPrefix(u.Path, "/") || strings.HasPrefix(u.Path, "//") {
+		return fallback
 	}
 	return next
 }
@@ -216,6 +229,7 @@ func (p *Pages) signUp(w http.ResponseWriter, r *http.Request) {
 func (p *Pages) signOut(w http.ResponseWriter, r *http.Request) {
 	if c, err := r.Cookie(ACCESS_COOKIE); err == nil && c.Value != "" {
 		_ = p.authCall(r.Context(), "POST", "/logout", c.Value, nil, nil)
+		forgetToken(c.Value)
 	}
 	p.forgetSession(w)
 	seeOther(w, r, "/teach/sign-in")

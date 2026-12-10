@@ -51,14 +51,14 @@ const (
 
 // The tables the tests write to; emptied before every test.
 var realDBTables = []string{
-	"tour_answers", "tour_visits", "quiz_answers", "players", "games", "quiz_questions", "quiz_sets", "tours", "class_set_pages", "class_sets", "class_students", "classes", "mcp_usage",
+	"set_questions", "question_sets", "tour_answers", "tour_visits", "quiz_answers", "players", "games", "quiz_questions", "quiz_sets", "tours", "class_set_pages", "class_sets", "class_students", "classes", "mcp_usage",
 }
 
 // How Table sorts a table's rows (oldest first); created_at unless named here.
 var tableOrder = map[string]string{"class_set_pages": "t.set_id, t.page_number"}
 
 // Which columns hold a user id (they reference auth.users, so the user must exist first).
-var userColumns = []string{"created_by", "host_id", "user_id"}
+var userColumns = []string{"created_by", "host_id", "user_id", "owner_id"}
 
 // RealDB is a running Postgres + PostgREST.
 type RealDB struct {

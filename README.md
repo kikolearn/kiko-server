@@ -9,7 +9,7 @@
 
 An open-source server for language teachers. A teacher's AI assistant (Claude, ChatGPT or any
 [MCP](https://modelcontextprotocol.io) client) uses it to make **grammar quizzes**, **GPS walking
-tours** and **marked writing**, straight into the teacher's own account. Students then play the
+tours**, **question sets** for speaking activities and **marked writing**, straight into the teacher's own account. Students then play the
 quizzes and tours on their phones in the browser: no app, no account, just a code.
 
 <!--
@@ -23,7 +23,7 @@ quizzes and tours on their phones in the browser: no app, no account, just a cod
 English language school, but it has one main user so far. Expect rough edges, and please open an
 issue when you find one.
 
-- **MCP server** at `/mcp` (27 tools, OAuth 2.1 sign-in) and the same things as a **web API** at
+- **MCP server** at `/mcp` (37 tools, OAuth 2.1 sign-in) and the same things as a **web API** at
   `/api/v1` (OpenAPI docs at `/docs`).
 - **Web player**: `/play/quiz/{code}` (live quiz with points and a ranking) and
   `/play/tour/{code}` (map, GPS or code word at each stop, tasks to answer).
@@ -42,6 +42,7 @@ issue when you find one.
 | You and your classes | `who_am_i`, `list_classes` |
 | Grammar quizzes | `list_quiz_sets`, `get_quiz_set`, `create_quiz_set`, `add_quiz_questions`, `change_quiz_question`, `update_quiz_set`, `remove_quiz_question`, `delete_quiz_set` |
 | GPS walking tours | `list_tours`, `get_tour`, `create_tour`, `change_tour`, `add_tour_stop`, `change_tour_stop`, `reorder_tour_stops`, `remove_tour_stop`, `delete_tour` |
+| Speaking question sets | `list_question_sets`, `get_question_set`, `create_question_set`, `add_questions`, `update_question_set`, `change_question`, `remove_question`, `share_question_set`, `copy_question_set`, `delete_question_set` |
 | Live games | `start_game`, `get_game_results` |
 | Marking writing | `get_marking_guide`, `mark_essay`, `list_class_sets`, `get_class_set`, `save_marked_essays`, `add_marked_essays` |
 
@@ -93,10 +94,13 @@ quizzes of 8 questions, and start a game with the first one."*
 2. In `.env` set `PUBLIC_URL=https://kiko.example.org`,
    `SUPABASE_PUBLIC_URL=https://auth.kiko.example.org` and `ADDRESS_HEADER=X-Forwarded-For`.
 3. Set up email (`SMTP_*`, and `MAILER_AUTOCONFIRM=false`) so new teachers confirm their address.
-4. Decide who may become a teacher: by default anyone who signs up. To close sign-up, as the
-   database's `postgres` user:
-   `update public.server_settings set open_teacher_signup = false;`
-   (`new_teacher_role = 'guest_teacher'` gives newcomers lower daily limits instead.)
+4. Sign up yourself straight away: the first account becomes the admin.
+5. Decide who may become a teacher. By default anyone who signs up becomes a **guest teacher**
+   (low daily limits, 10 US cents of AI a day). As the database's `postgres` user:
+   `update public.server_settings set open_teacher_signup = false;` closes sign-up, and
+   `update public.server_settings set new_teacher_role = 'teacher';` gives newcomers normal limits.
+6. If you set `ANTHROPIC_API_KEY`, the AI marker spends your money: `AI_SPEND_USD_PER_DAY_TOTAL`
+   (default 10 US dollars) is the most the whole server spends on it in a day, all teachers together.
 
 **With a hosted Supabase project instead:** apply `supabase/migrations/` to it (`supabase db push`
 or paste them into the SQL editor in order), turn on **Authentication → OAuth Server** with the
@@ -117,7 +121,9 @@ All settings are environment variables; `.env.example` lists every one with a no
 | `ANTHROPIC_API_KEY` | For the AI marker (`mark_essay`). Optional. |
 | `MARKING_GUIDE_FILE`, `MARKER_RULES_FILE` | Your own marking rules (Markdown) instead of the generic CEFR ones in `shared/`. |
 | `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL` | Tracing of every tool call in [Langfuse](https://langfuse.com). Optional. |
-| `ADDRESS_HEADER` | The header with the caller's address behind a proxy (for the per-minute limits). |
+| `AI_SPEND_USD_PER_DAY_TOTAL` | The most the whole server spends on the AI marker a day, in US dollars (default 10; 0 switches it off). |
+| `WEB_PLAYER` | `on` (default): the web player, teacher pages and game tools. `off`: only `/mcp` and the web API, for a server that sits behind your own app. |
+| `ADDRESS_HEADER` | Behind a proxy (Cloud Run, Caddy, nginx): the header with the caller's address, usually `X-Forwarded-For`. Leave it empty without a proxy: anyone can write that header themselves. |
 
 Limits (calls a minute, essays a day, game length, ...) are named constants at the top of the Go
 file they belong to, e.g. `config.go`, `limits.go`, `web.go`.
