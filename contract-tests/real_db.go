@@ -251,6 +251,12 @@ func (d *RealDB) ensureAuthUser(id string) {
 	d.must("insert into auth.users (id) values ($1) on conflict do nothing", []any{id})
 }
 
+// AddAuthUser: an account made by signing up (with its email, which kiko_become_teacher reads).
+func (d *RealDB) AddAuthUser(id, email string) {
+	d.must("insert into auth.users (id, email) values ($1, $2) on conflict (id) do update set email = excluded.email", []any{id, email})
+	d.ready[id] = true
+}
+
 func (d *RealDB) must(sql string, args []any) {
 	if _, err := d.pool.Exec(context.Background(), sql, args...); err != nil {
 		panic(fmt.Sprintf("real database: %v\n%s", err, sql))

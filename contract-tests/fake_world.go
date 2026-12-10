@@ -89,6 +89,13 @@ type FakeWorld struct {
 	Spans []Row
 	// Every span sent to the general OpenTelemetry backend (OTEL_EXPORTER_OTLP_ENDPOINT).
 	OtelSpans []Row
+	// Pretend sign-in (Supabase Auth): accounts made with /signup (email → token), refresh
+	// tokens that were signed out, and the AI assistants' "Allow access?" requests (by id) with
+	// what the teacher decided.
+	signedUp       map[string]string
+	signedOut      map[string]bool
+	oauthRequests  map[string]Row
+	OAuthDecisions map[string]string
 	// What the pretend AI marker answers next (nil = "overloaded" error).
 	AnthropicReply Row
 	// AnthropicDelay: how long the pretend AI takes to answer (0 = at once). Real marking takes
@@ -142,6 +149,8 @@ func (w *FakeWorld) Reset() {
 	}
 	w.Spans = nil
 	w.OtelSpans = nil
+	w.signedUp, w.signedOut = map[string]string{}, map[string]bool{}
+	w.oauthRequests, w.OAuthDecisions = map[string]Row{}, map[string]string{}
 	w.AnthropicReply = nil
 	w.AnthropicDelay = 0
 	w.AnthropicCalls = 0
@@ -295,6 +304,122 @@ func (w *FakeWorld) otlp(rw http.ResponseWriter, contentType string, raw []byte,
 	writeJSON(rw, 200, Row{"partialSuccess": Row{}})
 }
 
+// ---- Pretend sign-in (Supabase Auth) ----------------------------------------------------------
+//
+// A test person signs in with the email "<their token>@example.test" and TEST_PASSWORD; the
+// session's access token is their token, the refresh token "refresh-<token>". /signup makes a
+// new account for a "tok-nobody-..." token (no teacher row yet: kiko_become_teacher makes it).
+
+const TEST_PASSWORD = "right-password"
+
+// EmailFor: the email a test person signs in with.
+func EmailFor(token string) string { return token + "@example.test" }
+
+// AddOAuthRequest: an AI assistant asks to use a teacher's account ("Allow access?"). With
+// alreadyAllowed, Supabase answers with where to go straight away (the teacher allowed it before).
+func (w *FakeWorld) AddOAuthRequest(id, client, redirectURI string, alreadyAllowed bool) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	if alreadyAllowed {
+		w.oauthRequests[id] = Row{"redirect_url": redirectURI + "?code=allowed-before"}
+		return
+	}
+	w.oauthRequests[id] = Row{
+		"authorization_id": id, "redirect_uri": redirectURI,
+		"client": Row{"name": client, "uri": "https://assistant.example"},
+	}
+}
+
+// OAuthDecision: what the teacher answered to an "Allow access?" request ("" = nothing yet).
+func (w *FakeWorld) OAuthDecision(id string) string {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return w.OAuthDecisions[id]
+}
+
+func (w *FakeWorld) session(token string) Row {
+	return Row{"access_token": token, "refresh_token": "refresh-" + token, "expires_in": 3600, "token_type": "bearer"}
+}
+
+func (w *FakeWorld) auth(rw http.ResponseWriter, r *http.Request, raw []byte, token string, user fakeUser, known bool) {
+	var body Row
+	_ = json.Unmarshal(raw, &body)
+	path := strings.TrimPrefix(r.URL.Path, "/auth/v1")
+	switch {
+	case path == "/token" && r.URL.Query().Get("grant_type") == "password":
+		email, _ := body["email"].(string)
+		t, ok := strings.CutSuffix(email, "@example.test")
+		if signed, made := w.signedUp[email]; made {
+			t, ok = signed, true
+		}
+		if _, real := userFor(t); !ok || !real || body["password"] != TEST_PASSWORD {
+			writeJSON(rw, 400, Row{"error_code": "invalid_credentials", "msg": "Invalid login credentials"})
+			return
+		}
+		writeJSON(rw, 200, w.session(t))
+	case path == "/token" && r.URL.Query().Get("grant_type") == "refresh_token":
+		refresh, _ := body["refresh_token"].(string)
+		t, ok := strings.CutPrefix(refresh, "refresh-")
+		if _, real := userFor(t); !ok || !real || w.signedOut[t] {
+			writeJSON(rw, 400, Row{"error_code": "refresh_token_not_found", "msg": "Invalid Refresh Token"})
+			return
+		}
+		writeJSON(rw, 200, w.session(t))
+	case path == "/signup":
+		email, _ := body["email"].(string)
+		if _, taken := w.signedUp[email]; taken {
+			writeJSON(rw, 422, Row{"error_code": "user_already_exists", "msg": "User already registered"})
+			return
+		}
+		t, ok := strings.CutSuffix(email, "@example.test")
+		u, real := userFor(t)
+		if !ok || !real || u.Teacher != nil {
+			writeJSON(rw, 422, Row{"error_code": "validation_failed", "msg": "Use a tok-nobody-... email in tests"})
+			return
+		}
+		w.signedUp[email] = t
+		if w.db != nil {
+			w.db.AddAuthUser(u.ID, email)
+		}
+		answer := w.session(t)
+		answer["user"] = Row{"id": u.ID, "email": email}
+		writeJSON(rw, 200, answer)
+	case path == "/logout":
+		if !known {
+			writeJSON(rw, 401, Row{"msg": "bad jwt"})
+			return
+		}
+		w.signedOut[token] = true
+		rw.WriteHeader(204)
+	case strings.HasPrefix(path, "/oauth/authorizations/"):
+		if !known {
+			writeJSON(rw, 401, Row{"msg": "bad jwt"})
+			return
+		}
+		id, consent := strings.CutSuffix(strings.TrimPrefix(path, "/oauth/authorizations/"), "/consent")
+		request, ok := w.oauthRequests[id]
+		if !ok {
+			writeJSON(rw, 404, Row{"error_code": "oauth_authorization_not_found", "msg": "Authorization not found"})
+			return
+		}
+		if !consent {
+			writeJSON(rw, 200, request)
+			return
+		}
+		action, _ := body["action"].(string)
+		w.OAuthDecisions[id] = action + " by " + user.ID
+		delete(w.oauthRequests, id) // a request is answered once
+		redirect, _ := request["redirect_uri"].(string)
+		if action == "approve" {
+			writeJSON(rw, 200, Row{"redirect_url": redirect + "?code=new-code"})
+		} else {
+			writeJSON(rw, 200, Row{"redirect_url": redirect + "?error=access_denied"})
+		}
+	default:
+		writeJSON(rw, 404, Row{"msg": "no such pretend sign-in route: " + r.Method + " " + path})
+	}
+}
+
 func (w *FakeWorld) newID() string {
 	w.nextID++
 	return fmt.Sprintf("00000000-0000-4000-8000-%012d", w.nextID)
@@ -303,6 +428,10 @@ func (w *FakeWorld) newID() string {
 func (w *FakeWorld) supabase(rw http.ResponseWriter, r *http.Request, raw []byte) {
 	token := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
 	user, known := userFor(token)
+	if strings.HasPrefix(r.URL.Path, "/auth/v1/") && r.URL.Path != "/auth/v1/user" {
+		w.auth(rw, r, raw, token, user, known)
+		return
+	}
 	if r.URL.Path == "/auth/v1/user" {
 		if !known {
 			writeJSON(rw, 401, Row{"msg": "bad jwt"})
