@@ -1,0 +1,26 @@
+{
+  "name": "kiko-lesson-prep-agent",
+  "version": "0.1.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "description": "A lesson-prep agent: one goal in, a lesson plan with a new grammar quiz and GPS tour out, made through a kiko-server's classroom tools.",
+  "scripts": {
+    "plan": "tsx src/cli.ts",
+    "login": "tsx src/cli.ts --login",
+    "check": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@anthropic-ai/claude-agent-sdk": "^0.3.334"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

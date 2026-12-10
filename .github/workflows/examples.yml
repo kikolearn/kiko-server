@@ -1,0 +1,30 @@
+# The example clients in examples/: type check and tests (free: no model, no internet).
+name: examples
+
+on:
+  push:
+    branches: [main]
+    paths: ["examples/**", "shared/tools.json", ".github/workflows/examples.yml"]
+  pull_request:
+    paths: ["examples/**", "shared/tools.json", ".github/workflows/examples.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  lesson-prep-agent:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: examples/lesson-prep-agent
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: examples/lesson-prep-agent/package-lock.json
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
