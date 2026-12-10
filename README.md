@@ -90,7 +90,20 @@ All settings are environment variables; `.env.example` lists every one with a no
 | `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL` | Tracing of every tool call in [Langfuse](https://langfuse.com). Optional. |
 | `AI_SPEND_USD_PER_DAY_TOTAL` | The most the whole server spends on the AI marker a day, in US dollars (default 10; 0 switches it off). |
 | `WEB_PLAYER` | `on` (default): the web player, teacher pages and game tools. `off`: only `/mcp` and the web API, for a server that sits behind your own app. |
+| `LOG_LEVEL` | `debug`, `info` (default), `warn` or `error`. Debug adds the database's own words when it refuses something. |
 | `ADDRESS_HEADER` | Behind a proxy (Cloud Run, Caddy, nginx): the header with the caller's address, usually `X-Forwarded-For`. Leave it empty without a proxy: anyone can write that header themselves. |
+
+### Logs and personal data
+
+The server writes one JSON line per event to standard output (Cloud Run, Docker and most hosts
+collect it). Every request gets one `request` line (method, route, status, time) and an id, sent
+back as `X-Request-Id` and put on every line written for that request, so you can find them
+together. A request id sent by a proxy in front is kept.
+
+The logs are kept free of names: a tool call is logged with the account's id (`user_id`), never
+the username or email, and game codes are hidden in routes. When the database refuses something,
+its own words (which can include what a teacher typed) are only logged with `LOG_LEVEL=debug`.
+Essays and quiz text are never logged. A crash (panic) is logged with its stack trace.
 
 Limits (calls a minute, essays a day, game length, ...) are named constants at the top of the Go
 file they belong to, e.g. `config.go`, `limits.go`, `web.go`.

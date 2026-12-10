@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-// Every call writes one JSON log line with the fields Cloud Logging filters on.
+// Every call writes one JSON log line with the fields Cloud Logging filters on; a refused call is a warning.
 func TestCallLogLine(t *testing.T) {
 	var out bytes.Buffer
 	saved := logger
@@ -24,14 +24,18 @@ func TestCallLogLine(t *testing.T) {
 	if err := json.Unmarshal(out.Bytes(), &line); err != nil {
 		t.Fatalf("not one JSON line: %q", out.String())
 	}
-	for key, want := range map[string]any{"severity": "INFO", "event": "call", "tool": "create_quiz_set", "kind": "change", "outcome": "refused", "user_id": "u-1", "role": "not a teacher", "client": "chatgpt", "status": float64(403)} {
+	for key, want := range map[string]any{"severity": "WARN", "event": "call", "tool": "create_quiz_set", "kind": "change", "outcome": "refused", "user_id": "u-1", "role": "not a teacher", "client": "chatgpt", "status": float64(403)} {
 		if line[key] != want {
 			t.Errorf("%s = %v, want %v", key, line[key], want)
 		}
 	}
-	for _, key := range []string{"duration_ms", "trace_id", "teacher"} {
+	for _, key := range []string{"duration_ms", "trace_id"} {
 		if _, ok := line[key]; !ok {
 			t.Errorf("no %s in %v", key, line)
 		}
+	}
+	// Personal data: the account id only, never the username.
+	if _, ok := line["teacher"]; ok {
+		t.Errorf("the line names the teacher: %v", line)
 	}
 }

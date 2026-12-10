@@ -70,7 +70,7 @@ func (p *Pages) authCall(ctx context.Context, method, path, token string, body, 
 			Code    any    `json:"error_code"`
 		}
 		_ = json.Unmarshal(raw, &problem)
-		logEvent("warn", "auth_refused", Row{"path": path, "status": resp.StatusCode, "code": problem.Code})
+		logEventCtx(ctx, "warn", "auth_refused", Row{"path": path, "status": resp.StatusCode, "code": problem.Code})
 		message := firstNonEmpty(problem.Message, problem.Error, problem.Text, "That didn't work. Please try again.")
 		if resp.StatusCode == 401 || resp.StatusCode == 403 {
 			return notSignedIn(message)
@@ -187,7 +187,7 @@ func (p *Pages) signIn(w http.ResponseWriter, r *http.Request) {
 	if err != nil || s.AccessToken == "" {
 		problem := "That email and password don't match."
 		if err != nil && !isCode(err, "not_signed_in") && !isCode(err, "rule_broken") {
-			problem = errorText(err)
+			problem = errorText(r.Context(), err)
 		}
 		render(w, r, 200, web.SignInPage(web.SignIn{Next: next, Email: email, Problem: problem}))
 		return
@@ -206,7 +206,7 @@ func (p *Pages) signUp(w http.ResponseWriter, r *http.Request) {
 	}
 	err := p.authCall(r.Context(), "POST", "/signup", "", Row{"email": email, "password": r.FormValue("password"), "data": Row{"display_name": name}}, &answer)
 	if err != nil {
-		render(w, r, 200, web.SignInPage(web.SignIn{Next: next, Email: email, SignUp: true, Problem: errorText(err)}))
+		render(w, r, 200, web.SignInPage(web.SignIn{Next: next, Email: email, SignUp: true, Problem: errorText(r.Context(), err)}))
 		return
 	}
 	if answer.AccessToken == "" { // the project wants email confirmation first

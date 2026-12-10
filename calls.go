@@ -47,9 +47,9 @@ type Work func(call *Call) (any, error)
 // `name` is what Langfuse, the logs and the usage table show, e.g. "create_quiz_set".
 func runCall(ctx context.Context, cfg Config, caller *Caller, telemetry *Telemetry, name string, kind Kind, tags []string, work Work) (any, error) {
 	started := time.Now()
-	role, username := "not a teacher", ""
+	role := "not a teacher"
 	if caller.Teacher != nil {
-		role, username = caller.Teacher.Role, caller.Teacher.Username
+		role = caller.Teacher.Role
 	}
 	traceID := telemetry.Trace(name, caller.UserID, Row{"role": role, "client": caller.ClientID, "kind": string(kind)}, append(tags, string(kind)))
 
@@ -58,11 +58,13 @@ func runCall(ctx context.Context, cfg Config, caller *Caller, telemetry *Telemet
 		ms := int(time.Since(started).Milliseconds())
 		// One line per call, with fields Cloud Logging can filter on, e.g.
 		//   jsonPayload.tool="create_quiz_set" AND jsonPayload.duration_ms>2000
-		//   jsonPayload.teacher="ana" AND jsonPayload.outcome!="ok"
+		//   jsonPayload.user_id="..." AND jsonPayload.outcome!="ok"
 		// trace_id is the Langfuse trace, to jump from a log line to its trace.
+		// Personal data: only the account's id (no username or email), so the logs say who did
+		// what without naming anyone; the id leads to the person only through the database.
 		line := Row{
 			"tool": name, "kind": string(kind), "outcome": outcome, "duration_ms": ms,
-			"user_id": caller.UserID, "teacher": username, "role": role, "client": caller.ClientID,
+			"user_id": caller.UserID, "role": role, "client": caller.ClientID,
 			"trace_id": traceID,
 		}
 		output := Row{"outcome": outcome, "ms": ms}
@@ -72,14 +74,14 @@ func runCall(ctx context.Context, cfg Config, caller *Caller, telemetry *Telemet
 		if s, ok := fields["status"]; ok {
 			output["status"] = s
 		}
-		level, logLevel := "DEFAULT", "info"
+		level, lineLevel := "DEFAULT", "info"
 		switch outcome {
 		case "refused":
-			level = "WARNING"
+			level, lineLevel = "WARNING", "warn"
 		case "failed":
-			level, logLevel = "ERROR", "error"
+			level, lineLevel = "ERROR", "error"
 		}
-		logEvent(logLevel, "call", line)
+		logEventCtx(ctx, lineLevel, "call", line)
 		telemetry.FinishTrace(traceID, output, level)
 	}
 
