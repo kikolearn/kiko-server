@@ -32,7 +32,7 @@ type fakeUser struct {
 }
 
 // userFor reads who a token belongs to. Tokens look like "tok-<role>-<name>": role is
-// teacher, guest (a guest teacher), student (a switched-off account) or nobody (no teacher
+// admin, teacher, guest (a guest teacher), student (a switched-off account) or nobody (no teacher
 // row). The user id is a UUID made from the name (userID). Anything else is an unknown (made-up) token.
 func userFor(token string) (fakeUser, bool) {
 	rest, ok := strings.CutPrefix(token, "tok-")
@@ -48,6 +48,8 @@ func userFor(token string) (fakeUser, bool) {
 		return Row{"username": username, "display_name": strings.ToUpper(username[:1]) + username[1:], "role": r, "organization_id": nil}
 	}
 	switch role {
+	case "admin":
+		return fakeUser{userID(name), row("admin")}, true
 	case "teacher":
 		return fakeUser{userID(name), row("teacher")}, true
 	case "guest":
