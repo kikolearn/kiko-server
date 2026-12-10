@@ -136,7 +136,7 @@ func requestIDFor(r *http.Request) string {
 	id := r.Header.Get(REQUEST_ID_HEADER)
 	ok := id != "" && len(id) <= MAX_REQUEST_ID_LENGTH
 	for _, c := range id {
-		if !(c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '-' || c == '_' || c == '.') {
+		if !plainIDChar(c) {
 			ok = false
 			break
 		}
@@ -147,6 +147,10 @@ func requestIDFor(r *http.Request) string {
 	b := make([]byte, 12)
 	_, _ = rand.Read(b)
 	return hex.EncodeToString(b)
+}
+
+func plainIDChar(c rune) bool {
+	return c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '-' || c == '_' || c == '.'
 }
 
 // statusRecorder remembers the status code a handler wrote, for the request log line.
