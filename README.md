@@ -12,6 +12,11 @@ An open-source server for language teachers. A teacher's AI assistant (Claude, C
 tours**, **question sets** for speaking activities and **marked writing**, straight into the teacher's own account. Students then play the
 quizzes and tours on their phones in the browser: no app, no account, just a code.
 
+**Just want to try it in class?** You don't need to install anything. Try the
+[online demo](https://kiko-demo-app76335lq-ew.a.run.app/teach), or see the finished classroom apps from
+[Kiko Learning](https://kikolearning.com), such as [Talk Rounds](https://talkrounds.app) for speaking
+lessons. Questions: hello@kikolearning.com.
+
 ![A teacher starts a quiz and students answer on their phones](docs/images/kiko-demo.gif)
 
 **Status: early (v0.x).** It is built by an English teacher and used in real lessons at a top UK
