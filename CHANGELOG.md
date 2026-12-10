@@ -5,6 +5,9 @@ What changed in each release. Releases are tags `vX.Y.Z`; each has binaries and 
 
 ## Unreleased
 
+- **README:** a demo GIF (teacher's screen and a student's phone), made by `scripts/demo-gif/record.mjs`
+  so it can be made again after page changes.
+
 - **MCP Registry:** each release is listed in the official MCP Registry by a workflow
   (`.github/workflows/mcp-registry.yml`, GitHub OIDC sign-in, no token).
 

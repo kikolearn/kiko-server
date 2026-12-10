@@ -12,12 +12,7 @@ An open-source server for language teachers. A teacher's AI assistant (Claude, C
 tours**, **question sets** for speaking activities and **marked writing**, straight into the teacher's own account. Students then play the
 quizzes and tours on their phones in the browser: no app, no account, just a code.
 
-<!--
-  Screenshot / GIF goes here. Suggested: a 10-15 second GIF of the quick start's example quiz:
-  the teacher page showing the QR code on the left, a phone answering on the right.
-  Save it as docs/images/kiko-demo.gif (under ~5 MB) and replace this comment with:
-  ![A teacher starts a quiz and students answer on their phones](docs/images/kiko-demo.gif)
--->
+![A teacher starts a quiz and students answer on their phones](docs/images/kiko-demo.gif)
 
 **Status: early (v0.x).** It is built by an English teacher and used in real lessons at a top UK
 English language school, but it has one main user so far. Expect rough edges, and please open an

@@ -1,0 +1,11 @@
+{
+  "name": "kiko-demo-gif",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "record": "node record.mjs"
+  },
+  "dependencies": {
+    "playwright": "^1.63.0"
+  }
+}
