@@ -12,6 +12,13 @@ package main
 //     (AI_SPEND_USD_PER_DAY_TOTAL in config.go), because the AI key is the server owner's.
 //   - AI calls still running are counted too (reserveAICall), so calls sent at the same moment
 //     can't all slip under a limit. Like the per-minute counts, this needs one server copy.
+//
+// What these limits do NOT cover: a teacher can call the database (PostgREST) directly with
+// their own sign-in token, so the daily CHANGE limits only hold for calls through this server.
+// That is fine: changes cost nothing, and row-level security still keeps every teacher to their
+// own things. The AI limits do hold, because only this server has the AI key. Players' joins are
+// limited in the database itself (play_join: GAME_JOINS_PER_MINUTE), because players reach it
+// with the publishable key alone.
 
 import (
 	"fmt"
