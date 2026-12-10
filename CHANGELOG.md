@@ -5,6 +5,12 @@ What changed in each release. Releases are tags `vX.Y.Z`; each has binaries and 
 
 ## Unreleased
 
+## v0.4.1 (10 Dec 2026)
+
+- **CLA:** names who "Kiko Learning" is (Gregory Ball, trading as Kiko Learning) and lets the
+  rights pass to a successor, such as a company that takes over the project.
+- **MCP Registry:** `server.json` points at this release's image.
+
 ## v0.4.0 (10 Dec 2026)
 
 - **Question sets on the board:** the teacher pages list your question sets (and public picks) with
