@@ -362,3 +362,43 @@ func TestFormsFromOtherSitesAreRefused(t *testing.T) {
 	_, page := laptop.open("GET", "/teach", nil)
 	contains(t, "still signed in", page, "Hello, Ana")
 }
+
+// A question set on the board: listed on /teach, one question at a time in a fixed shuffled
+// order, "That's all" after the last; another teacher can't open a private set.
+func TestQuestionSetBoard(t *testing.T) {
+	needsRealDB(t)
+	fresh(t)
+	made := api(t, "POST", "/question-sets", ana, questionSet())
+	status(t, made, 201)
+	id := at(made.Body, "id").(string)
+
+	laptop := newTeacherBrowser(t)
+	_, home := laptop.signIn(ana, "/teach")
+	contains(t, "listed with a board button", home, "/teach/board/"+id)
+
+	_, first := laptop.open("GET", "/teach/board/"+id, nil)
+	order := laptop.last.Request.URL.Query().Get("order")
+	if order == "" || laptop.last.Request.URL.Query().Get("n") != "1" {
+		t.Fatalf("not sent to a shuffled order: %s", laptop.last.Request.URL)
+	}
+	contains(t, "first", first, "Question 1 of 2")
+	_, again := laptop.open("GET", "/teach/board/"+id+"?order="+order+"&n=1", nil)
+	question := regexp.MustCompile(`<h1>([^<]*)</h1>`)
+	is(t, "same order, same question", question.FindStringSubmatch(again)[1], question.FindStringSubmatch(first)[1])
+	_, second := laptop.open("GET", "/teach/board/"+id+"?order="+order+"&n=2", nil)
+	contains(t, "second", second, "Question 2 of 2")
+	if question.FindStringSubmatch(second)[1] == question.FindStringSubmatch(first)[1] {
+		t.Errorf("the same question twice")
+	}
+	if !strings.Contains(first+second, "Then ask:") {
+		t.Errorf("no follow-ups shown")
+	}
+	_, done := laptop.open("GET", "/teach/board/"+id+"?order="+order+"&n=3", nil)
+	contains(t, "the end", done, "all 2 questions")
+	contains(t, "start again", done, "Start again (new order)")
+
+	other := newTeacherBrowser(t)
+	other.signIn(bea, "/teach")
+	code, _ := other.open("GET", "/teach/board/"+id+"?order=1&n=1", nil)
+	is(t, "someone else's private set", code, 404)
+}

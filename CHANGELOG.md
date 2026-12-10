@@ -5,6 +5,11 @@ What changed in each release. Releases are tags `vX.Y.Z`; each has binaries and 
 
 ## Unreleased
 
+- **Question sets on the board:** the teacher pages list your question sets (and public picks) with
+  "Show on the board": `/teach/board/{id}` shows one question big on the classroom screen with its
+  follow-ups, in a shuffled order, with Next / Back (Space and arrow keys) and full screen. No phones,
+  pairs or timers.
+
 ## v0.3.0 (10 Dec 2026)
 
 - **Games:** the teacher can stop new players joining and remove a player; at most 60 new players a
