@@ -6,6 +6,7 @@
 [![release](https://img.shields.io/github/v/release/kikolearn/kiko-server?include_prereleases&sort=semver)](https://github.com/kikolearn/kiko-server/releases)
 [![licence: AGPL-3.0](https://img.shields.io/badge/licence-AGPL--3.0-blue)](LICENSE)
 [![Go](https://img.shields.io/github/go-mod/go-version/kikolearn/kiko-server)](go.mod)
+[![kikolearn/kiko-server MCP server](https://glama.ai/mcp/servers/kikolearn/kiko-server/badges/score.svg)](https://glama.ai/mcp/servers/kikolearn/kiko-server)
 
 An open-source server for language teachers. A teacher's AI assistant (Claude, ChatGPT or any
 [MCP](https://modelcontextprotocol.io) client) uses it to make **grammar quizzes**, **GPS walking
@@ -49,6 +50,12 @@ issue when you find one.
 The full definitions are in [`shared/tools.json`](shared/tools.json); the server's instructions tell
 the assistant how to write good quizzes (wrong options that are real learner mistakes) and tours
 (real places, a code word on a sign at each stop).
+
+## Try it on Glama
+
+Kiko server is listed on [Glama](https://glama.ai/mcp/servers/kikolearn/kiko-server). There you can
+browse its tools and check its quality score, and test it online with the
+[MCP Inspector](https://glama.ai/mcp/inspector) before you install anything.
 
 ## Quick start (about 5 minutes)
 
