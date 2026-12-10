@@ -87,7 +87,8 @@ All settings are environment variables; `.env.example` lists every one with a no
 | `PUBLIC_URL` | Where people reach this server. Links, QR codes and the MCP address use it. |
 | `ANTHROPIC_API_KEY` | For the AI marker (`mark_essay`). Optional. |
 | `MARKING_GUIDE_FILE`, `MARKER_RULES_FILE` | Your own marking rules (Markdown) instead of the generic CEFR ones in `shared/`. |
-| `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL` | Tracing of every tool call in [Langfuse](https://langfuse.com). Optional. |
+| `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL` | Tracing of every tool call and AI call (model, tokens, cost) in [Langfuse](https://langfuse.com). Optional. |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | Traces of every request to any OpenTelemetry backend (Jaeger, Tempo, Honeycomb, ...), e.g. `http://jaeger:4318`. The standard `OTEL_EXPORTER_OTLP_*` and `OTEL_SERVICE_NAME` settings work too. Optional. |
 | `AI_SPEND_USD_PER_DAY_TOTAL` | The most the whole server spends on the AI marker a day, in US dollars (default 10; 0 switches it off). |
 | `WEB_PLAYER` | `on` (default): the web player, teacher pages and game tools. `off`: only `/mcp` and the web API, for a server that sits behind your own app. |
 | `LOG_LEVEL` | `debug`, `info` (default), `warn` or `error`. Debug adds the database's own words when it refuses something. |
@@ -104,6 +105,15 @@ The logs are kept free of names: a tool call is logged with the account's id (`u
 the username or email, and game codes are hidden in routes. When the database refuses something,
 its own words (which can include what a teacher typed) are only logged with `LOG_LEVEL=debug`.
 Essays and quiz text are never logged. A crash (panic) is logged with its stack trace.
+
+### Traces
+
+With `OTEL_EXPORTER_OTLP_ENDPOINT` set, every request is a trace: a span for the request, one for
+each tool call, and one for each call to Supabase or the AI. A `traceparent` header from a proxy
+or caller is carried on, and every log line of a request has its `trace_id`. Langfuse, if set up,
+gets only the requests that ran a tool. Spans hold methods, routes (game codes hidden), status
+codes, tool names, account ids, models and token counts: never what people typed, names or
+internet addresses.
 
 Limits (calls a minute, essays a day, game length, ...) are named constants at the top of the Go
 file they belong to, e.g. `config.go`, `limits.go`, `web.go`.

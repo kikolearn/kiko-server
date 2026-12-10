@@ -58,6 +58,11 @@ func main() {
 		os.Exit(2)
 	}
 	logLevel.Set(cfg.LogLevel)
+	stopTracing, err := setupTracing(cfg)
+	if err != nil {
+		logEvent("error", "not_set_up", Row{"error": err.Error()})
+		os.Exit(2)
+	}
 	logEvent("info", "started", startedFields(cfg))
 
 	// Hosts (Docker, Cloud Run) send SIGTERM before they stop the server: finish what's running.
@@ -71,7 +76,9 @@ func main() {
 		logEvent("error", "stopped", Row{"error": err.Error()})
 		os.Exit(1)
 	}
-	sending.Wait() // the last Langfuse traces
+	ctx, cancel := context.WithTimeout(context.Background(), SHUTDOWN_TIMEOUT)
+	defer cancel()
+	stopTracing(ctx) // send the last traces
 }
 
 // newServer: the HTTP server with its time limits (a slow client can't hold a connection open).
@@ -111,6 +118,7 @@ func startedFields(cfg Config) Row {
 		"ai_marker":         cfg.AnthropicAPIKey != "",
 		"ai_server_day_usd": cfg.AISpendUSDPerDayTotal,
 		"langfuse":          cfg.LangfusePublicKey != "" && cfg.LangfuseSecretKey != "",
+		"otlp_traces":       otlpWanted(),
 		"own_marking_guide": cfg.MarkingGuideFile != "",
 		"own_marker_rules":  cfg.MarkerRulesFile != "",
 		"address_header":    cfg.AddressHeader,
@@ -125,7 +133,7 @@ func newRouter(cfg Config) http.Handler {
 	mcpEndpoint := newMCPEndpoint(cfg)
 	pages := newPages(cfg)
 	pagesHandler := pages.Handler()
-	return logRequests(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	return traceRequests(logRequests(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		defer func() { // a bug in one request must not stop the server (like a catch-all in a servlet filter)
 			if p := recover(); p != nil {
 				logEventCtx(r.Context(), "error", "panic", Row{"route": routeFor(r.URL.Path), "error": fmt.Sprint(p), "stack": string(debug.Stack())})
@@ -161,7 +169,7 @@ func newRouter(cfg Config) http.Handler {
 		default:
 			writeError(w, r, withCode("no_such_route", "There's no such page here."))
 		}
-	}))
+	})))
 }
 
 // resourceMetadata: RFC 9728 "protected resource metadata": which sign-in server issues

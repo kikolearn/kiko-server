@@ -35,7 +35,8 @@ type Filters = map[string]string
 
 // One HTTP client for the whole server (it keeps connections open, like a pooled
 // Apache HttpClient). Each call also gets its own deadline through the context.
-var httpClient = &http.Client{}
+// httpClient: every call the server makes (Supabase, the AI), each one a span in the traces.
+var httpClient = &http.Client{Transport: tracedTransport{http.DefaultTransport}}
 
 // UserDb is the database, seen through one teacher's eyes.
 type UserDb struct {

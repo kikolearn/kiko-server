@@ -12,7 +12,7 @@ import (
 func TestCallLogLine(t *testing.T) {
 	var out bytes.Buffer
 	saved := logger
-	logger = slog.New(slog.NewJSONHandler(&out, &slog.HandlerOptions{ReplaceAttr: cloudLoggingNames}))
+	logger = slog.New(requestIDHandler{slog.NewJSONHandler(&out, &slog.HandlerOptions{ReplaceAttr: cloudLoggingNames})})
 	defer func() { logger = saved }()
 
 	caller := &Caller{UserID: "u-1", ClientID: "chatgpt"} // not a teacher: refused before any network
