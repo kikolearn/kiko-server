@@ -44,6 +44,14 @@ table { width: 100%; border-collapse: collapse; } th, td { text-align: left; pad
 .progress { height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; }
 .progress > div { height: 100%; background: var(--brand); }
 footer { text-align: center; padding: 30px 10px; color: var(--muted); font-size: .85rem; }
+.hero { border: 2px solid var(--brand); }
+.copy-box { display: flex; gap: 8px; align-items: stretch; margin-top: 8px; }
+.copy-box code { flex: 1; padding: 10px 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; overflow-wrap: anywhere; font-size: .95rem; }
+.copy-box .ask { flex: 1; padding: 10px 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; }
+.copy-box button { padding: 8px 14px; }
+details { border-top: 1px solid var(--line); padding-top: 8px; }
+summary { cursor: pointer; padding: 4px 0; }
+ol.steps { padding-left: 1.3em; } ol.steps li { margin: 6px 0; }
 .htmx-request button { opacity: .6; }
 /* The board: one question big on the classroom screen. */
 body.board { min-height: 100vh; display: flex; flex-direction: column; }

@@ -5,6 +5,10 @@ What changed in each release. Releases are tags `vX.Y.Z`; each has binaries and 
 
 ## Unreleased
 
+- **Teacher pages:** the sign-in page leads with "Make your free teacher account" (signing in is the second
+  card), and the teacher home opens with "Connect your AI assistant": the connector address with a Copy button,
+  step-by-step for Claude, ChatGPT and others, and example requests to copy (`static/copy.js`).
+
 - **README:** a demo GIF (teacher's screen and a student's phone), made by `scripts/demo-gif/record.mjs`
   so it can be made again after page changes.
 

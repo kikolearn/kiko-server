@@ -57,7 +57,7 @@ cp .env.example .env
 docker compose up -d
 ```
 
-Then open http://localhost:8080/teach and choose **Make a teacher account**. The first account becomes
+Then open http://localhost:8080/teach and fill in **Make your free teacher account**. The first account becomes
 the admin. You get an example quiz and an example tour: open one, press **Start a game**, and open
 the student link on your phone (same wifi: use your computer's address instead of `localhost`).
 
