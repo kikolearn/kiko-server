@@ -20,7 +20,7 @@ flowchart LR
     end
 
     subgraph Kiko["Kiko server · one Go binary"]
-        MCP["/mcp<br/>27 MCP tools"]
+        MCP["/mcp<br/>37 MCP tools"]
         API["/api/v1<br/>web API + OpenAPI docs"]
         Pages["/teach · /oauth/consent<br/>teacher pages (templ + htmx)"]
         Play["/play<br/>quiz and tour player"]
@@ -152,6 +152,8 @@ flowchart LR
         Image["Docker image<br/>ghcr.io/kikolearn/kiko-server"]
         Notes["GitHub release + checksums"]
     end
+
+    Release --> Registry["mcp-registry.yml<br/>listed in the official MCP Registry<br/>(GitHub OIDC, no token)"]
 
     Nightly["nightly.yml · 02:17 UTC<br/>fuzzing (4 targets) · load test · govulncheck"] -.-> Merge
 ```
