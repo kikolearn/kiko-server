@@ -1,0 +1,46 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.kikolearn/kiko-server",
+  "title": "Kiko server",
+  "description": "Grammar quizzes, GPS walking tours and essay marking for language teachers' AI assistants.",
+  "version": "0.1.0",
+  "websiteUrl": "https://kikolearning.com",
+  "repository": {
+    "url": "https://github.com/kikolearn/kiko-server",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "oci",
+      "identifier": "ghcr.io/kikolearn/kiko-server:0.1.0",
+      "transport": {
+        "type": "streamable-http",
+        "url": "http://localhost:8080/mcp"
+      },
+      "environmentVariables": [
+        {
+          "name": "SUPABASE_URL",
+          "description": "Your Supabase project (or the docker-compose gateway) URL",
+          "isRequired": true
+        },
+        {
+          "name": "SUPABASE_PUBLISHABLE_KEY",
+          "description": "That Supabase project's publishable key",
+          "isRequired": true
+        },
+        {
+          "name": "PUBLIC_URL",
+          "description": "Where people reach this server; links, QR codes and the MCP address use it",
+          "isRequired": false,
+          "default": "http://localhost:8080"
+        },
+        {
+          "name": "ANTHROPIC_API_KEY",
+          "description": "Optional: turns on the AI essay marker (mark_essay)",
+          "isRequired": false,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}
