@@ -133,6 +133,11 @@ func TestIdsAreChecked(t *testing.T) {
 	status(t, a, 422)
 	is(t, "query id", at(a.Body, "problems"), []string{"class_id: must be an id (a UUID)"})
 
+	// A value sent twice is refused: what is checked must be what is used.
+	a = api(t, "GET", "/class-sets?class_id=2A&class_id="+OTHER_CLASS, ana, nil)
+	status(t, a, 422)
+	is(t, "repeated value", at(a.Body, "problems"), []string{"class_id: send it once"})
+
 	// A well-formed id that isn't there is still "not found", and stop ids are words.
 	problem(t, api(t, "GET", "/quiz-sets/"+NO_SUCH_ID, ana, nil), "not_found")
 	status(t, api(t, "GET", "/class-sets?class_id="+OTHER_CLASS, ana, nil), 200)

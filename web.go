@@ -643,5 +643,9 @@ func (p *Pages) answerTask(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
-	p.failed(w, r, err)
+	if err != nil {
+		p.failed(w, r, err)
+		return
+	}
+	seeOther(w, r, "/play/tour/"+code) // the tour changed meanwhile: show it as it is now
 }

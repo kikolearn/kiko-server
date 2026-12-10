@@ -318,7 +318,10 @@ func (a *API) serve(w http.ResponseWriter, r *http.Request, route *Route, params
 		ids[name] = value
 	}
 	for name, values := range r.URL.Query() {
-		ids[name] = values[len(values)-1] // the last one
+		if len(values) > 1 { // checked and used must be the same value
+			return badRequestBody(name + ": send it once")
+		}
+		ids[name] = values[0]
 	}
 	if problems := idProblems(ids); len(problems) > 0 {
 		return badRequestBody(problems...)
@@ -330,7 +333,10 @@ func (a *API) serve(w http.ResponseWriter, r *http.Request, route *Route, params
 	}
 	var body any
 	if schema := requestBodySchema(route); schema != nil {
-		raw, _ := io.ReadAll(io.LimitReader(r.Body, 2<<20))
+		raw, err := io.ReadAll(r.Body) // at most MAX_BODY_BYTES (newRouter)
+		if err != nil {
+			return badRequestBody("(body): too big (at most 2 MB)")
+		}
 		if err := json.Unmarshal(raw, &body); err != nil {
 			return badRequestBody("(body): must be JSON")
 		}
