@@ -73,6 +73,9 @@ func unverifiedClaims(token string) map[string]any {
 	if err == nil {
 		_ = json.Unmarshal(raw, &claims)
 	}
+	if claims == nil { // the part was JSON null
+		return map[string]any{}
+	}
 	return claims
 }
 

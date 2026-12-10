@@ -210,7 +210,7 @@ func friendlyError(ctx context.Context, status int, raw []byte) *ServiceError {
 	}
 	_ = json.Unmarshal(raw, &body) // not JSON: keep it empty
 	switch {
-	case ownFunctionCode.MatchString(body.Code):
+	case ownFunctionCode.MatchString(body.Code) && strings.TrimSpace(body.Message) != "":
 		// Our own database functions raise SQLSTATE 'PT4xx' with a plain-English message and the
 		// API's error code in DETAIL (e.g. kiko_count_change: "daily_limit"); safe to pass on.
 		return ownFunctionError(body.Code, body.Message, str(body.Details))
