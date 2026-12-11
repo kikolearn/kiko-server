@@ -30,7 +30,7 @@ var ASSISTANTS = []Assistant{
 		Link: "https://admin.microsoft.com", Where: "(admin) Copilot → Connectors → Create a new connector → Connect to MCP server",
 		Note: "Not the free personal Copilot app.", Checked: "Dec 2026"},
 	{Name: "Perplexity", Plans: "Pro and Enterprise.",
-		Link: "https://www.perplexity.ai/account/connectors", Where: "Settings → Connectors → + Custom connector → Remote", Checked: "Dec 2026"},
+		Link: "https://www.perplexity.ai/settings", Where: "Settings → Connectors → + Custom connector → Remote", Checked: "Dec 2026"},
 	{Name: "Le Chat (Mistral)", Plans: "Free, Pro and Student.",
 		Link: "https://chat.mistral.ai", Where: "Side panel → Intelligence → Connectors → + Add connector → Custom MCP connector", Checked: "Dec 2026"},
 	{Name: "Developers: VS Code, Cursor, Claude Code", Plans: "Any MCP client that can add a remote (HTTP) server with OAuth.",
