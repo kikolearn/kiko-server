@@ -100,6 +100,7 @@ func newPages(cfg Config) *Pages {
 	p.mux.HandleFunc("POST /teach/games/{code}/players/{id}/remove", p.teacher(p.removePlayer))
 	// The same addresses as the links the tools answer with (APP_URL, by default this server).
 	p.mux.HandleFunc("GET /teach/board/{id}", p.teacher(p.board))
+	p.mux.HandleFunc("GET /teach/stats", p.teacher(p.stats))
 	p.mux.HandleFunc("GET /quiz/{id}", p.teacher(p.quizSet))
 	p.mux.HandleFunc("GET /tour", p.teacher(p.tourPage))
 	p.mux.HandleFunc("GET /class-sets/{id}", p.teacher(p.classSet))

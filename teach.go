@@ -624,3 +624,37 @@ func (p *Pages) consent(w http.ResponseWriter, r *http.Request, t *Teacher) {
 	}
 	http.Redirect(w, r, answer.RedirectURL, http.StatusSeeOther)
 }
+
+// ---- Stats (admins) -------------------------------------------------------------------------
+
+// MILESTONE_NAMES are the plain-English names of the steps new teachers take (kiko_milestones).
+var MILESTONE_NAMES = map[string]string{
+	"signed_up":      "Made an account",
+	"assistant_used": "Their AI assistant used Kiko",
+	"made_something": "Made their own quiz, tour or question set",
+	"game_started":   "Started a game",
+	"player_joined":  "Someone joined their game",
+}
+
+// stats shows admins how far new teachers get (database function kiko_milestone_counts).
+func (p *Pages) stats(w http.ResponseWriter, r *http.Request, t *Teacher) {
+	if t.Role != "admin" {
+		p.failed(w, r, notAllowed("Only admins can see these numbers."))
+		return
+	}
+	db := newUserDb(r.Context(), p.cfg, t.Token)
+	rows := []Row{}
+	if err := db.RPC("kiko_milestone_counts", nil, &rows); err != nil {
+		p.failed(w, r, err)
+		return
+	}
+	v := web.StatsView{}
+	for _, row := range rows {
+		key := str(row["milestone"])
+		v.Rows = append(v.Rows, web.StatsRow{
+			Name: firstNonEmpty(MILESTONE_NAMES[key], key), Week: toInt(row["last_7_days"]),
+			Month: toInt(row["last_30_days"]), Ever: toInt(row["ever"]),
+		})
+	}
+	render(w, r, 200, web.StatsPage(t.DisplayName, v))
+}

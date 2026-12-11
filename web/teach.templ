@@ -139,7 +139,11 @@ templ TeachHomePage(h TeachHome) {
 				</div>
 			}
 		</div>
-		<p class="small muted">Want to see what students see first? Start a game from the example quiz below and open the link on your phone. Developers: <a href={ templ.SafeURL(h.APIDocs) }>web API docs</a></p>
+		<p class="small muted">Want to see what students see first? Start a game from the example quiz below and open the link on your phone. Developers: <a href={ templ.SafeURL(h.APIDocs) }>web API docs</a>
+			if h.Role == "admin" {
+				· Admins: <a href="/teach/stats">how far new teachers get</a>
+			}
+		</p>
 		<h2>Games</h2>
 		if len(h.Games) == 0 {
 			<p class="muted">No games yet. Start one from a quiz or a tour below.</p>
@@ -496,4 +500,20 @@ templ BoardPage(teacher string, b BoardView) {
 			</footer>
 		</body>
 	</html>
+}
+
+// ---- Stats (admins) -------------------------------------------------------------------------
+
+templ StatsPage(teacher string, v StatsView) {
+	@Layout(Page{Title: "How far new teachers get", Teacher: teacher}) {
+		<p><a href="/teach">← All your things</a></p>
+		<h1>How far new teachers get</h1>
+		<p class="muted">How many teachers reached each step for the first time. Kept when an account is deleted; no names.</p>
+		<table>
+			<tr><th>Step</th><th>7 days</th><th>30 days</th><th>Ever</th></tr>
+			for _, row := range v.Rows {
+				<tr><td>{ row.Name }</td><td>{ strconv.Itoa(row.Week) }</td><td>{ strconv.Itoa(row.Month) }</td><td>{ strconv.Itoa(row.Ever) }</td></tr>
+			}
+		</table>
+	}
 }

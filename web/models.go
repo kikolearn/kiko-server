@@ -278,3 +278,13 @@ type BoardView struct {
 	Back      string
 	Again     string // a new shuffle
 }
+
+// StatsView is the admins' page of how far new teachers get.
+type StatsView struct {
+	Rows []StatsRow
+}
+
+type StatsRow struct {
+	Name              string
+	Week, Month, Ever int
+}
