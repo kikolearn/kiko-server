@@ -20,6 +20,7 @@ templ CodePage(problem string) {
 				<button class="wide" type="submit">Go</button>
 			</form>
 		</div>
+		<p class="small muted" style="text-align:center">Teacher? <a href="/teach">Make quizzes and tours for your class →</a></p>
 	}
 }
 
@@ -145,6 +146,9 @@ templ QuizResults(d QuizDone) {
 			}
 		</table>
 		<p class="muted small">This list updates while others finish. You can close this page.</p>
+		if PublicDemo {
+			<p class="small muted" style="text-align:center">Are you a teacher? <a href="/teach/sign-in" target="_blank" rel="noopener">Make quizzes like this, free →</a></p>
+		}
 	</div>
 }
 

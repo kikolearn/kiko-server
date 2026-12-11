@@ -15,6 +15,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -176,6 +177,11 @@ func (p *Pages) signInPage(w http.ResponseWriter, r *http.Request) {
 	render(w, r, 200, web.SignInPage(web.SignIn{Next: safeNext(r.URL.Query().Get("next"))}))
 }
 
+// assistantsPage: which AI assistants can use Kiko, on which plans, with links (no sign-in needed).
+func (p *Pages) assistantsPage(w http.ResponseWriter, r *http.Request) {
+	render(w, r, 200, web.AssistantsPage(web.ASSISTANTS))
+}
+
 func (p *Pages) signUpPage(w http.ResponseWriter, r *http.Request) {
 	render(w, r, 200, web.SignInPage(web.SignIn{Next: safeNext(r.URL.Query().Get("next")), SignUp: true}))
 }
@@ -232,14 +238,15 @@ func (p *Pages) signOut(w http.ResponseWriter, r *http.Request) {
 		forgetToken(c.Value)
 	}
 	p.forgetSession(w)
-	seeOther(w, r, "/teach/sign-in")
+	seeOther(w, r, safeNext(firstNonEmpty(r.URL.Query().Get("next"), "/teach/sign-in")))
 }
 
 // ---- Home ----------------------------------------------------------------------------------
 
 func (p *Pages) home(w http.ResponseWriter, r *http.Request, t *Teacher) {
 	db := newUserDb(r.Context(), p.cfg, t.Token)
-	h := web.TeachHome{Name: t.DisplayName, Role: t.Role, MCPURL: p.cfg.PublicURL + "/mcp", APIDocs: p.cfg.PublicURL + "/docs"}
+	h := web.TeachHome{Name: t.DisplayName, Role: t.Role, MCPURL: p.cfg.PublicURL + "/mcp", APIDocs: p.cfg.PublicURL + "/docs", Guest: isGuest(p.cfg, t)}
+	h.Status = p.statusFor(db)
 	sets, err := db.Select("quiz_sets", "id,name,levels,quiz_count,created_at", nil, "created_at.desc")
 	if err != nil {
 		p.failed(w, r, err)
@@ -295,7 +302,77 @@ func (p *Pages) home(w http.ResponseWriter, r *http.Request, t *Teacher) {
 			Questions: toInt(s["question_count"]), Pick: s["kind"] == "pick",
 		})
 	}
+	for _, q := range h.QuizSets {
+		if strings.HasPrefix(q.Name, "Example") {
+			h.ExampleQuizID = q.ID
+			break
+		}
+	}
+	if h.ExampleQuizID == "" && len(h.QuizSets) > 0 {
+		h.ExampleQuizID = h.QuizSets[len(h.QuizSets)-1].ID // the oldest
+	}
 	render(w, r, 200, web.TeachHomePage(h))
+}
+
+// statusFor: has this teacher's AI assistant connected yet, and made anything? (kiko_my_milestones)
+// A database without the milestones (an older copy) just shows "not connected yet".
+func (p *Pages) statusFor(db *UserDb) web.HomeStatus {
+	reached := []string{}
+	_ = db.RPC("kiko_my_milestones", nil, &reached)
+	return web.HomeStatus{
+		Connected: slices.Contains(reached, "assistant_used"),
+		Made:      slices.Contains(reached, "made_something"),
+	}
+}
+
+// homeStatus is the "Connect your AI assistant" status box, asked for again every few seconds
+// until the assistant has made something. When that first thing arrives, the whole page reloads
+// to show it (HX-Refresh).
+func (p *Pages) homeStatus(w http.ResponseWriter, r *http.Request, t *Teacher) {
+	status := p.statusFor(newUserDb(r.Context(), p.cfg, t.Token))
+	if status.Made && r.URL.Query().Get("made") != "1" {
+		w.Header().Set("HX-Refresh", "true")
+	}
+	render(w, r, 200, web.AssistantStatus(status))
+}
+
+// ---- Try it now (PUBLIC_DEMO only) -----------------------------------------------------------
+
+// GUEST_EMAIL_DOMAIN marks the throwaway accounts made by "Try it now". They have no password
+// anyone knows, so they can't connect an assistant; the demo deletes them after a day.
+const (
+	GUEST_EMAIL_PREFIX = "kiko-guest-"
+	GUEST_EMAIL_DOMAIN = "guest.invalid"
+	GUEST_NAME         = "Guest teacher"
+	// How many guest accounts one internet address may make a minute.
+	GUESTS_PER_MINUTE = 3
+)
+
+var guestLimiter = newMinuteLimiter(GUESTS_PER_MINUTE)
+
+func isGuest(cfg Config, t *Teacher) bool {
+	return cfg.PublicDemo && strings.HasPrefix(t.Username, GUEST_EMAIL_PREFIX)
+}
+
+// tryIt makes a guest teacher account (with the example quiz and tour) and signs this browser in.
+func (p *Pages) tryIt(w http.ResponseWriter, r *http.Request) {
+	if !guestLimiter.Allow(callerAddress(p.cfg, r)) {
+		p.message(w, r, 429, "One moment", "Lots of tries from here just now. Please wait a minute and try again.", "Back", "/teach/sign-in")
+		return
+	}
+	email := GUEST_EMAIL_PREFIX + randomHex(6) + "@" + GUEST_EMAIL_DOMAIN
+	var answer authSession
+	if err := p.authCall(r.Context(), "POST", "/signup", "", Row{"email": email, "password": randomHex(24), "data": Row{"display_name": GUEST_NAME}}, &answer); err != nil || answer.AccessToken == "" {
+		p.message(w, r, 503, "That didn't work", "We couldn't start a try-out just now. Please make a free account instead.", "Make a free account", "/teach/sign-in")
+		return
+	}
+	var role string
+	if err := newUserDb(r.Context(), p.cfg, answer.AccessToken).RPC("kiko_become_teacher", Row{"p_display_name": GUEST_NAME}, &role); err != nil {
+		p.failed(w, r, err)
+		return
+	}
+	p.keepSession(w, answer)
+	seeOther(w, r, "/teach")
 }
 
 func asList(v any) []any {
@@ -622,5 +699,42 @@ func (p *Pages) consent(w http.ResponseWriter, r *http.Request, t *Teacher) {
 		p.message(w, r, 400, "That didn't work", "This request may have expired. Please start again in your AI assistant.", "", "")
 		return
 	}
+	if action == "approve" {
+		noteAssistantUsed(newUserDb(r.Context(), p.cfg, t.Token), t.UserID)
+	}
 	http.Redirect(w, r, answer.RedirectURL, http.StatusSeeOther)
+}
+
+// ---- Stats (admins) -------------------------------------------------------------------------
+
+// MILESTONE_NAMES are the plain-English names of the steps new teachers take (kiko_milestones).
+var MILESTONE_NAMES = map[string]string{
+	"signed_up":      "Made an account",
+	"assistant_used": "Connected an AI assistant",
+	"made_something": "Made their own quiz, tour or question set",
+	"game_started":   "Started a game",
+	"player_joined":  "Someone joined their game",
+}
+
+// stats shows admins how far new teachers get (database function kiko_milestone_counts).
+func (p *Pages) stats(w http.ResponseWriter, r *http.Request, t *Teacher) {
+	if t.Role != "admin" {
+		p.failed(w, r, notAllowed("Only admins can see these numbers."))
+		return
+	}
+	db := newUserDb(r.Context(), p.cfg, t.Token)
+	rows := []Row{}
+	if err := db.RPC("kiko_milestone_counts", nil, &rows); err != nil {
+		p.failed(w, r, err)
+		return
+	}
+	v := web.StatsView{}
+	for _, row := range rows {
+		key := str(row["milestone"])
+		v.Rows = append(v.Rows, web.StatsRow{
+			Name: firstNonEmpty(MILESTONE_NAMES[key], key), Week: toInt(row["last_7_days"]),
+			Month: toInt(row["last_30_days"]), Ever: toInt(row["ever"]),
+		})
+	}
+	render(w, r, 200, web.StatsPage(t.DisplayName, v))
 }

@@ -3,6 +3,10 @@ package web
 import "time"
 
 // Page is what every page needs.
+// PublicDemo: this copy is a public try-out (PUBLIC_DEMO=on): "Try it now" and links to the
+// classroom apps are shown. Set once at start.
+var PublicDemo bool
+
 type Page struct {
 	Title   string
 	Teacher string // the signed-in teacher's name ("" on player pages)
@@ -151,6 +155,15 @@ type TeachHome struct {
 	QuestionSets []QuestionSetItem
 	MCPURL       string
 	APIDocs      string
+	Guest        bool       // a "Try it now" account: no password, so it can't connect an assistant
+	Status       HomeStatus // has their assistant connected and made something yet
+	// The example quiz set (or their oldest), for "Start the example quiz".
+	ExampleQuizID string
+}
+
+type HomeStatus struct {
+	Connected bool
+	Made      bool
 }
 
 type TeacherQuestion struct {
@@ -277,4 +290,14 @@ type BoardView struct {
 	Next      string // "" after the last question
 	Back      string
 	Again     string // a new shuffle
+}
+
+// StatsView is the admins' page of how far new teachers get.
+type StatsView struct {
+	Rows []StatsRow
+}
+
+type StatsRow struct {
+	Name              string
+	Week, Month, Ever int
 }

@@ -63,3 +63,17 @@ body.board { min-height: 100vh; display: flex; flex-direction: column; }
 .board-buttons { display: flex; justify-content: space-between; align-items: center; gap: var(--gap); padding: 14px 22px;
   border-top: 1px solid var(--line); background: var(--card); text-align: left; color: var(--ink); }
 .board-buttons .button { font-size: 1.2rem; padding: 14px 30px; }
+
+/* Sign-up page and the three steps on /teach */
+h1.pitch { font-size: 1.9rem; line-height: 1.25; margin-top: .2em; }
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: var(--gap) 0; }
+.tiles div { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px; font-size: .9rem; text-align: center; }
+.tiles b { display: block; font-size: 1.6rem; }
+.try { text-align: center; } .try p { margin: 6px 0 0; }
+button.go, .button.go { background: var(--good); }
+.step { display: flex; gap: 10px; align-items: flex-start; }
+.step .num { background: var(--brand); color: #fff; border-radius: 99px; min-width: 28px; height: 28px; display: grid; place-items: center; font-weight: 700; }
+.status { border-radius: 10px; padding: 10px; font-size: .95rem; }
+.status.wait { background: #fff7e0; color: #7a5200; }
+.status.ok, .pill.tested { background: var(--good-bg); color: var(--good); }
+.promo { border: 2px solid #ff8a00; }

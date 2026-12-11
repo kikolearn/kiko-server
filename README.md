@@ -13,6 +13,8 @@ An open-source server for language teachers. A teacher's AI assistant (Claude, C
 tours**, **question sets** for speaking activities and **marked writing**, straight into the teacher's own account. Students then play the
 quizzes and tours on their phones in the browser: no app, no account, just a code.
 
+<p align="center"><a href="https://kiko-demo-app76335lq-ew.a.run.app/teach"><b>▶ Try the online demo: no install, no sign-up</b></a> · <a href="https://kiko-demo-app76335lq-ew.a.run.app/teach/assistants">Which AI assistants work?</a></p>
+
 **Just want to try it in class?** You don't need to install anything. Try the
 [online demo](https://kiko-demo-app76335lq-ew.a.run.app/teach), or see the finished classroom apps from
 [Kiko Learning](https://kikolearning.com), such as [Talk Rounds](https://talkrounds.app) for speaking
@@ -168,6 +170,7 @@ All settings are environment variables; `.env.example` lists every one with a no
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | Traces of every request to any OpenTelemetry backend (Jaeger, Tempo, Honeycomb, ...), e.g. `http://jaeger:4318`. The standard `OTEL_EXPORTER_OTLP_*` and `OTEL_SERVICE_NAME` settings work too. Optional. |
 | `AI_SPEND_USD_PER_DAY_TOTAL` | The most the whole server spends on the AI marker a day, in US dollars (default 10; 0 switches it off). |
 | `WEB_PLAYER` | `on` (default): the web player, teacher pages and game tools. `off`: only `/mcp` and the web API, for a server that sits behind your own app. |
+| `PUBLIC_DEMO` | `off` (default). `on` for a public try-out copy: adds "Try it now, no sign-up" (a guest account with the examples, 3 a minute per address) and links to Kiko Learning's classroom apps. |
 | `LOG_LEVEL` | `debug`, `info` (default), `warn` or `error`. Debug adds the database's own words when it refuses something. |
 | `ADDRESS_HEADER` | Behind a proxy (Cloud Run, Caddy, nginx): the header with the caller's address, usually `X-Forwarded-For`. Leave it empty without a proxy: anyone can write that header themselves. |
 

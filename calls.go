@@ -8,6 +8,7 @@ package main
 import (
 	"context"
 	"slices"
+	"sync"
 	"time"
 )
 
@@ -94,6 +95,9 @@ func runCall(ctx context.Context, cfg Config, caller *Caller, telemetry *Telemet
 			return nil, err
 		}
 		db := newUserDb(ctx, cfg, teacher.Token)
+		if slices.Contains(tags, "mcp") {
+			noteAssistantUsed(db, teacher.UserID)
+		}
 		change := changeCountFor(name, teacher.Role)
 		// A change is counted (with the daily limit check) BEFORE it is saved, so a save never goes
 		// uncounted; multi-write saves count inside their own transaction instead.
@@ -115,4 +119,21 @@ func runCall(ctx context.Context, cfg Config, caller *Caller, telemetry *Telemet
 		finish("failed", Row{"error": err.Error()})
 	}
 	return result, err
+}
+
+// assistantsSeen holds the teachers whose assistant has been noted since this server started, so
+// the milestone (kiko_note_assistant_used, first time only) costs one database call per teacher.
+var assistantsSeen sync.Map
+
+// noteAssistantUsed records the "assistant used" milestone the first time a teacher's assistant
+// calls a tool. A failure only means a missing count, so it never stops the call.
+func noteAssistantUsed(db *UserDb, userID string) {
+	if _, seen := assistantsSeen.LoadOrStore(userID, true); seen {
+		return
+	}
+	var ignored any
+	if err := db.RPC("kiko_note_assistant_used", nil, &ignored); err != nil {
+		assistantsSeen.Delete(userID)
+		logEvent("debug", "milestone_not_noted", Row{"user_id": userID})
+	}
 }
