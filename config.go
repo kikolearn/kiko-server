@@ -82,6 +82,9 @@ type Config struct {
 	// and offers the game tools. off: only the MCP server and the web API, for a server that sits
 	// behind another app which has its own player and pages.
 	WebPlayer bool
+	// PUBLIC_DEMO: on for a public try-out copy (off by default). Adds "Try it now, no sign-up"
+	// (a guest account, see tryIt), and links to Kiko Learning's classroom apps.
+	PublicDemo bool
 	// The lowest level of log line written (LOG_LEVEL: debug, info, warn or error; info by default).
 	// Debug adds the database's own words when it refuses something, which can include what was sent.
 	LogLevel slog.Level
@@ -116,6 +119,13 @@ func loadConfig() (Config, error) {
 		cfg.WebPlayer = false
 	default:
 		return cfg, fmt.Errorf("WEB_PLAYER must be on or off")
+	}
+	switch strings.ToLower(strings.TrimSpace(env("PUBLIC_DEMO", "off"))) {
+	case "on", "true", "1", "yes":
+		cfg.PublicDemo = true
+	case "off", "false", "0", "no":
+	default:
+		return cfg, fmt.Errorf("PUBLIC_DEMO must be on or off")
 	}
 	total, err := strconv.ParseFloat(env("AI_SPEND_USD_PER_DAY_TOTAL", fmt.Sprint(DEFAULT_AI_SPEND_USD_PER_DAY_TOTAL)), 64)
 	if err != nil || total < 0 || math.IsNaN(total) || math.IsInf(total, 0) {

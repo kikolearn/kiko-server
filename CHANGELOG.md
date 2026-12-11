@@ -5,6 +5,21 @@ What changed in each release. Releases are tags `vX.Y.Z`; each has binaries and 
 
 ## Unreleased
 
+- **Teacher home in three steps:** 1. start the example quiz (and open the student view in a new tab), 2. connect
+  your AI assistant, with a status box that turns green by itself when the assistant signs in (and the page
+  reloads when it has made something), 3. example requests to copy. The ChatGPT steps follow its new Plugins menu.
+- **Sign-up page:** a one-line pitch and three feature tiles above the form.
+- **`/teach/assistants`:** which AI assistants work, on which plans, with a link to each one's connector page
+  (public, no sign-in). Data in `web/assistants.go`.
+- **Milestones:** how far new teachers get (signed up, connected an assistant, made something, started a game,
+  someone joined), counted in `kiko_milestones` (kept when an account is deleted, no names) and shown to admins on
+  `/teach/stats`. Migration `20261211100000_milestones.sql`.
+- **`PUBLIC_DEMO=on`** (off by default), for a public try-out copy: "▶ Try it now, no sign-up" makes a guest
+  account with the examples (3 a minute per address; it can't connect an assistant), and links to Kiko
+  Learning's Talk Rounds after a game and on the board.
+- **Small:** the game page's student link is a link; "Teacher?" link on `/play`; "1 quiz", not "1 quizzes";
+  sign-out can go on to another page (`?next=`).
+
 - **Teacher pages:** the sign-in page leads with "Make your free teacher account" (signing in is the second
   card), and the teacher home opens with "Connect your AI assistant": the connector address with a Copy button,
   step-by-step for Claude, ChatGPT and others, and example requests to copy (`static/copy.js`).

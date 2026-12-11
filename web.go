@@ -19,6 +19,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"io/fs"
 	"net/http"
@@ -72,6 +73,7 @@ type Pages struct {
 
 func newPages(cfg Config) *Pages {
 	p := &Pages{cfg: cfg, mux: http.NewServeMux(), secure: strings.HasPrefix(cfg.PublicURL, "https://")}
+	web.PublicDemo = cfg.PublicDemo
 	static, _ := fs.Sub(web.Static, "static")
 	p.mux.Handle("GET /static/", http.StripPrefix("/static/", cacheFor(http.FileServerFS(static), 24*time.Hour)))
 
@@ -101,6 +103,11 @@ func newPages(cfg Config) *Pages {
 	// The same addresses as the links the tools answer with (APP_URL, by default this server).
 	p.mux.HandleFunc("GET /teach/board/{id}", p.teacher(p.board))
 	p.mux.HandleFunc("GET /teach/stats", p.teacher(p.stats))
+	p.mux.HandleFunc("GET /teach/assistants", p.assistantsPage)
+	p.mux.HandleFunc("GET /teach/status", p.teacher(p.homeStatus))
+	if cfg.PublicDemo {
+		p.mux.HandleFunc("POST /teach/try", p.tryIt)
+	}
 	p.mux.HandleFunc("GET /quiz/{id}", p.teacher(p.quizSet))
 	p.mux.HandleFunc("GET /tour", p.teacher(p.tourPage))
 	p.mux.HandleFunc("GET /class-sets/{id}", p.teacher(p.classSet))
@@ -197,6 +204,13 @@ func randomSecret() string {
 	b := make([]byte, 32)
 	_, _ = rand.Read(b)
 	return base64.RawURLEncoding.EncodeToString(b)
+}
+
+// randomHex: n random bytes as 2n lowercase hex letters (names that must be unguessable).
+func randomHex(n int) string {
+	b := make([]byte, n)
+	_, _ = rand.Read(b)
+	return hex.EncodeToString(b)
 }
 
 func parseTime(v any) time.Time {

@@ -121,3 +121,39 @@ func TestTourPlacesAreSafeJSON(t *testing.T) {
 		t.Errorf("places: %+v", places)
 	}
 }
+
+// PUBLIC_DEMO=on adds "Try it now" and the Talk Rounds card; off (the default) shows neither.
+func TestPublicDemoExtras(t *testing.T) {
+	game := GameView{Code: "ABCDEF", Kind: "quiz", Title: "Quiz", PlayURL: "https://kiko.example/play/ABCDEF", Open: true, Closes: soon}
+	defer func() { PublicDemo = false }()
+	for _, on := range []bool{false, true} {
+		PublicDemo = on
+		signIn, gamePage := render(t, SignInPage(SignIn{Next: "/teach"})), render(t, GamePage("Ann", game))
+		if strings.Contains(signIn, "/teach/try") != on || strings.Contains(gamePage, "talkrounds.app") != on {
+			t.Errorf("PublicDemo=%v: try button %v, Talk Rounds card %v", on, strings.Contains(signIn, "/teach/try"), strings.Contains(gamePage, "talkrounds.app"))
+		}
+	}
+}
+
+// The home page: a guest is sent to make an account (they can't connect an assistant); a
+// teacher sees the connector address and a status box that asks again until something is made.
+func TestTeachHomeSteps(t *testing.T) {
+	guest := render(t, TeachHomePage(TeachHome{Name: "Guest teacher", Guest: true, ExampleQuizID: "q1", MCPURL: "https://kiko.example/mcp"}))
+	if strings.Contains(guest, "https://kiko.example/mcp") || !strings.Contains(guest, "Make my free account") || !strings.Contains(guest, "Start the example quiz") {
+		t.Error("guest home should offer the example quiz and an account, not the connector address")
+	}
+	waiting := render(t, TeachHomePage(TeachHome{Name: "Ann", MCPURL: "https://kiko.example/mcp"}))
+	if !strings.Contains(waiting, "https://kiko.example/mcp") || !strings.Contains(waiting, `hx-get="/teach/status"`) || !strings.Contains(waiting, "Not connected yet") {
+		t.Error("a new teacher should see the address and a status box that asks again")
+	}
+	done := render(t, AssistantStatus(HomeStatus{Connected: true, Made: true}))
+	if strings.Contains(done, "hx-get") || !strings.Contains(done, "connected") {
+		t.Error("once something is made the status box should stop asking")
+	}
+	if plural(1, "quiz", "quizzes") != "1 quiz" || plural(3, "quiz", "quizzes") != "3 quizzes" {
+		t.Error("plural")
+	}
+	if page := render(t, AssistantsPage(ASSISTANTS)); !strings.Contains(page, "claude.ai/customize/connectors") || !strings.Contains(page, "Gemini") {
+		t.Error("assistants page should list Claude's link and Gemini")
+	}
+}

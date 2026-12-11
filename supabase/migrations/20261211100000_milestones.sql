@@ -122,3 +122,11 @@ end;
 $$;
 revoke all on function public.kiko_milestone_counts() from public, anon;
 grant execute on function public.kiko_milestone_counts() to authenticated;
+
+-- The signed-in teacher's own milestones (for the "Connect your AI assistant" status on /teach).
+create or replace function public.kiko_my_milestones() returns setof text
+language sql stable security definer set search_path = '' as $$
+  select milestone from public.kiko_milestones where user_id = auth.uid();
+$$;
+revoke all on function public.kiko_my_milestones() from public, anon;
+grant execute on function public.kiko_my_milestones() to authenticated;

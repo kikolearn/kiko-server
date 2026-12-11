@@ -6,6 +6,14 @@ import (
 	"time"
 )
 
+// plural: "1 quiz", "3 quizzes".
+func plural(n int, one, many string) string {
+	if n == 1 {
+		return "1 " + one
+	}
+	return strconv.Itoa(n) + " " + many
+}
+
 func when(t time.Time) string {
 	if t.IsZero() {
 		return ""
@@ -20,11 +28,28 @@ templ SignInPage(s SignIn) {
 		if s.Notice != "" {
 			<p class="good">{ s.Notice } <a href="#sign-in">Sign in ↓</a></p>
 		} else {
-			<p class="small">Already have an account? <a href="#sign-in">Sign in below ↓</a></p>
+			<p class="small" style="text-align:right">Already have an account? <a href="#sign-in">Sign in ↓</a></p>
+		}
+		<h1 class="pitch">Your AI assistant makes the lesson. Your class plays it on their phones.</h1>
+		<p class="muted">Free and open source. Works with Claude, ChatGPT and other AI assistants (<a href="/teach/assistants">which ones?</a>). Students need no app and no account, just a code.</p>
+		<div class="tiles">
+			<div><b>❓</b>Grammar quizzes, live with points</div>
+			<div><b>🗺️</b>GPS walking tours with tasks</div>
+			<div><b>💬</b>Speaking questions on the board</div>
+		</div>
+		if PublicDemo {
+			<form method="post" action="/teach/try" class="try">
+				<button class="wide big go" type="submit">▶ Try it now, no sign-up</button>
+				<p class="small muted">Opens a ready-made quiz you can play in 30 seconds, as the teacher and as a student.</p>
+			</form>
 		}
 		<div class="card stack hero">
-			<h1>Make your free teacher account</h1>
-			<p>It takes a minute. Then connect your AI assistant (Claude, ChatGPT and others) and ask it for grammar quizzes, walking tours and conversation questions. Your class plays them on their phones, with no accounts.</p>
+			if PublicDemo {
+				<h2 style="margin:0">Or make your free teacher account</h2>
+			} else {
+				<h2 style="margin:0">Make your free teacher account</h2>
+			}
+			<p class="small muted">It takes a minute. Then you connect your AI assistant and ask it for a quiz, a walking tour or conversation questions.</p>
 			<form method="post" action="/teach/sign-up" class="stack">
 				<input type="hidden" name="next" value={ s.Next }/>
 				<div>
@@ -43,6 +68,9 @@ templ SignInPage(s SignIn) {
 					<p class="error">{ s.Problem }</p>
 				}
 				<button class="wide big" type="submit">Make my free account</button>
+				if PublicDemo {
+					<p class="small muted">Your account and everything you make are kept. Accounts nobody uses for 90 days are deleted.</p>
+				}
 			</form>
 		</div>
 		<div class="card stack" id="sign-in">
@@ -100,46 +128,67 @@ templ CopyBox(text string) {
 
 templ TeachHomePage(h TeachHome) {
 	@Layout(Page{Title: "Your classroom tools", Teacher: h.Name}) {
-		<h1>Hello, { h.Name }</h1>
+		<h1>Hello, { h.Name } 👋</h1>
+		if h.Guest {
+			<p class="muted" style="margin-top:0">You're trying Kiko as a guest. This try-out is deleted tomorrow.</p>
+		} else {
+			<p class="muted" style="margin-top:0">Three steps. Most teachers finish in about 5 minutes.</p>
+		}
 		<div class="card stack hero">
-			<h2 style="margin:0">Connect your AI assistant</h2>
-			<p>This is the main step. Add Kiko to your AI assistant once, then just ask it for a quiz, a walking tour or conversation questions. Everything it makes appears on this page, ready to play with your class.</p>
-			<p><strong>1. Copy this connector address</strong></p>
-			@CopyBox(h.MCPURL)
-			<p><strong>2. Add it to your assistant</strong></p>
-			<details open>
-				<summary><strong>Claude</strong> (website, desktop or phone app; the free plan allows one connector)</summary>
-				<ol class="steps">
-					<li>Open <a href="https://claude.ai/customize/connectors" rel="noopener" target="_blank">Customize → Connectors</a>.</li>
-					<li>Tap <strong>+ Add</strong>, then <strong>Add custom connector</strong>.</li>
-					<li>Paste the address and tap <strong>Continue</strong>. Leave the sign-in method as <strong>OAuth</strong>, then tap <strong>Add</strong>.</li>
-					<li>Tap <strong>Connect</strong>. A Kiko page opens: sign in with this account and tap <strong>Allow</strong>.</li>
-					<li>In a chat, tap <strong>+</strong> → <strong>Connectors</strong> and make sure Kiko is switched on.</li>
-				</ol>
-			</details>
-			<details>
-				<summary><strong>ChatGPT</strong> (paid plans, in developer mode)</summary>
-				<ol class="steps">
-					<li>Open <strong>Settings → Apps</strong> (called Connectors on some plans) → <strong>Advanced settings</strong> and switch on <strong>Developer mode</strong>.</li>
-					<li>Tap <strong>Create app</strong>, call it Kiko, paste the address and choose <strong>OAuth</strong> sign-in.</li>
-					<li>A Kiko page opens: sign in with this account and tap <strong>Allow</strong>.</li>
-					<li>In a chat, tap <strong>+</strong> and choose Kiko.</li>
-				</ol>
-				<p class="small muted">ChatGPT renames these menus now and then. Look for Apps, Connectors or Developer mode.</p>
-			</details>
-			<details>
-				<summary><strong>Other assistants</strong></summary>
-				<p class="small">Any assistant that can add a remote MCP server with OAuth sign-in works: paste the address where it asks for a server URL.</p>
-			</details>
-			<p><strong>3. Ask for something</strong></p>
-			for _, ask := range exampleAsks {
-				<div class="copy-box">
-					<span class="ask">“{ ask }”</span>
-					<button type="button" class="secondary" data-copy={ ask }>Copy</button>
-				</div>
+			<div class="step"><span class="num">1</span><div><strong>See what your class sees</strong><br/><span class="small muted">Start the example quiz. Then open the student link on your phone, or in a second tab, and play it.</span></div></div>
+			if h.ExampleQuizID != "" {
+				@StartForm("quiz", h.ExampleQuizID, 1, "▶ Start the example quiz")
+			} else {
+				<p class="small muted">Start a game from any quiz or tour below.</p>
 			}
 		</div>
-		<p class="small muted">Want to see what students see first? Start a game from the example quiz below and open the link on your phone. Developers: <a href={ templ.SafeURL(h.APIDocs) }>web API docs</a>
+		if h.Guest {
+			<div class="card stack">
+				<div class="step"><span class="num">2</span><div><strong>Make your own quizzes with your AI assistant</strong><br/><span class="small muted">To connect Claude, ChatGPT or another assistant you need your own free account. It takes a minute.</span></div></div>
+				<form method="post" action="/teach/sign-out?next=/teach/sign-up"><button class="wide" type="submit">Make my free account</button></form>
+			</div>
+		} else {
+			<div class="card stack">
+				<div class="step"><span class="num">2</span><div><strong>Connect your AI assistant</strong><br/><span class="small muted">Add Kiko to your assistant once. Everything it makes appears on this page, ready to play.</span></div></div>
+				<p class="small"><strong>Copy this connector address</strong></p>
+				@CopyBox(h.MCPURL)
+				<p class="small">Then add it to your assistant. <a href="/teach/assistants">Which assistants work, and on which plans?</a></p>
+				<details>
+					<summary><strong>Claude</strong> (free plan works: one connector)</summary>
+					<ol class="steps">
+						<li>Open <a href="https://claude.ai/customize/connectors" rel="noopener" target="_blank">Claude's Connectors page</a> (Customize → Connectors).</li>
+						<li>Tap <strong>+ Add</strong>, then <strong>Add custom connector</strong>.</li>
+						<li>Paste the address and tap <strong>Add</strong>. Leave the sign-in method as <strong>OAuth</strong>.</li>
+						<li>Tap <strong>Connect</strong>. A Kiko page opens: sign in with this account and tap <strong>Allow</strong>.</li>
+						<li>In a chat, tap <strong>+</strong> → <strong>Connectors</strong> and make sure Kiko is on.</li>
+					</ol>
+				</details>
+				<details>
+					<summary><strong>ChatGPT</strong> (paid plans, on the website)</summary>
+					<ol class="steps">
+						<li>On a computer, open <a href="https://chatgpt.com/plugins" rel="noopener" target="_blank">ChatGPT's Plugins page</a>.</li>
+						<li>Tap <strong>+</strong>, then <strong>Add custom MCP server</strong>. Call it Kiko and paste the address.</li>
+						<li>Choose <strong>OAuth</strong> sign-in, accept the warning, then <strong>Create as a plugin</strong> and install it.</li>
+						<li>A Kiko page opens: sign in with this account and tap <strong>Allow</strong>.</li>
+						<li>In a new chat, type <strong>{ "@Kiko" }</strong> or pick it from <strong>+</strong>.</li>
+					</ol>
+					<p class="small muted">ChatGPT renames these menus now and then. Look for Plugins, Apps, Connectors or Developer mode.</p>
+				</details>
+				<p class="small"><a href="/teach/assistants">Grok, Le Chat, Gemini, Copilot and others →</a></p>
+				@AssistantStatus(h.Status)
+			</div>
+			<div class="card stack">
+				<div class="step"><span class="num">3</span><div><strong>Ask for something</strong><br/><span class="small muted">It appears below as soon as it's made.</span></div></div>
+				for _, ask := range exampleAsks {
+					<div class="copy-box">
+						<span class="ask">“{ ask }”</span>
+						<button type="button" class="secondary" data-copy={ ask }>Copy</button>
+					</div>
+				}
+			</div>
+		}
+		<p class="small muted">
+			Developers: <a href={ templ.SafeURL(h.APIDocs) }>web API docs</a>
 			if h.Role == "admin" {
 				· Admins: <a href="/teach/stats">how far new teachers get</a>
 			}
@@ -195,7 +244,7 @@ templ TeachHomePage(h TeachHome) {
 			<div class="card row">
 				<a href={ templ.SafeURL("/quiz/" + s.ID) }><strong>{ s.Name }</strong></a>
 				<span class="pill">{ s.Levels }</span>
-				<span class="muted small">{ strconv.Itoa(s.Quizzes) } quizzes · { when(s.Created) }</span>
+				<span class="muted small">{ plural(s.Quizzes, "quiz", "quizzes") } · { when(s.Created) }</span>
 			</div>
 		}
 		<h2>GPS tours</h2>
@@ -322,7 +371,7 @@ templ GamePage(teacher string, g GameView) {
 		<p><a href="/teach">← All your things</a></p>
 		<div class="card stack" style="text-align:center">
 			<p class="muted">{ g.Title }</p>
-			<p>Go to <strong>{ g.PlayURL }</strong> or scan:</p>
+			<p>Go to <a href={ templ.SafeURL(g.PlayURL) } target="_blank" rel="noopener"><strong>{ g.PlayURL }</strong></a> or scan:</p>
 			<div class="qr">
 				@templ.Raw(g.QRSVG)
 			</div>
@@ -348,8 +397,23 @@ templ GamePage(teacher string, g GameView) {
 				<p class="small muted">Closed</p>
 			}
 		</div>
+		if g.Open {
+			<p class="small" style="text-align:center">No phone to hand? <a href={ templ.SafeURL(g.PlayURL) } target="_blank" rel="noopener">Open the student view in a new tab →</a></p>
+		}
 		<div hx-get={ "/teach/games/" + g.Code + "?part=1" } hx-trigger="every 5s" hx-swap="innerHTML">
 			@GameResults(g)
+		</div>
+		@ClassroomAppsCard()
+	}
+}
+
+// ClassroomAppsCard (public demo only): the door from a free try-out to Kiko Learning's apps.
+templ ClassroomAppsCard() {
+	if PublicDemo {
+		<div class="card stack promo">
+			<strong>Want your class talking, not just tapping?</strong>
+			<p class="small" style="margin:0">Talk Rounds puts students in pairs and new groups every round, with a timer and a question on every phone.</p>
+			<a class="button wide" href="https://talkrounds.app" target="_blank" rel="noopener">See Talk Rounds (free demo) →</a>
 		</div>
 	}
 }
@@ -485,6 +549,9 @@ templ BoardPage(teacher string, b BoardView) {
 					<div style="text-align:center">
 						<h1>That's all { strconv.Itoa(b.Total) } questions 🎉</h1>
 						<p class="muted big">Start again in a new order, or close the board.</p>
+						if PublicDemo {
+							<p class="muted">Want pairs, new groups every round and a timer? <a href="https://talkrounds.app" target="_blank" rel="noopener">Try Talk Rounds →</a></p>
+						}
 					</div>
 				}
 			</section>
@@ -515,5 +582,58 @@ templ StatsPage(teacher string, v StatsView) {
 				<tr><td>{ row.Name }</td><td>{ strconv.Itoa(row.Week) }</td><td>{ strconv.Itoa(row.Month) }</td><td>{ strconv.Itoa(row.Ever) }</td></tr>
 			}
 		</table>
+	}
+}
+
+// AssistantStatus: has this teacher's assistant connected yet? It asks again every few seconds
+// until the assistant has made something (then the page reloads to show it, see homeStatus).
+templ AssistantStatus(st HomeStatus) {
+	if st.Made {
+		<div class="status ok" id="assistant-status">✓ Your assistant is connected and has made something. It's below.</div>
+	} else {
+		<div
+			class={ "status", templ.KV("ok", st.Connected), templ.KV("wait", !st.Connected) }
+			id="assistant-status"
+			hx-get="/teach/status"
+			hx-trigger="every 6s"
+			hx-swap="outerHTML"
+		>
+			if st.Connected {
+				✓ Your assistant is connected. Now ask it for something (step 3).
+			} else {
+				⏳ Not connected yet. This box turns green by itself when your assistant signs in.
+			}
+		</div>
+	}
+}
+
+// ---- Which assistants work (public) -----------------------------------------------------------
+
+templ AssistantsPage(list []Assistant) {
+	@Layout(Page{Title: "Which AI assistants work with Kiko"}) {
+		<p><a href="/teach">← Back</a></p>
+		<h1>Which AI assistants work with Kiko</h1>
+		<p class="muted">Any assistant that can add a “custom connector” (a remote MCP server) with sign-in works. Plans and menus change often: tell us at <a href="mailto:hello@kikolearning.com">hello@kikolearning.com</a> when something here is wrong.</p>
+		for _, a := range list {
+			<div class="card stack">
+				<div class="row">
+					<strong>{ a.Name }</strong>
+					if a.Tested {
+						<span class="pill tested">✓ Tested</span>
+					} else {
+						<span class="pill">Not tested yet</span>
+					}
+				</div>
+				<p class="small"><strong>Plans:</strong> { a.Plans }</p>
+				<p class="small"><strong>Where:</strong> { a.Where }</p>
+				if a.Note != "" {
+					<p class="small muted">{ a.Note }</p>
+				}
+				if a.Link != "" {
+					<a class="button secondary" href={ templ.SafeURL(a.Link) } rel="noopener" target="_blank">Open { a.Name } →</a>
+				}
+			</div>
+		}
+		<p class="small muted">Last checked: December 2026.</p>
 	}
 }
