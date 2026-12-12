@@ -5,6 +5,13 @@ What changed in each release. Releases are tags `vX.Y.Z`; each has binaries and 
 
 ## Unreleased
 
+- **Question set pages:** `/question-sets/{id}` (the teacher's set: questions, follow-ups, share link, "Show on the
+  board") and `/question-sets/shared/{code}` (anyone with a share link; teachers copy it with one tap). The links the
+  question set tools give back went to pages this server didn't have ("no_such_route").
+- **Test:** `TestEveryToolLinkOpensAPage` (contract tests, real database) opens every link any tool gives back and
+  fails on anything but a page.
+- **Game codes:** a code with broken bytes next to a space is cleaned the same way every time (found by the nightly
+  fuzz test).
 - **Claude steps** on `/teach` and `/teach/assistants` follow Claude's new Plugins page (Plugins → Add ⌄ → Add custom connector), tested on the demo.
 
 - **Teacher home in three steps:** 1. start the example quiz (and open the student view in a new tab), 2. connect
