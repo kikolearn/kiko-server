@@ -136,3 +136,35 @@ func TestTourDistanceAndClass(t *testing.T) {
 	r := call(t, ana, "list_tours", Row{"class_id": CLASS_2A})
 	is(t, "mcp one class", length(at(r.Data, "tours")), 1)
 }
+
+// Treasure hunt (12 Dec 2026): one stop at a time by default, answers of N full sentences and an
+// optional final piece of writing.
+func TestTourTreasureHunt(t *testing.T) {
+	fresh(t)
+	input := tour()
+	input["final_task"] = Row{"prompt": "Describe your day.", "word_target": 70}
+	input["stops"] = []any{Row{
+		"name": "Market Square", "at": Row{"lat": 51.4810, "lng": -0.0050}, "clue": "The fountain.",
+		"tasks": []any{Row{"kind": "photo", "prompt": "Take a photo."}, Row{"kind": "write", "prompt": "What do people do here? Write 2 sentences.", "sentences": 2}},
+	}}
+	made := api(t, "POST", "/tours", ana, input)
+	status(t, made, 201)
+	id := at(made.Body, "id").(string)
+	is(t, "in order unless the teacher says not", at(made.Body, "in_order"), true)
+	is(t, "final task prompt", at(made.Body, "final_task", "prompt"), "Describe your day.")
+	is(t, "final task words", at(made.Body, "final_task", "word_target"), 70)
+	is(t, "sentences wanted", at(made.Body, "stops", 0, "tasks", 1, "sentences"), 2)
+	is(t, "no sentences for a photo", at(made.Body, "stops", 0, "tasks", 0, "sentences"), nil)
+
+	changed := api(t, "PATCH", "/tours/"+id, ana, Row{"in_order": false, "final_task": nil})
+	status(t, changed, 200)
+	is(t, "groups choose", at(changed.Body, "in_order"), false)
+	is(t, "final task removed", at(changed.Body, "final_task"), nil)
+
+	tooMany := tour()
+	tooMany["stops"] = []any{Row{
+		"name": "Market Square", "at": Row{"lat": 51.4810, "lng": -0.0050}, "clue": "The fountain.",
+		"tasks": []any{Row{"kind": "write", "prompt": "Write.", "sentences": 9}},
+	}}
+	status(t, api(t, "POST", "/tours", ana, tooMany), 422)
+}

@@ -167,15 +167,27 @@ templ TourPage(t TourPlay) {
 		<link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css"/>
 		<div class="stack">
 			<h1>{ t.Title }</h1>
-			<p class="muted">{ t.Name } · { t.Level } · visit { strconv.Itoa(t.Aim) } places · <span id="reached-count">{ strconv.Itoa(t.Reached) }</span> reached</p>
+			<p class="muted">{ t.Name } · { t.Level } · visit { strconv.Itoa(t.Goal) } places · <span id="reached-count">{ strconv.Itoa(t.Reached) }</span> reached</p>
 			if t.Description != "" {
 				<p>{ t.Description }</p>
 			}
 			<p class="small muted">Meet at { t.MeetingName }. Walk to a place, then press “I'm here” (your phone checks where you are), or type the code word you find written there.</p>
+			if t.InOrder {
+				<p class="small muted">One place at a time, like a treasure hunt: the next place appears when you reach this one.</p>
+			}
 			<div id="map" aria-label="Map of the places"></div>
 			<p class="small muted" id="where">Finding where you are…</p>
 			for _, s := range t.Stops {
 				@StopCard(t.Code, s)
+			}
+			if t.Hidden > 0 {
+				<p class="small muted">🔒 { plural(t.Hidden, "more place", "more places") } to discover.</p>
+			}
+			if t.Final != nil && t.Final.Open {
+				<section class="card stack">
+					<h2 style="margin:0">✍️ Last task</h2>
+					@FinalForm(t.Code, *t.Final)
+				</section>
 			}
 		</div>
 		@templ.JSONScript("tour-places", tourPlaces(t))
@@ -254,15 +266,47 @@ templ TaskForm(code, stopID string, task TourTask) {
 			<p class="small muted">Read your consent sentence first, and only talk to adults. Write what you found out.</p>
 		}
 		<textarea id={ "a-" + stopID + "-" + task.ID } name="answer" maxlength="2000">{ task.Answer }</textarea>
+		<p class="small muted">🎤 You can speak: tap the mic on your keyboard.</p>
+		if len(task.Squiggles) > 0 {
+			<p class="squiggles">
+				for _, piece := range task.Squiggles {
+					if piece.Bad {
+						<span class="squiggle">{ piece.Text }</span>
+					} else {
+						{ piece.Text }
+					}
+				}
+			</p>
+			<p class="error">Write a full sentence.</p>
+		}
 		<div class="row">
 			<button type="submit" class="secondary">Save</button>
-			if task.WordTarget > 0 {
+			if task.Sentences > 0 {
+				<span class="small muted">{ plural(task.Sentences, "full sentence", "full sentences") }.</span>
+			} else if task.WordTarget > 0 {
 				<span class="small muted">About { strconv.Itoa(task.WordTarget) } words.</span>
 			}
 			if task.Saved {
 				<span class="small good">Saved ✓</span>
 			}
 		</div>
+	</form>
+}
+
+templ FinalForm(code string, f FinalTask) {
+	<form id="task-final" method="post" action={ templ.SafeURL("/play/tour/" + code + "/answer") } hx-post={ "/play/tour/" + code + "/answer" } hx-swap="outerHTML" class="stack">
+		<input type="hidden" name="stop" value="_final"/>
+		<input type="hidden" name="task" value="_final"/>
+		<label for="a-final">{ f.Prompt }</label>
+		<textarea id="a-final" name="answer" maxlength="2000" rows="6">{ f.Answer }</textarea>
+		<div class="row">
+			<button type="submit" class="secondary">Save</button>
+			<span class="small muted">About { strconv.Itoa(f.WordTarget) } words.</span>
+			if f.Saved {
+				<span class="small good">Saved ✓</span>
+			}
+		</div>
+		<p class="small muted">🎤 You can speak: tap the mic on your keyboard.</p>
 	</form>
 }
 

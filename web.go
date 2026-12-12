@@ -501,6 +501,27 @@ type playedTour struct {
 		Tasks   []Row             `json:"tasks"`
 		Answers map[string]string `json:"answers"`
 	} `json:"reached"`
+	FinalAnswer *string `json:"final_answer"`
+}
+
+// FINAL_ID: the final task's answer is saved under this stop and task id.
+const FINAL_ID = "_final"
+
+// squiggles: an answer cut into its sentences, the ones that aren't full sentences marked Bad.
+func squiggles(text string) []web.Piece {
+	pieces := []web.Piece{}
+	at := 0
+	for _, part := range checkSentences(text) {
+		if part.Start > at {
+			pieces = append(pieces, web.Piece{Text: text[at:part.Start]})
+		}
+		pieces = append(pieces, web.Piece{Text: text[part.Start:part.End], Bad: !part.OK})
+		at = part.End
+	}
+	if at < len(text) {
+		pieces = append(pieces, web.Piece{Text: text[at:]})
+	}
+	return pieces
 }
 
 // tourView: the whole tour page for this player. problemStop/problem: a message on one stop.
@@ -516,7 +537,10 @@ func (p *Pages) tourView(ctx context.Context, game Row, id, secret, problemStop,
 		MeetingName: str(meeting["name"]), MeetingLat: toFloat(meeting["lat"]), MeetingLng: toFloat(meeting["lng"]),
 	}
 	stops, _ := game["stops"].([]any)
-	for _, s := range stops {
+	view.InOrder, _ = game["in_order"].(bool)
+	view.Goal = min(view.Aim, len(stops))
+	shownNext := false
+	for i, s := range stops {
 		stop, _ := s.(map[string]any)
 		at, _ := stop["at"].(map[string]any)
 		card := web.TourStop{
@@ -530,9 +554,48 @@ func (p *Pages) tourView(ctx context.Context, game Row, id, secret, problemStop,
 		if card.ID == problemStop {
 			card.Problem = problem
 		}
+		// Treasure hunt: the stops reached, then the next one; the rest stay a surprise.
+		if view.InOrder && !card.Reached {
+			if shownNext || i >= view.Goal {
+				view.Hidden++
+				continue
+			}
+			shownNext = true
+		}
 		view.Stops = append(view.Stops, card)
 	}
+	if final, ok := game["final_task"].(map[string]any); ok {
+		view.Final = &web.FinalTask{Prompt: str(final["prompt"]), WordTarget: toInt(final["wordTarget"]), Open: len(played.Reached) >= view.Goal}
+		if played.FinalAnswer != nil {
+			view.Final.Answer = *played.FinalAnswer
+		}
+	}
 	return view, nil
+}
+
+// taskAt: one task of a stop the player has reached (with the game, for drawing the page).
+type foundTask struct {
+	web.TourTask
+	game Row
+}
+
+func (p *Pages) taskAt(r *http.Request, code, id, secret, stopID, taskID string) (foundTask, bool) {
+	game, err := p.openGame(r.Context(), code)
+	if err != nil || game == nil {
+		return foundTask{}, false
+	}
+	view, err := p.tourView(r.Context(), game, id, secret, "", "")
+	if err != nil {
+		return foundTask{}, false
+	}
+	for _, s := range view.Stops {
+		for _, t := range s.Tasks {
+			if s.ID == stopID && t.ID == taskID {
+				return foundTask{TourTask: t, game: game}, true
+			}
+		}
+	}
+	return foundTask{}, false
 }
 
 func tourTasks(tasks []Row, answers map[string]string, savedTask string) []web.TourTask {
@@ -540,7 +603,7 @@ func tourTasks(tasks []Row, answers map[string]string, savedTask string) []web.T
 	for _, t := range tasks {
 		id := str(t["id"])
 		out = append(out, web.TourTask{
-			ID: id, Kind: str(t["kind"]), Prompt: str(t["prompt"]), WordTarget: toInt(t["wordTarget"]),
+			ID: id, Kind: str(t["kind"]), Prompt: str(t["prompt"]), WordTarget: toInt(t["wordTarget"]), Sentences: toInt(t["sentences"]),
 			Answer: answers[id], Saved: id == savedTask,
 		})
 	}
@@ -647,6 +710,30 @@ func (p *Pages) answerTask(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	stopID, taskID, answer := r.FormValue("stop"), r.FormValue("task"), r.FormValue("answer")
+	if stopID != FINAL_ID {
+		if task, ok := p.taskAt(r, code, id, secret, stopID, taskID); ok && task.Sentences > 0 && !sentencesDone(answer, task.Sentences) {
+			// Not saved: the sentences that aren't full ones get a squiggly line, and nothing else is said.
+			task.Answer, task.Squiggles = answer, squiggles(answer)
+			if !isPart(r) {
+				view, verr := p.tourView(r.Context(), task.game, id, secret, "", "")
+				if verr != nil {
+					p.failed(w, r, verr)
+					return
+				}
+				for si := range view.Stops {
+					for ti := range view.Stops[si].Tasks {
+						if view.Stops[si].ID == stopID && view.Stops[si].Tasks[ti].ID == taskID {
+							view.Stops[si].Tasks[ti] = task.TourTask
+						}
+					}
+				}
+				render(w, r, 200, web.TourPage(view))
+				return
+			}
+			render(w, r, 200, web.TaskForm(code, stopID, task.TourTask))
+			return
+		}
+	}
 	err := p.anon(r.Context()).RPC("play_answer_task", Row{"p_player_id": id, "p_secret": secret, "p_stop_id": stopID, "p_task_id": taskID, "p_answer": answer}, &json.RawMessage{})
 	if err != nil && isCode(err, "not_signed_in") {
 		p.forgetPlayer(w, code)
@@ -665,6 +752,15 @@ func (p *Pages) answerTask(w http.ResponseWriter, r *http.Request) {
 	view, verr := p.tourView(r.Context(), game, id, secret, "", "")
 	if verr != nil {
 		p.failed(w, r, verr)
+		return
+	}
+	if stopID == FINAL_ID && view.Final != nil {
+		final := *view.Final
+		final.Saved = err == nil
+		if err != nil {
+			final.Answer = answer
+		}
+		render(w, r, 200, web.FinalForm(code, final))
 		return
 	}
 	for _, s := range view.Stops {

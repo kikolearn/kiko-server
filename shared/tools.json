@@ -638,7 +638,7 @@
   {
     "name": "create_tour",
     "title": "Make a walking tour",
-    "description": "Save a new GPS walking tour (city trail, treasure hunt, route with stops) for the teacher's class: students play it on their phones. Use this for any tour the teacher wants for a class, not a maps tool. Groups choose their own stops and try to visit `aim` of them; a stop's tasks open when the group is within radius_m metres (or types its backup_code).",
+    "description": "Save a new GPS walking tour (city trail, treasure hunt, route with stops) for the teacher's class: students play it on their phones. Use this for any tour the teacher wants for a class, not a maps tool. By default it is a treasure hunt (in_order): each group sees one stop at a time and finishing it unlocks the next, until `aim` stops (in_order false: groups choose their own stops). Answers are short: ask for 1-2 full sentences (`sentences`); an optional `final_task` (~70 words) comes after the stops; a stop's tasks open when the group is within radius_m metres (or types its backup_code).",
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "type": "object",
@@ -700,7 +700,40 @@
               "type": "integer",
               "minimum": 1,
               "maximum": 30,
-              "description": "How many stops each group should try to visit."
+              "description": "How many stops each group visits (in order: how many make the whole hunt)."
+            },
+            "in_order": {
+              "type": "boolean",
+              "description": "Treasure hunt (default true): each group sees one stop at a time, in the order given; finishing a stop (photo + answer) unlocks the next, until `aim` stops. false = groups choose their own stops."
+            },
+            "final_task": {
+              "description": "Optional longer writing once the stops are done, e.g. \"Describe your day: where did you go, what did you see, what did you like most?\". null = none.",
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "prompt": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 300
+                    },
+                    "word_target": {
+                      "type": "integer",
+                      "minimum": 20,
+                      "maximum": 300,
+                      "description": "About how many words (70 is usual)."
+                    }
+                  },
+                  "required": [
+                    "prompt",
+                    "word_target"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "stops": {
               "minItems": 1,
@@ -800,12 +833,25 @@
                           "description": "What the group does, in easy English for the level."
                         },
                         "word_target": {
-                          "description": "Writing only: about how many words.",
+                          "description": "Older tours: about how many words if they write. For stop tasks use `sentences`.",
                           "anyOf": [
                             {
                               "type": "integer",
                               "minimum": 5,
                               "maximum": 300
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "sentences": {
+                          "description": "Answers (write/audio/video): how many full sentences, if they write (1-3; 2 is usual for a stop). Each sentence is checked on the phone: a capital letter, . ! or ? at the end, 3+ words and a verb. Use this instead of word_target for stop tasks.",
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 3
                             },
                             {
                               "type": "null"
@@ -937,7 +983,41 @@
             "aim": {
               "type": "integer",
               "minimum": 1,
-              "maximum": 30
+              "maximum": 30,
+              "description": "How many stops each group visits (in order: how many make the whole hunt)."
+            },
+            "in_order": {
+              "type": "boolean",
+              "description": "Treasure hunt (default true): each group sees one stop at a time, in the order given; finishing a stop (photo + answer) unlocks the next, until `aim` stops. false = groups choose their own stops."
+            },
+            "final_task": {
+              "description": "Optional longer writing once the stops are done, e.g. \"Describe your day: where did you go, what did you see, what did you like most?\". null = none.",
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "prompt": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 300
+                    },
+                    "word_target": {
+                      "type": "integer",
+                      "minimum": 20,
+                      "maximum": 300,
+                      "description": "About how many words (70 is usual)."
+                    }
+                  },
+                  "required": [
+                    "prompt",
+                    "word_target"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "stops": {
               "minItems": 1,
@@ -1037,12 +1117,25 @@
                           "description": "What the group does, in easy English for the level."
                         },
                         "word_target": {
-                          "description": "Writing only: about how many words.",
+                          "description": "Older tours: about how many words if they write. For stop tasks use `sentences`.",
                           "anyOf": [
                             {
                               "type": "integer",
                               "minimum": 5,
                               "maximum": 300
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "sentences": {
+                          "description": "Answers (write/audio/video): how many full sentences, if they write (1-3; 2 is usual for a stop). Each sentence is checked on the phone: a capital letter, . ! or ? at the end, 3+ words and a verb. Use this instead of word_target for stop tasks.",
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 3
                             },
                             {
                               "type": "null"
@@ -1209,12 +1302,25 @@
                     "description": "What the group does, in easy English for the level."
                   },
                   "word_target": {
-                    "description": "Writing only: about how many words.",
+                    "description": "Older tours: about how many words if they write. For stop tasks use `sentences`.",
                     "anyOf": [
                       {
                         "type": "integer",
                         "minimum": 5,
                         "maximum": 300
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "sentences": {
+                    "description": "Answers (write/audio/video): how many full sentences, if they write (1-3; 2 is usual for a stop). Each sentence is checked on the phone: a capital letter, . ! or ? at the end, 3+ words and a verb. Use this instead of word_target for stop tasks.",
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 3
                       },
                       {
                         "type": "null"
@@ -1360,12 +1466,25 @@
                     "description": "What the group does, in easy English for the level."
                   },
                   "word_target": {
-                    "description": "Writing only: about how many words.",
+                    "description": "Older tours: about how many words if they write. For stop tasks use `sentences`.",
                     "anyOf": [
                       {
                         "type": "integer",
                         "minimum": 5,
                         "maximum": 300
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "sentences": {
+                    "description": "Answers (write/audio/video): how many full sentences, if they write (1-3; 2 is usual for a stop). Each sentence is checked on the phone: a capital letter, . ! or ? at the end, 3+ words and a verb. Use this instead of word_target for stop tasks.",
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 3
                       },
                       {
                         "type": "null"

@@ -8,6 +8,7 @@ package contract
 // answers hidden until answered, code words) are database functions, not pretend.
 
 import (
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/cookiejar"
@@ -151,7 +152,9 @@ func TestPlayersCantReadTables(t *testing.T) {
 func TestTourGame(t *testing.T) {
 	needsRealDB(t)
 	fresh(t)
-	made := api(t, "POST", "/tours", ana, tour())
+	free := tour()
+	free["in_order"] = false // groups choose their own stops
+	made := api(t, "POST", "/tours", ana, free)
 	status(t, made, 201)
 	tourID := at(made.Body, "id").(string)
 	status(t, api(t, "POST", "/tours/"+tourID+"/stops", ana, stop("Park Gate")), 200)
@@ -192,6 +195,66 @@ func TestTourGame(t *testing.T) {
 	status(t, results, 200)
 	is(t, "places reached", at(results.Body, "players", 0, "places_reached"), 2)
 	is(t, "answer", at(results.Body, "players", 0, "answers", 0), Row{"stop": "Park Gate", "task": "Describe it.", "answer": "A big old gate with lions."})
+}
+
+// Treasure hunt: one stop at a time, answers of full sentences, then the final writing.
+func TestTourHuntGame(t *testing.T) {
+	needsRealDB(t)
+	fresh(t)
+	hunt := tour()
+	hunt["aim"] = 2
+	hunt["final_task"] = Row{"prompt": "Describe your day.", "word_target": 70}
+	hunt["stops"] = []any{
+		Row{"name": "Market Square", "at": Row{"lat": 51.4810, "lng": -0.0050}, "clue": "The fountain.", "backup_code": "MARKET",
+			"tasks": []any{Row{"kind": "photo", "prompt": "Take a photo."}}},
+		Row{"name": "Park Gate", "at": Row{"lat": 51.4790, "lng": -0.0040}, "clue": "By the gate.", "backup_code": "GATE",
+			"tasks": []any{Row{"kind": "write", "prompt": "Describe it.", "sentences": 2}}},
+	}
+	made := api(t, "POST", "/tours", ana, hunt)
+	status(t, made, 201)
+	started := api(t, "POST", "/games", ana, Row{"kind": "tour", "tour_id": at(made.Body, "id")})
+	status(t, started, 201)
+	code := at(started.Body, "code").(string)
+
+	group := newBrowser(t)
+	_, body := group.page("POST", "/play/tour/"+code+"/join", url.Values{"name": {"Team Blue"}})
+	contains(t, "first stop", body, "Market Square")
+	contains(t, "the rest is a surprise", body, "1 more place to discover")
+	if strings.Contains(body, "Park Gate") {
+		t.Fatal("the second stop must stay hidden until the first is reached")
+	}
+	// The second stop can't be reached first, even with its code word.
+	_, body = group.page("POST", "/play/tour/"+code+"/reach", url.Values{"stop": {"park-gate"}, "how": {"code"}, "code_word": {"gate"}})
+	if strings.Contains(body, "Describe it.") {
+		t.Fatal("reached the second stop before the first")
+	}
+	group.page("POST", "/play/tour/"+code+"/reach", url.Values{"stop": {"market-square"}, "how": {"code"}, "code_word": {"market"}})
+	_, body = group.page("GET", "/play/tour/"+code, nil)
+	contains(t, "next stop shown", body, "Park Gate")
+	if strings.Contains(body, "Describe your day.") {
+		t.Fatal("the final task opens only when the stops are done")
+	}
+	_, body = group.page("POST", "/play/tour/"+code+"/reach", url.Values{"stop": {"park-gate"}, "how": {"code"}, "code_word": {"gate"}})
+	contains(t, "second stop open", body, "2 full sentences")
+
+	// Not full sentences: not saved, a squiggly line and only "Write a full sentence".
+	answer := url.Values{"stop": {"park-gate"}, "task": {"write"}}
+	answer.Set("answer", "big gate, two lion")
+	_, body = group.page("POST", "/play/tour/"+code+"/answer", answer)
+	contains(t, "squiggle", body, `<span class="squiggle">big gate, two lion</span>`)
+	contains(t, "the one message", body, "Write a full sentence.")
+	answer.Set("answer", "It is a big old gate. Two lions sit on it.")
+	group.page("POST", "/play/tour/"+code+"/answer", answer)
+
+	_, body = group.page("GET", "/play/tour/"+code, nil)
+	contains(t, "final task open", body, "Describe your day.")
+	group.page("POST", "/play/tour/"+code+"/answer", url.Values{"stop": {"_final"}, "task": {"_final"}, "answer": {"We walked to the market and the park."}})
+	_, body = group.page("GET", "/play/tour/"+code, nil)
+	contains(t, "final answer kept", body, "We walked to the market and the park.")
+	results := api(t, "GET", "/games/"+code, ana, nil)
+	status(t, results, 200)
+	is(t, "places reached", at(results.Body, "players", 0, "places_reached"), 2)
+	contains(t, "sentence answer saved", fmt.Sprint(at(results.Body, "players", 0, "answers")), "Two lions sit on it.")
 }
 
 // The teacher's own pages need a sign-in (they go to the sign-in page, then come back).
