@@ -59,6 +59,14 @@ Kiko server is listed on [Glama](https://glama.ai/mcp/servers/kikolearn/kiko-ser
 browse its tools and check its quality score, and test it online with the
 [MCP Inspector](https://glama.ai/mcp/inspector) before you install anything.
 
+### Over stdio
+
+`kiko-server stdio` serves the same MCP tools over standard input and output, for clients and
+directories that start a server as a local program. Anyone can list the tools; using one needs a
+teacher's sign-in token in `KIKO_ACCESS_TOKEN` (it lasts an hour). For everyday use, connect over
+HTTP (`/mcp`) instead: the assistant then signs in by itself. Glama's build settings are in
+[docs/glama.md](docs/glama.md).
+
 ## Quick start (about 5 minutes)
 
 You need [Docker](https://docs.docker.com/get-docker/) with Docker Compose.

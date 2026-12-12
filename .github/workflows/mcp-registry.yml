@@ -42,10 +42,16 @@ jobs:
             server.json > server.json.new && mv server.json.new server.json
           cat server.json
       - name: Install mcp-publisher
+        # A fixed version, not "latest": on 11 Dec 2026 "latest" pointed at a new release whose
+        # files weren't uploaded yet (404), and the v0.6.0 listing failed. Retries cover short outages.
+        env:
+          MCP_PUBLISHER_VERSION: v1.8.26
         run: |
           os=$(uname -s | tr '[:upper:]' '[:lower:]')
           arch=$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')
-          curl -fsSL "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_${os}_${arch}.tar.gz" | tar xz mcp-publisher
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 10 -o mcp-publisher.tar.gz \
+            "https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}/mcp-publisher_${os}_${arch}.tar.gz"
+          tar xzf mcp-publisher.tar.gz mcp-publisher
       - run: ./mcp-publisher validate
       - run: ./mcp-publisher login github-oidc
       - run: ./mcp-publisher publish
