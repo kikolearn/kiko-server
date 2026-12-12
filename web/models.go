@@ -301,3 +301,35 @@ type StatsRow struct {
 	Name              string
 	Week, Month, Ever int
 }
+
+// SetQuestionView is one speaking question of a question set.
+type SetQuestionView struct {
+	Text      string
+	Level     string
+	FollowUps []string
+	Off       bool // switched off: kept, but not shown on the board
+}
+
+// QuestionSetView is the teacher's own view of a question set (/question-sets/{id}).
+type QuestionSetView struct {
+	ID         string
+	Name       string
+	Purpose    string
+	Levels     string
+	Sharing    string // private, link or public
+	ShareLink  string
+	CopiedFrom string
+	Pick       bool // someone else's public set
+	Questions  []SetQuestionView
+}
+
+// SharedSetView is a set opened from a share link (/question-sets/shared/{code}).
+type SharedSetView struct {
+	Code      string
+	Name      string
+	Purpose   string
+	Levels    string
+	Owner     string
+	CanCopy   bool // a teacher is signed in
+	Questions []SetQuestionView
+}
