@@ -38,7 +38,7 @@ var ASSISTANTS = []Assistant{
 	{Name: "Grok", Group: FREE, Plans: "Every plan, including free (xAI: “available to all Grok users”). Business and Enterprise: an admin adds it first.",
 		Source: "https://docs.grok.com/grok/connectors",
 		Link:   "https://grok.com", Where: "In a chat, tap + in the message box → Add connector → scroll to the very bottom of the list → Create custom connector (the grok.com/connectors page may not show the button)",
-		Note: "Start your request with “Use Kiko to …” or Grok may search the web instead.", Checked: "Dec 2026"},
+		Note: "Start your request with “Use Kiko to …” or Grok may search the web instead.", TestedOn: "paid plan", Checked: "Dec 2026"},
 	{Name: "Le Chat (Mistral)", Group: FREE, Plans: "Free, Pro and Student.",
 		Source: "https://help.mistral.ai/en/articles/393572-configuring-a-custom-connector",
 		Link:   "https://chat.mistral.ai", Where: "Side panel → Intelligence → Connectors → + Add connector → Custom MCP connector", Checked: "Dec 2026"},
