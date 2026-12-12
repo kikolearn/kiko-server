@@ -60,7 +60,7 @@ func TestEveryPageRenders(t *testing.T) {
 			Games:        []GameItem{{Code: "ABCDEF", Title: "Game " + EVIL, Players: 3, Open: true, Closes: soon}},
 			ClassSets:    []ClassSetItem{{ID: "c1", Title: "Essays " + EVIL, Level: "B1", Students: 12, Created: soon}},
 			QuestionSets: []QuestionSetItem{{ID: "q1", Name: "First day " + EVIL, Levels: "A2", Questions: 20, Pick: true}}}),
-			[]string{"Hello, Ana", "/teach/board/q1", "Kiko pick", "/quiz/s1", "/tour?tour=t1", "/teach/games/ABCDEF", "/class-sets/c1", "https://kiko.example/mcp", "Connect your AI assistant", `data-copy="https://kiko.example/mcp"`, "Add custom connector"}},
+			[]string{"Hello, Ana", "/teach/board/q1", "Kiko pick", "/quiz/s1", "/tour?tour=t1", "/teach/games/ABCDEF", "/class-sets/c1", "https://kiko.example/mcp", "Add Kiko to your AI assistant", "Works with ChatGPT, Gemini, Claude and Mistral", "chat.mistral.ai", `data-copy="https://kiko.example/mcp"`, "Add custom connector"}},
 		{"teacher home, empty", TeachHomePage(TeachHome{Name: "Ana"}), []string{"No games yet", "None yet"}},
 		{"quiz set", QuizSetPage("Ana", QuizSetView{ID: "s1", Name: "Set " + EVIL, Grammar: map[string]string{"A1": "present " + EVIL},
 			Quizzes: []TeacherQuiz{{Number: 1, Questions: []TeacherQuestion{{Kind: "choose", Level: "A1", Prompt: "She ___ " + EVIL, Options: []string{"go", "goes"}, Answer: 1, Why: "She + goes " + EVIL}}}}}),

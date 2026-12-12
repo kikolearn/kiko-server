@@ -5,6 +5,9 @@ What changed in each release. Releases are tags `vX.Y.Z`; each has binaries and 
 
 ## Unreleased
 
+- **"Add Kiko to your AI assistant: works with ChatGPT, Gemini, Claude and Mistral"** on the sign-up page, the
+  teacher home and the README (the four assistants tested on real accounts). The teacher home now has setup steps for
+  all four, in that order, including new Le Chat (Mistral) steps.
 - **Treasure hunt tours** (tools version 10): new tours show one stop at a time (`in_order`, default true; tours
   saved before keep letting groups choose). In the web player a group sees only the stops it reached and the next
   one, and can't reach a later stop first. Stop tasks can ask for N full sentences (`sentences`, 1-3): the player
