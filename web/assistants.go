@@ -33,7 +33,7 @@ var ASSISTANTS = []Assistant{
 	{Name: "Gemini", Group: FREE, Plans: "Free and paid personal Google accounts (18+). Work and school accounts can't add it yet.",
 		Source: "https://support.google.com/gemini/answer/17209137",
 		Link:   "https://gemini.google.com", Where: "Menu ☰ (top left) → Connectors (tab at the top) → + Custom (top right, next to Search). Some accounts: Settings → Connected apps → Add a custom app",
-		Note: "Start your request with “Using Classroom Tools,” (or Gemini may use Google Maps instead), and tap “Always allow” when it asks. Add it on the website; it then works in the phone app too.",
+		Note:     "Start your request with “Using Classroom Tools,” (or Gemini may use Google Maps instead), and tap “Always allow” when it asks. Add it on the website; it then works in the phone app too.",
 		TestedOn: "free plan", Checked: "Dec 2026"},
 	{Name: "Grok", Group: FREE, Plans: "Every plan, including free (xAI: “available to all Grok users”). Business and Enterprise: an admin adds it first.",
 		Source: "https://docs.grok.com/grok/connectors",

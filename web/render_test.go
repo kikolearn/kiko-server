@@ -6,8 +6,8 @@ package web
 
 import (
 	"bytes"
-	"slices"
 	"context"
+	"slices"
 	"strings"
 	"testing"
 	"time"
