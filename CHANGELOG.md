@@ -5,6 +5,8 @@ What changed in each release. Releases are tags `vX.Y.Z`; each has binaries and 
 
 ## Unreleased
 
+- **Claude steps** on `/teach` and `/teach/assistants` follow Claude's new Plugins page (Plugins → Add ⌄ → Add custom connector), tested on the demo.
+
 - **Teacher home in three steps:** 1. start the example quiz (and open the student view in a new tab), 2. connect
   your AI assistant, with a status box that turns green by itself when the assistant signs in (and the page
   reloads when it has made something), 3. example requests to copy. The ChatGPT steps follow its new Plugins menu.
