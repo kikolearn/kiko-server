@@ -1,4 +1,5 @@
-# Every night (and on demand from the Actions tab): fuzzing, a load test and a fresh security check.
+# Every night (and on demand from the Actions tab): fuzzing, a load test, a fresh security check
+# and a real-browser check that the tour map loads on the public demo.
 # A fuzz failure saves the bad input as an artifact; put it in testdata/fuzz/<FuzzName>/ and it
 # becomes a normal test.
 name: nightly
@@ -15,6 +16,24 @@ env:
   FUZZ_TIME: 3m # per fuzz test
 
 jobs:
+  map-tiles:
+    # A real browser plays a tour on the public demo and checks that OpenStreetMap's tiles load
+    # (HTTP 200, not "403 Access blocked"), with a Referer and the attribution. Set the
+    # repository variable KIKO_CHECK_URL to check another server (it needs PUBLIC_DEMO=on).
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - working-directory: browser-checks
+        env:
+          KIKO_URL: ${{ vars.KIKO_CHECK_URL }}
+        run: |
+          npm install --no-save --no-package-lock playwright@1.63.0
+          npx playwright install --with-deps chromium
+          node map-tiles.mjs
   fuzz:
     runs-on: ubuntu-latest
     timeout-minutes: 20

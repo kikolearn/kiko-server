@@ -5,6 +5,19 @@ What changed in each release. Releases are tags `vX.Y.Z`; each has binaries and 
 
 ## Unreleased
 
+- **Tour maps load again:** pages sent no Referer to OpenStreetMap (`<meta name="referrer" content="same-origin">`),
+  so every tile came back "403 Access blocked". Pages now use `strict-origin-when-cross-origin` (other sites see
+  only the server's address, never a game code), and the attribution links to OSM's copyright page. Tests:
+  `web/maptiles_test.go`, `TestReferrerPolicySendsOurAddress`, and `browser-checks/map-tiles.mjs` (a real browser
+  plays the example tour: in the compose check with pretend tiles, and every night against the public demo with
+  real ones).
+- **`/teach/assistants` grouped:** "Works on a free account" (Claude, Gemini, Grok, Le Chat), "Needs a paid plan"
+  (ChatGPT, Perplexity, Microsoft 365 Copilot), "For developers"; each with a link to the official page about plans
+  and the plan it was tested on.
+- **Assistants pick Kiko for tours:** the server instructions and `create_tour` say to save any class walking tour
+  with these tools, not a maps tool (Gemini used Google Maps until told). Gemini tips on `/teach/assistants`: start
+  with "Using Classroom Tools," and tap "Always allow".
+
 - **Gemini** on `/teach/assistants`: works on free personal accounts; steps are Menu ☰ → Connectors → + Custom.
 - **Question set pages:** `/question-sets/{id}` (the teacher's set: questions, follow-ups, share link, "Show on the
   board") and `/question-sets/shared/{code}` (anyone with a share link; teachers copy it with one tap). The links the

@@ -175,7 +175,7 @@ templ TeachHomePage(h TeachHome) {
 					</ol>
 					<p class="small muted">ChatGPT renames these menus now and then. Look for Plugins, Apps, Connectors or Developer mode.</p>
 				</details>
-				<p class="small"><a href="/teach/assistants">Grok, Le Chat, Gemini, Copilot and others →</a></p>
+				<p class="small"><a href="/teach/assistants">Gemini, Grok, Le Chat (free too), Copilot and others →</a></p>
 				@AssistantStatus(h.Status)
 			</div>
 			<div class="card stack">
@@ -605,7 +605,7 @@ templ BoardPage(teacher string, b BoardView) {
 		<head>
 			<meta charset="utf-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1"/>
-			<meta name="referrer" content="same-origin"/>
+			<meta name="referrer" content="strict-origin-when-cross-origin"/>
 			<title>{ b.Name }</title>
 			<link rel="stylesheet" href="/static/kiko.css"/>
 			<script src="/static/vendor/htmx.min.js" defer></script>
@@ -703,25 +703,33 @@ templ AssistantsPage(list []Assistant) {
 		<p><a href="/teach">← Back</a></p>
 		<h1>Which AI assistants work with Kiko</h1>
 		<p class="muted">Any assistant that can add a “custom connector” (a remote MCP server) with sign-in works. Plans and menus change often: tell us at <a href="mailto:hello@kikolearning.com">hello@kikolearning.com</a> when something here is wrong.</p>
-		for _, a := range list {
-			<div class="card stack">
-				<div class="row">
-					<strong>{ a.Name }</strong>
-					if a.Tested {
-						<span class="pill tested">✓ Tested</span>
-					} else {
-						<span class="pill">Not tested yet</span>
+		for _, group := range ASSISTANT_GROUPS {
+			<h2>{ group }</h2>
+			for _, a := range AssistantsIn(list, group) {
+				<div class="card stack">
+					<div class="row">
+						<strong>{ a.Name }</strong>
+						if a.TestedOn != "" {
+							<span class="pill tested">✓ Tested ({ a.TestedOn })</span>
+						} else {
+							<span class="pill">Not tested yet</span>
+						}
+					</div>
+					<p class="small">
+						<strong>Plans:</strong> { a.Plans }
+						if a.Source != "" {
+							{ " " }<a href={ templ.SafeURL(a.Source) } rel="noopener" target="_blank">(source)</a>
+						}
+					</p>
+					<p class="small"><strong>Where:</strong> { a.Where }</p>
+					if a.Note != "" {
+						<p class="small muted">{ a.Note }</p>
+					}
+					if a.Link != "" {
+						<a class="button secondary" href={ templ.SafeURL(a.Link) } rel="noopener" target="_blank">Open { a.Name } →</a>
 					}
 				</div>
-				<p class="small"><strong>Plans:</strong> { a.Plans }</p>
-				<p class="small"><strong>Where:</strong> { a.Where }</p>
-				if a.Note != "" {
-					<p class="small muted">{ a.Note }</p>
-				}
-				if a.Link != "" {
-					<a class="button secondary" href={ templ.SafeURL(a.Link) } rel="noopener" target="_blank">Open { a.Name } →</a>
-				}
-			</div>
+			}
 		}
 		<p class="small muted">Last checked: December 2026.</p>
 	}

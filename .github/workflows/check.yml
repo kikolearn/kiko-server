@@ -84,7 +84,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - run: cp .env.example .env && ./deploy/new-secrets.sh
+      - run: cp .env.example .env && ./deploy/new-secrets.sh && sed -i 's/^PUBLIC_DEMO=.*/PUBLIC_DEMO=on/' .env
       - run: docker compose up -d --build --wait --wait-timeout 300 db auth rest gateway server
       - name: Sign up a teacher and find the example quiz
         run: |
@@ -93,6 +93,16 @@ jobs:
             -d 'name=Test Teacher&email=test@example.org&password=a-long-password-1&next=/teach' \
             http://localhost:8080/teach/sign-up
           curl -sf -b jar http://localhost:8080/teach | grep -q 'Example: past simple'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: A browser plays the example tour; the map asks for tiles with a Referer and shows the attribution
+        # Tiles are answered by the test (MOCK_TILES): the nightly map-tiles job asks OpenStreetMap for real.
+        working-directory: browser-checks
+        run: |
+          npm install --no-save --no-package-lock playwright@1.63.0
+          npx playwright install --with-deps chromium
+          MOCK_TILES=1 node map-tiles.mjs http://localhost:8080
       - if: failure()
         run: docker compose logs --tail 100
 

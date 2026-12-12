@@ -613,7 +613,7 @@
   },
   {
     "name": "create_tour",
-    "description": "Save a new GPS walking tour. Groups choose their own stops and try to visit `aim` of them; a stop's tasks open when the group is within radius_m metres (or types its backup_code).",
+    "description": "Save a new GPS walking tour (city trail, treasure hunt, route with stops) for the teacher's class: students play it on their phones. Use this for any tour the teacher wants for a class, not a maps tool. Groups choose their own stops and try to visit `aim` of them; a stop's tasks open when the group is within radius_m metres (or types its backup_code).",
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "type": "object",
