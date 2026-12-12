@@ -49,7 +49,7 @@ func (p *Pages) questionSet(w http.ResponseWriter, r *http.Request, t *Teacher) 
 	rows, _ := set["questions"].([]Row)
 	view := web.QuestionSetView{
 		CanShowcase: t.Role == "admin" && set["kind"] != "pick",
-		ID: id, Name: str(set["name"]), Purpose: str(set["purpose"]), Levels: setLevels(set),
+		ID:          id, Name: str(set["name"]), Purpose: str(set["purpose"]), Levels: setLevels(set),
 		Sharing: str(set["sharing"]), ShareLink: str(set["share_link"]), CopiedFrom: str(set["copied_from_name"]),
 		Pick: set["kind"] == "pick", Questions: setQuestionViews(rows),
 	}

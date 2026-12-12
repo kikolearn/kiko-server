@@ -207,10 +207,10 @@ type TeacherQuiz struct {
 
 type QuizSetView struct {
 	CanShowcase bool // an admin: show "Add to showcase"
-	ID      string
-	Name    string
-	Grammar map[string]string
-	Quizzes []TeacherQuiz
+	ID          string
+	Name        string
+	Grammar     map[string]string
+	Quizzes     []TeacherQuiz
 }
 
 type TeacherStop struct {
@@ -341,15 +341,15 @@ type SetQuestionView struct {
 // QuestionSetView is the teacher's own view of a question set (/question-sets/{id}).
 type QuestionSetView struct {
 	CanShowcase bool // an admin: show "Add to showcase"
-	ID         string
-	Name       string
-	Purpose    string
-	Levels     string
-	Sharing    string // private, link or public
-	ShareLink  string
-	CopiedFrom string
-	Pick       bool // someone else's public set
-	Questions  []SetQuestionView
+	ID          string
+	Name        string
+	Purpose     string
+	Levels      string
+	Sharing     string // private, link or public
+	ShareLink   string
+	CopiedFrom  string
+	Pick        bool // someone else's public set
+	Questions   []SetQuestionView
 }
 
 // SharedSetView is a set opened from a share link (/question-sets/shared/{code}).
