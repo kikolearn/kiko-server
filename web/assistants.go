@@ -81,3 +81,28 @@ func AssistantsIn(list []Assistant, group string) []Assistant {
 	}
 	return out
 }
+
+// KNOWN_ASSISTANT_SITES: where each assistant's sign-in comes back to, so the "Allow access?"
+// page can say "Claude" instead of the app name it registered with (e.g. "mistral-mcp-client").
+// Safe to show: the sign-in only ever goes back to that site.
+var KNOWN_ASSISTANT_SITES = []struct{ Site, Name string }{
+	{"claude.ai", "Claude"}, {"claude.com", "Claude"}, {"anthropic.com", "Claude"},
+	{"chatgpt.com", "ChatGPT"}, {"openai.com", "ChatGPT"},
+	{"gemini.google.com", "Gemini"}, {"google.com", "Gemini"},
+	{"grok.com", "Grok"}, {"x.ai", "Grok"},
+	{"mistral.ai", "Le Chat / Vibe (Mistral)"},
+	{"perplexity.ai", "Perplexity"},
+	{"microsoft.com", "Microsoft Copilot"}, {"office.com", "Microsoft Copilot"}, {"cloud.microsoft", "Microsoft Copilot"},
+	{"vscode.dev", "VS Code"}, {"cursor.com", "Cursor"},
+}
+
+// AssistantForSite: the assistant whose sign-in returns to this host ("" when unknown).
+func AssistantForSite(host string) string {
+	host = strings.ToLower(host)
+	for _, k := range KNOWN_ASSISTANT_SITES {
+		if host == k.Site || strings.HasSuffix(host, "."+k.Site) {
+			return k.Name
+		}
+	}
+	return ""
+}

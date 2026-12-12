@@ -596,8 +596,14 @@ templ ClassSetPage(teacher string, v ClassSetView) {
 templ ConsentPage(c Consent) {
 	@Layout(Page{Title: "Allow access?", Teacher: c.Teacher}) {
 		<div class="card stack">
-			<h1>Allow { c.Client } to use your account?</h1>
-			<p>It will be able to see, make, change and delete your quiz sets, tours and marked writing, and mark essays (within your daily limits), as you. It can't see other teachers' things.</p>
+			if c.Assistant != "" {
+				<h1>Allow { c.Assistant } to use your Kiko account?</h1>
+				<p class="small muted">It signed up as “{ c.Client }”: that's the name { c.Assistant } uses for its connectors, so that's expected.</p>
+			} else {
+				<h1>Allow { c.Client } to use your Kiko account?</h1>
+			}
+			<p>It will be able to see, make, change and delete your quiz sets, tours, question sets and marked writing, and mark essays (within your daily limits), as you. It can't see other teachers' things.</p>
+			<p>Tap <strong>Allow</strong> to connect it. You can stop it any time by removing the connector in your assistant.</p>
 			if c.ClientSite != "" {
 				<p class="small muted">{ c.Client }: { c.ClientSite }</p>
 			}
@@ -723,6 +729,8 @@ templ AssistantsPage(list []Assistant, mcpURL string) {
 		<div class="card stack">
 			<p class="small"><strong>Your connector address</strong> (paste it when your assistant asks for a URL; and call the connector <strong>Kiko</strong> when it asks for a name)</p>
 			@CopyBox(mcpURL)
+			<p class="small"><strong>Then, for every assistant:</strong> a Kiko page opens. Sign in with your Kiko account, and on “Allow … to use your Kiko account?” tap <strong>Allow</strong>. It may show a technical name such as “mistral-mcp-client”: that's the assistant's own app, so that's expected.</p>
+			<p class="small"><strong>When you ask for something,</strong> start with “Use Kiko to …”.</p>
 		</div>
 		for _, group := range ASSISTANT_GROUPS {
 			<h2>{ group }</h2>

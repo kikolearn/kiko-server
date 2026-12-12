@@ -283,7 +283,7 @@ func TestAllowAnAssistant(t *testing.T) {
 	contains(t, "comes back", page, "/oauth/consent?authorization_id=req-1")
 	_, page = laptop.signIn(ana, "/oauth/consent?authorization_id=req-1")
 	is(t, "back on the consent page", laptop.at(), "/oauth/consent")
-	contains(t, "who asks", page, "Allow Claude to use your account?")
+	contains(t, "who asks", page, "Allow Claude to use your Kiko account?")
 	contains(t, "where it goes", page, "assistant.example")
 
 	status, _ := laptop.open("POST", "/oauth/consent", url.Values{"authorization_id": {"req-1"}, "action": {"approve"}})

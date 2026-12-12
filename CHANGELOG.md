@@ -5,6 +5,9 @@ What changed in each release. Releases are tags `vX.Y.Z`; each has binaries and 
 
 ## Unreleased
 
+- **"Allow access?" page** names the assistant ("Allow Le Chat / Vibe (Mistral) to use your Kiko account?") when the
+  sign-in goes back to a known assistant's site, explains the technical app name, and says to tap Allow.
+  `/teach/assistants` says up front that every assistant shows this page.
 - **Connector steps on `/teach`:** Claude, then Gemini (new, free), then ChatGPT with the value for each form field and
   which fields to leave alone.
 - **Tour maps load again:** pages sent no Referer to OpenStreetMap (`<meta name="referrer" content="same-origin">`),

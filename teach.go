@@ -683,7 +683,7 @@ func (p *Pages) consentPage(w http.ResponseWriter, r *http.Request, t *Teacher) 
 	}
 	render(w, r, 200, web.ConsentPage(web.Consent{
 		AuthorizationID: a.AuthorizationID, Client: firstNonEmpty(a.Client.Name, "An app"), ClientSite: a.Client.URI,
-		RedirectTo: site, Teacher: t.DisplayName,
+		RedirectTo: site, Teacher: t.DisplayName, Assistant: web.AssistantForSite(site),
 	}))
 }
 

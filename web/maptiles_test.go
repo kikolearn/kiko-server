@@ -49,3 +49,11 @@ func TestPagesLetTilesSeeOurAddress(t *testing.T) {
 		}
 	}
 }
+
+func TestAssistantForSite(t *testing.T) {
+	for host, want := range map[string]string{"callback.mistral.ai": "Le Chat / Vibe (Mistral)", "claude.ai": "Claude", "chatgpt.com": "ChatGPT", "evilclaude.ai": "", "claude.ai.evil.com": "", "": ""} {
+		if got := AssistantForSite(host); got != want {
+			t.Errorf("%q → %q, want %q", host, got, want)
+		}
+	}
+}
