@@ -22,7 +22,7 @@ type Assistant struct {
 const (
 	FREE       = "Works on a free account"
 	PAID       = "Needs a paid plan"
-	DEVELOPERS = "For power users"
+	DEVELOPERS = "For developers"
 )
 
 // ASSISTANT_GROUPS: the headings on /teach/assistants, in order.
@@ -59,12 +59,12 @@ var ASSISTANTS = []Assistant{
 		Source: "https://code.claude.com/docs/en/mcp",
 		Where:  "Run this in a terminal, then type /mcp in Claude Code and choose Kiko to sign in.",
 		Setup:  "claude mcp add --transport http kiko {URL}", Checked: "Dec 2026"},
-	{Name: "VS Code (GitHub Copilot agent mode)", Group: DEVELOPERS, Plans: "Any Copilot plan, including Copilot Free.",
+	{Name: "VS Code (Copilot agent mode)", Group: DEVELOPERS, Plans: "Any Copilot plan, including Copilot Free.",
 		Source: "https://code.visualstudio.com/docs/copilot/reference/mcp-configuration",
-		Where:  "Put this in .vscode/mcp.json (one project) or your user mcp.json (Command Palette → MCP: Open User Configuration). VS Code opens Kiko's sign-in page in your browser the first time.",
+		Where:  "Add the address as an HTTP MCP server (Command Palette → MCP: Add Server), or put this in .vscode/mcp.json.",
 		Setup:  "{\n  \"servers\": {\n    \"kiko\": { \"type\": \"http\", \"url\": \"{URL}\" }\n  }\n}", Checked: "Dec 2026"},
 	{Name: "Cursor", Group: DEVELOPERS, Plans: "Any plan.",
-		Where: "Put this in ~/.cursor/mcp.json (all projects) or .cursor/mcp.json (one project), then Settings → MCP → Kiko → Connect to sign in.",
+		Where: "Put this in ~/.cursor/mcp.json, then Settings → MCP → Kiko → Connect.",
 		Setup: "{\n  \"mcpServers\": {\n    \"kiko\": { \"url\": \"{URL}\" }\n  }\n}", Checked: "Dec 2026"},
 }
 

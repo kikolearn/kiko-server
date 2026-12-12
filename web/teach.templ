@@ -734,6 +734,9 @@ templ AssistantsPage(list []Assistant, mcpURL string) {
 		</div>
 		for _, group := range ASSISTANT_GROUPS {
 			<h2>{ group }</h2>
+			if group == DEVELOPERS {
+				<p class="small muted">Any MCP client that can add an HTTP server with OAuth sign-in works: add the address and it opens Kiko's sign-in page. Handy for turning course files into quiz sets or tours, or for building on <a href="https://github.com/kikolearn/kiko-server">kiko-server</a>.</p>
+			}
 			for _, a := range AssistantsIn(list, group) {
 				<div class="card stack">
 					<div class="row">
