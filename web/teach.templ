@@ -113,9 +113,9 @@ func signInEmail(s SignIn) string {
 
 // What a new teacher can ask their assistant first (each with a Copy button).
 var exampleAsks = []string{
-	"Make 3 short A2 grammar quizzes on the past simple, 8 questions each.",
-	"Make 20 B1 conversation questions about food, with 3 follow-ups each.",
-	"Make a B1 walking tour near our school with 6 stops.",
+	"Use Kiko to make 3 short A2 grammar quizzes on the past simple, 8 questions each.",
+	"Use Kiko to make 20 B1 conversation questions about food, with 3 follow-ups each.",
+	"Use Kiko to make a B1 walking tour near our school with 6 stops.",
 }
 
 // CopyBox shows text with a one-tap Copy button (static/copy.js).
@@ -152,7 +152,7 @@ templ TeachHomePage(h TeachHome) {
 				<div class="step"><span class="num">2</span><div><strong>Connect your AI assistant</strong><br/><span class="small muted">Add Kiko to your assistant once. Everything it makes appears on this page, ready to play.</span></div></div>
 				<p class="small"><strong>Copy this connector address</strong></p>
 				@CopyBox(h.MCPURL)
-				<p class="small">Then add it to your assistant. <a href="/teach/assistants">Which assistants work, and on which plans?</a></p>
+				<p class="small">Then add it to your assistant. Afterwards, start each request with <strong>“Use Kiko to …”</strong> so the assistant doesn't search the web instead. <a href="/teach/assistants">Which assistants work, and on which plans?</a></p>
 				<details>
 					<summary><strong>Claude</strong> (free plan works: one connector)</summary>
 					<ol class="steps">
@@ -170,7 +170,7 @@ templ TeachHomePage(h TeachHome) {
 						<li>On a computer, open <a href="https://gemini.google.com" rel="noopener" target="_blank">Gemini</a> with a personal Google account.</li>
 						<li>Open the menu <strong>☰</strong> (top left), then the <strong>Connectors</strong> tab, then <strong>+ Custom</strong> (top right).</li>
 						<li>Paste the address. A Kiko page opens: sign in with this account and tap <strong>Allow</strong>.</li>
-						<li>Start each request with <strong>“Using Classroom Tools,”</strong> (otherwise Gemini may use Google Maps for a tour). When it asks, tap <strong>Always allow</strong>.</li>
+						<li>Start each request with <strong>“Use Kiko to …”</strong> (otherwise Gemini may use Google Maps for a tour). When it asks, tap <strong>Always allow</strong>.</li>
 					</ol>
 					<p class="small muted">Some accounts have it under Settings → Connected apps → Add a custom app.</p>
 				</details>
@@ -235,7 +235,7 @@ templ TeachHomePage(h TeachHome) {
 		}
 		<h2>Question sets</h2>
 		if len(h.QuestionSets) == 0 {
-			<p class="muted">None yet. Ask your assistant: “Make me 20 B1 conversation questions about food, with 3 follow-ups each.”</p>
+			<p class="muted">None yet. Ask your assistant: “Use Kiko to make 20 B1 conversation questions about food, with 3 follow-ups each.”</p>
 		}
 		for _, s := range h.QuestionSets {
 			<div class="card stack">
@@ -256,7 +256,7 @@ templ TeachHomePage(h TeachHome) {
 		}
 		<h2>Grammar quizzes</h2>
 		if len(h.QuizSets) == 0 {
-			<p class="muted">None yet. Ask your assistant: “Make 3 short A2 quizzes on the past simple.”</p>
+			<p class="muted">None yet. Ask your assistant: “Use Kiko to make 3 short A2 quizzes on the past simple.”</p>
 		}
 		for _, s := range h.QuizSets {
 			<div class="card row">
@@ -267,7 +267,7 @@ templ TeachHomePage(h TeachHome) {
 		}
 		<h2>GPS tours</h2>
 		if len(h.Tours) == 0 {
-			<p class="muted">None yet. Ask your assistant: “Make a B1 walking tour near our school with 6 stops.”</p>
+			<p class="muted">None yet. Ask your assistant: “Use Kiko to make a B1 walking tour near our school with 6 stops.”</p>
 		}
 		for _, t := range h.Tours {
 			<div class="card row">
@@ -721,7 +721,7 @@ templ AssistantsPage(list []Assistant, mcpURL string) {
 		<h1>Which AI assistants work with Kiko</h1>
 		<p class="muted">Any assistant that can add a “custom connector” (a remote MCP server) with sign-in works. Plans and menus change often: tell us at <a href="mailto:hello@kikolearning.com">hello@kikolearning.com</a> when something here is wrong.</p>
 		<div class="card stack">
-			<p class="small"><strong>Your connector address</strong> (paste it when your assistant asks for a URL)</p>
+			<p class="small"><strong>Your connector address</strong> (paste it when your assistant asks for a URL; name the connector <strong>Kiko</strong> if it asks for a name)</p>
 			@CopyBox(mcpURL)
 		</div>
 		for _, group := range ASSISTANT_GROUPS {

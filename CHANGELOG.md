@@ -17,8 +17,9 @@ What changed in each release. Releases are tags `vX.Y.Z`; each has binaries and 
   (ChatGPT, Perplexity, Microsoft 365 Copilot), "For developers", with the connector address and a Copy button at the top and in each one; each with a link to the official page about plans
   and the plan it was tested on. Grok: + in the chat box → Add connector → (bottom of the list) Create custom connector.
 - **Assistants pick Kiko for tours:** the server instructions and `create_tour` say to save any class walking tour
-  with these tools, not a maps tool (Gemini used Google Maps until told). Gemini tips on `/teach/assistants`: start
-  with "Using Classroom Tools," and tap "Always allow".
+  with these tools, not a maps tool (Gemini used Google Maps until told). The server now calls itself **Kiko** (was
+  "Classroom tools"), and every example request starts "Use Kiko to …" (Gemini and Grok searched the web or used
+  maps otherwise). Gemini: tap "Always allow".
 
 - **Gemini** on `/teach/assistants`: works on free personal accounts; steps are Menu ☰ → Connectors → + Custom.
 - **Question set pages:** `/question-sets/{id}` (the teacher's set: questions, follow-ups, share link, "Show on the
