@@ -153,7 +153,7 @@ func TestTeachHomeSteps(t *testing.T) {
 	if plural(1, "quiz", "quizzes") != "1 quiz" || plural(3, "quiz", "quizzes") != "3 quizzes" {
 		t.Error("plural")
 	}
-	if page := render(t, AssistantsPage(ASSISTANTS)); !strings.Contains(page, "claude.ai/customize/connectors") || !strings.Contains(page, "Gemini") {
+	if page := render(t, AssistantsPage(ASSISTANTS)); !strings.Contains(page, "claude.ai/plugins") || !strings.Contains(page, "Gemini") {
 		t.Error("assistants page should list Claude's link and Gemini")
 	}
 }

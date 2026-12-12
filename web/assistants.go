@@ -16,7 +16,7 @@ type Assistant struct {
 
 var ASSISTANTS = []Assistant{
 	{Name: "Claude", Plans: "Free (one custom connector), Pro, Max. Team and Enterprise: an owner adds it first.",
-		Link: "https://claude.ai/customize/connectors", Where: "Customize → Connectors → + Add → Add custom connector",
+		Link: "https://claude.ai/plugins", Where: "Plugins (left sidebar) → Add ⌄ (top right) → Add custom connector. Older menus: Customize → Connectors",
 		Note: "Add it on the website or desktop app; it then works in the phone app too.", Tested: true, Checked: "Dec 2026"},
 	{Name: "ChatGPT", Plans: "Paid plans (Plus, Pro; Business and Enterprise: an admin may need to allow it). Not Free or Go.",
 		Link: "https://chatgpt.com/plugins", Where: "Plugins → + → Add custom MCP server (older menus: Settings → Apps → Developer mode)",
