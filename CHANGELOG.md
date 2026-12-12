@@ -9,6 +9,29 @@ What changed in each release. Releases are tags `vX.Y.Z`; each has binaries and 
   such as Glama can check the server); tools need `KIKO_ACCESS_TOKEN`. Glama's build settings: `docs/glama.md`.
 - **MCP Registry workflow:** installs a fixed `mcp-publisher` version with retries (the v0.6.0 listing failed
   on 11 Dec 2026 because "latest" briefly had no files).
+- **Tool titles and hints:** every tool has a plain title ("Make a walking tour", "Delete a quiz set" ...) for
+  assistants that list tools (Le Chat / Vibe asks per tool); `change_question` and `update_question_set` are now
+  marked as changing existing data. Le Chat steps say how to allow all tools at once.
+- **"Allow access?" page** names the assistant ("Allow Le Chat / Vibe (Mistral) to use your Kiko account?") when the
+  sign-in goes back to a known assistant's site, explains the technical app name, and says to tap Allow.
+  `/teach/assistants` says up front that every assistant shows this page.
+- **Connector steps on `/teach`:** Claude, then Gemini (new, free), then ChatGPT with the value for each form field and
+  which fields to leave alone.
+- **Tour maps load again:** pages sent no Referer to OpenStreetMap (`<meta name="referrer" content="same-origin">`),
+  so every tile came back "403 Access blocked". Pages now use `strict-origin-when-cross-origin` (other sites see
+  only the server's address, never a game code), and the attribution links to OSM's copyright page. Tests:
+  `web/maptiles_test.go`, `TestReferrerPolicySendsOurAddress`, and `browser-checks/map-tiles.mjs` (a real browser
+  plays the example tour: in the compose check with pretend tiles, and every night against the public demo with
+  real ones).
+- **`/teach/assistants` grouped:** "Works on a free account" (Claude, Gemini, Grok, Le Chat / Vibe), "Needs a paid plan"
+  (ChatGPT, Perplexity, Microsoft 365 Copilot), "For power users" (Claude Code command, VS Code and Cursor `mcp.json` to copy, with the address filled in), with the connector address and a Copy button at the top and in each one; each with a link to the official page about plans
+  and "✓ Verified (free plan / paid plan)" or "Supported (not yet verified by us)". Grok: + in the chat box → Add connector → (bottom of the list) Create custom connector.
+- **Assistants pick Kiko for tours:** the server instructions and `create_tour` say to save any class walking tour
+  with these tools, not a maps tool (Gemini used Google Maps until told). The server now calls itself **Kiko** (was
+  "Classroom tools"), and every example request starts "Use Kiko to …" (Gemini and Grok searched the web or used
+  maps otherwise). Gemini: tap "Always allow". The instructions also say to make a new thing when asked, not
+  hand back a similar one that exists (Grok returned an older quiz).
+
 - **Gemini** on `/teach/assistants`: works on free personal accounts; steps are Menu ☰ → Connectors → + Custom.
 - **Question set pages:** `/question-sets/{id}` (the teacher's set: questions, follow-ups, share link, "Show on the
   board") and `/question-sets/shared/{code}` (anyone with a share link; teachers copy it with one tap). The links the

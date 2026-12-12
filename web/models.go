@@ -270,6 +270,7 @@ type Consent struct {
 	RedirectTo      string
 	Teacher         string
 	Problem         string
+	Assistant       string // "Claude", "ChatGPT" ... when the sign-in goes back to a known assistant
 }
 
 type QuestionSetItem struct {

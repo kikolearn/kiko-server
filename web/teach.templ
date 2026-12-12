@@ -113,9 +113,9 @@ func signInEmail(s SignIn) string {
 
 // What a new teacher can ask their assistant first (each with a Copy button).
 var exampleAsks = []string{
-	"Make 3 short A2 grammar quizzes on the past simple, 8 questions each.",
-	"Make 20 B1 conversation questions about food, with 3 follow-ups each.",
-	"Make a B1 walking tour near our school with 6 stops.",
+	"Use Kiko to make 3 short A2 grammar quizzes on the past simple, 8 questions each.",
+	"Use Kiko to make 20 B1 conversation questions about food, with 3 follow-ups each.",
+	"Use Kiko to make a B1 walking tour near our school with 6 stops.",
 }
 
 // CopyBox shows text with a one-tap Copy button (static/copy.js).
@@ -152,7 +152,7 @@ templ TeachHomePage(h TeachHome) {
 				<div class="step"><span class="num">2</span><div><strong>Connect your AI assistant</strong><br/><span class="small muted">Add Kiko to your assistant once. Everything it makes appears on this page, ready to play.</span></div></div>
 				<p class="small"><strong>Copy this connector address</strong></p>
 				@CopyBox(h.MCPURL)
-				<p class="small">Then add it to your assistant. <a href="/teach/assistants">Which assistants work, and on which plans?</a></p>
+				<p class="small">Then add it to your assistant. Afterwards, start each request with <strong>“Use Kiko to …”</strong> so the assistant doesn't search the web instead. <a href="/teach/assistants">Which assistants work, and on which plans?</a></p>
 				<details>
 					<summary><strong>Claude</strong> (free plan works: one connector)</summary>
 					<ol class="steps">
@@ -165,17 +165,34 @@ templ TeachHomePage(h TeachHome) {
 					<p class="small muted">Older menus: Settings or Customize → Connectors → Add custom connector.</p>
 				</details>
 				<details>
+					<summary><strong>Gemini</strong> (free plan works)</summary>
+					<ol class="steps">
+						<li>On a computer, open <a href="https://gemini.google.com" rel="noopener" target="_blank">Gemini</a> with a personal Google account.</li>
+						<li>Open the menu <strong>☰</strong> (top left), then the <strong>Connectors</strong> tab, then <strong>+ Custom</strong> (top right).</li>
+						<li>Paste the address. A Kiko page opens: sign in with this account and tap <strong>Allow</strong>.</li>
+						<li>Start each request with <strong>“Use Kiko to …”</strong> (otherwise Gemini may use Google Maps for a tour). When it asks, tap <strong>Always allow</strong>.</li>
+					</ol>
+					<p class="small muted">Some accounts have it under Settings → Connected apps → Add a custom app.</p>
+				</details>
+				<details>
 					<summary><strong>ChatGPT</strong> (paid plans, on the website)</summary>
 					<ol class="steps">
-						<li>On a computer, open <a href="https://chatgpt.com/plugins" rel="noopener" target="_blank">ChatGPT's Plugins page</a>.</li>
-						<li>Tap <strong>+</strong>, then <strong>Add custom MCP server</strong>. Call it Kiko and paste the address.</li>
-						<li>Choose <strong>OAuth</strong> sign-in, accept the warning, then <strong>Create as a plugin</strong> and install it.</li>
-						<li>A Kiko page opens: sign in with this account and tap <strong>Allow</strong>.</li>
+						<li>On a computer, open <a href="https://chatgpt.com/plugins" rel="noopener" target="_blank">ChatGPT's Plugins page</a>. Tap <strong>+</strong>, then <strong>Add custom MCP server</strong>.</li>
+						<li>The form looks long, but you only need four things:
+							<ul>
+								<li><strong>Name:</strong> Kiko</li>
+								<li><strong>Description:</strong> leave it empty (or “My classroom quizzes and tours”)</li>
+								<li><strong>Connection:</strong> keep <strong>Server URL</strong> and paste the address</li>
+								<li><strong>Authentication:</strong> choose <strong>OAuth</strong></li>
+							</ul>
+						</li>
+						<li>Leave everything else as it is (no client ID or secret, no tunnel). Tick <strong>I understand and want to continue</strong>: the warning is standard for every server ChatGPT hasn't reviewed itself.</li>
+						<li>Tap <strong>Create as a plugin</strong>. A Kiko page opens: sign in with this account and tap <strong>Allow</strong>.</li>
 						<li>In a new chat, type <strong>{ "@Kiko" }</strong> or pick it from <strong>+</strong>.</li>
 					</ol>
 					<p class="small muted">ChatGPT renames these menus now and then. Look for Plugins, Apps, Connectors or Developer mode.</p>
 				</details>
-				<p class="small"><a href="/teach/assistants">Grok, Le Chat, Gemini, Copilot and others →</a></p>
+				<p class="small"><a href="/teach/assistants">Gemini, Grok, Le Chat (free too), Copilot and others →</a></p>
 				@AssistantStatus(h.Status)
 			</div>
 			<div class="card stack">
@@ -218,7 +235,7 @@ templ TeachHomePage(h TeachHome) {
 		}
 		<h2>Question sets</h2>
 		if len(h.QuestionSets) == 0 {
-			<p class="muted">None yet. Ask your assistant: “Make me 20 B1 conversation questions about food, with 3 follow-ups each.”</p>
+			<p class="muted">None yet. Ask your assistant: “Use Kiko to make 20 B1 conversation questions about food, with 3 follow-ups each.”</p>
 		}
 		for _, s := range h.QuestionSets {
 			<div class="card stack">
@@ -239,7 +256,7 @@ templ TeachHomePage(h TeachHome) {
 		}
 		<h2>Grammar quizzes</h2>
 		if len(h.QuizSets) == 0 {
-			<p class="muted">None yet. Ask your assistant: “Make 3 short A2 quizzes on the past simple.”</p>
+			<p class="muted">None yet. Ask your assistant: “Use Kiko to make 3 short A2 quizzes on the past simple.”</p>
 		}
 		for _, s := range h.QuizSets {
 			<div class="card row">
@@ -250,7 +267,7 @@ templ TeachHomePage(h TeachHome) {
 		}
 		<h2>GPS tours</h2>
 		if len(h.Tours) == 0 {
-			<p class="muted">None yet. Ask your assistant: “Make a B1 walking tour near our school with 6 stops.”</p>
+			<p class="muted">None yet. Ask your assistant: “Use Kiko to make a B1 walking tour near our school with 6 stops.”</p>
 		}
 		for _, t := range h.Tours {
 			<div class="card row">
@@ -579,8 +596,14 @@ templ ClassSetPage(teacher string, v ClassSetView) {
 templ ConsentPage(c Consent) {
 	@Layout(Page{Title: "Allow access?", Teacher: c.Teacher}) {
 		<div class="card stack">
-			<h1>Allow { c.Client } to use your account?</h1>
-			<p>It will be able to see, make, change and delete your quiz sets, tours and marked writing, and mark essays (within your daily limits), as you. It can't see other teachers' things.</p>
+			if c.Assistant != "" {
+				<h1>Allow { c.Assistant } to use your Kiko account?</h1>
+				<p class="small muted">It signed up as “{ c.Client }”: that's the name { c.Assistant } uses for its connectors, so that's expected.</p>
+			} else {
+				<h1>Allow { c.Client } to use your Kiko account?</h1>
+			}
+			<p>It will be able to see, make, change and delete your quiz sets, tours, question sets and marked writing, and mark essays (within your daily limits), as you. It can't see other teachers' things.</p>
+			<p>Tap <strong>Allow</strong> to connect it. You can stop it any time by removing the connector in your assistant.</p>
 			if c.ClientSite != "" {
 				<p class="small muted">{ c.Client }: { c.ClientSite }</p>
 			}
@@ -605,7 +628,7 @@ templ BoardPage(teacher string, b BoardView) {
 		<head>
 			<meta charset="utf-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1"/>
-			<meta name="referrer" content="same-origin"/>
+			<meta name="referrer" content="strict-origin-when-cross-origin"/>
 			<title>{ b.Name }</title>
 			<link rel="stylesheet" href="/static/kiko.css"/>
 			<script src="/static/vendor/htmx.min.js" defer></script>
@@ -698,30 +721,52 @@ templ AssistantStatus(st HomeStatus) {
 
 // ---- Which assistants work (public) -----------------------------------------------------------
 
-templ AssistantsPage(list []Assistant) {
+templ AssistantsPage(list []Assistant, mcpURL string) {
 	@Layout(Page{Title: "Which AI assistants work with Kiko"}) {
 		<p><a href="/teach">← Back</a></p>
 		<h1>Which AI assistants work with Kiko</h1>
 		<p class="muted">Any assistant that can add a “custom connector” (a remote MCP server) with sign-in works. Plans and menus change often: tell us at <a href="mailto:hello@kikolearning.com">hello@kikolearning.com</a> when something here is wrong.</p>
-		for _, a := range list {
-			<div class="card stack">
-				<div class="row">
-					<strong>{ a.Name }</strong>
-					if a.Tested {
-						<span class="pill tested">✓ Tested</span>
+		<div class="card stack">
+			<p class="small"><strong>Your connector address</strong> (paste it when your assistant asks for a URL; and call the connector <strong>Kiko</strong> when it asks for a name)</p>
+			@CopyBox(mcpURL)
+			<p class="small"><strong>Then, for every assistant:</strong> a Kiko page opens. Sign in with your Kiko account, and on “Allow … to use your Kiko account?” tap <strong>Allow</strong>. It may show a technical name such as “mistral-mcp-client”: that's the assistant's own app, so that's expected.</p>
+			<p class="small"><strong>When you ask for something,</strong> start with “Use Kiko to …”.</p>
+		</div>
+		for _, group := range ASSISTANT_GROUPS {
+			<h2>{ group }</h2>
+			for _, a := range AssistantsIn(list, group) {
+				<div class="card stack">
+					<div class="row">
+						<strong>{ a.Name }</strong>
+						if a.TestedOn != "" {
+							<span class="pill tested">✓ Verified ({ a.TestedOn })</span>
+						} else {
+							<span class="pill">Supported (not yet verified by us)</span>
+						}
+					</div>
+					<p class="small">
+						<strong>Plans:</strong> { a.Plans }
+						if a.Source != "" {
+							{ " " }<a href={ templ.SafeURL(a.Source) } rel="noopener" target="_blank">(source)</a>
+						}
+					</p>
+					<p class="small"><strong>Where:</strong> { a.Where }</p>
+					if a.Setup != "" {
+						<div class="copy-box">
+							<pre class="small" style="margin:0;white-space:pre-wrap">{ SetupFor(a, mcpURL) }</pre>
+							<button type="button" class="secondary" data-copy={ SetupFor(a, mcpURL) }>Copy</button>
+						</div>
 					} else {
-						<span class="pill">Not tested yet</span>
+						@CopyBox(mcpURL)
+					}
+					if a.Note != "" {
+						<p class="small muted">{ a.Note }</p>
+					}
+					if a.Link != "" {
+						<a class="button secondary" href={ templ.SafeURL(a.Link) } rel="noopener" target="_blank">Open { a.Name } →</a>
 					}
 				</div>
-				<p class="small"><strong>Plans:</strong> { a.Plans }</p>
-				<p class="small"><strong>Where:</strong> { a.Where }</p>
-				if a.Note != "" {
-					<p class="small muted">{ a.Note }</p>
-				}
-				if a.Link != "" {
-					<a class="button secondary" href={ templ.SafeURL(a.Link) } rel="noopener" target="_blank">Open { a.Name } →</a>
-				}
-			</div>
+			}
 		}
 		<p class="small muted">Last checked: December 2026.</p>
 	}

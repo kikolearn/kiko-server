@@ -61,6 +61,9 @@ const (
 
 // ===========================================================================
 
+// REFERRER_POLICY: what a page tells the browser to send as Referer to other sites.
+const REFERRER_POLICY = "strict-origin-when-cross-origin"
+
 var pageLimiter = newMinuteLimiter(PAGES_PER_MINUTE)
 
 var gameCode = regexp.MustCompile(`^[A-Z2-9]{6}$`)
@@ -142,7 +145,10 @@ func (p *Pages) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Security-Policy", CONTENT_SECURITY_POLICY)
 	w.Header().Set("X-Frame-Options", "DENY")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
-	w.Header().Set("Referrer-Policy", "same-origin")
+	// Other sites get our address only (never the path, which can hold a game code). Not
+	// "same-origin": OpenStreetMap's map tiles refuse requests with no Referer at all
+	// ("403 Access blocked", found on the demo 12 Dec 2026).
+	w.Header().Set("Referrer-Policy", REFERRER_POLICY)
 	p.mux.ServeHTTP(w, r)
 }
 

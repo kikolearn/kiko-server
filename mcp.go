@@ -325,7 +325,7 @@ func toolInputSchema(name string) map[string]any {
 
 // buildMCPServer makes the server for one request, for one caller.
 func buildMCPServer(ctx context.Context, cfg Config, caller *Caller, telemetry *Telemetry) *mcp.Server {
-	server := mcp.NewServer(&mcp.Implementation{Name: "Classroom tools", Version: TOOLS_VERSION}, &mcp.ServerOptions{Instructions: mcpInstructions(cfg)})
+	server := mcp.NewServer(&mcp.Implementation{Name: MCP_SERVER_NAME, Version: TOOLS_VERSION}, &mcp.ServerOptions{Instructions: mcpInstructions(cfg)})
 	addCardPage(server)
 	handlers := toolHandlers(cfg.AppURL)
 	for _, tool := range toolDefinitions() {
@@ -340,6 +340,11 @@ func buildMCPServer(ctx context.Context, cfg Config, caller *Caller, telemetry *
 	}
 	return server
 }
+
+// MCP_SERVER_NAME: the name assistants show for this server (Gemini lists it as is). Teachers
+// start a request with "Use Kiko to ..." so the assistant doesn't search the web or use a maps
+// tool instead, so the setup steps name the connector Kiko too.
+const MCP_SERVER_NAME = "Kiko"
 
 // mcpInstructions: what assistants are told; without the web player, not the part about games.
 func mcpInstructions(cfg Config) string {
