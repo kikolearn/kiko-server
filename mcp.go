@@ -29,7 +29,7 @@ import (
 
 // TOOLS_VERSION: add 1 whenever a tool is added, renamed or gets new inputs (and remake
 // shared/tools.json). ChatGPT keeps its own copy of the tool list until "Refresh tools".
-const TOOLS_VERSION = "9"
+const TOOLS_VERSION = "10"
 
 const METADATA_PATH = "/.well-known/oauth-protected-resource/mcp"
 

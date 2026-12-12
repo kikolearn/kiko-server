@@ -45,6 +45,10 @@ GPS tours
 - Tasks: photo, write (with word_target), audio (sound recording), talk (ask a member of the
   public; groups read a consent script first). Keep prompts at the tour's level.
 - Give each stop a backup_code: a word the group can find on a sign there.
+- Tours are treasure hunts by default (in_order): groups see one stop at a time, in the order you give,
+  so put the stops in walking order. Keep stop writing short: ask for 1-2 full sentences (`sentences`),
+  not a word count; students write on a phone. Offer a final_task (e.g. "Describe your day", about 70
+  words) for after the stops.
 
 Marking writing
 - When the teacher gives you students' essays (typed, pasted, or from photos you read), either

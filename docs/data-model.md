@@ -28,7 +28,7 @@ Every one of these is **own rows only, teachers only**: a row belongs to the tea
 | `classes`, `class_students` | A class (name, target level) and its students' names |
 | `class_sets`, `class_set_pages` | Marked writing: one set per class task, one page per student (text, levels, corrections) |
 | `quiz_sets`, `quiz_questions` | Grammar quizzes: a set has several quizzes; each question has options, the answer and "why" |
-| `tours` | GPS tours: the meeting point and the stops (a JSON list with places, clues, tasks and code words) |
+| `tours` | GPS tours: the meeting point and the stops (a JSON list with places, clues, tasks and code words), `in_order` (treasure hunt: one stop at a time) and an optional `final_task` |
 | `question_sets`, `set_questions` | Speaking questions with follow-ups. Private by default; a set shared "by link" can be read with its share code, and an admin can make a set "public" (listed for everyone) |
 | `mcp_usage` | One row per change or AI call, for the daily limits. A teacher can add rows, never change or delete them |
 | `response_cache` | Kept AI marking results (so the same essay isn't paid for twice). Nobody reads the table itself: only two database functions do, by the essay's fingerprint |

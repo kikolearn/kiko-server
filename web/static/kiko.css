@@ -77,3 +77,6 @@ button.go, .button.go { background: var(--good); }
 .status.wait { background: #fff7e0; color: #7a5200; }
 .status.ok, .pill.tested { background: var(--good-bg); color: var(--good); }
 .promo { border: 2px solid #ff8a00; }
+/* Sentence check: a squiggly line under a sentence that isn't a full one (never says why). */
+.squiggles { line-height: 1.8; }
+.squiggle { text-decoration: underline wavy var(--bad); text-underline-offset: 4px; }

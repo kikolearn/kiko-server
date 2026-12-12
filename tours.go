@@ -10,6 +10,7 @@ package main
 // task sent back with its id keeps it.
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"math"
@@ -49,6 +50,32 @@ type TaskIn struct {
 	Kind       string  `json:"kind"`
 	Prompt     string  `json:"prompt"`
 	WordTarget *int    `json:"word_target"`
+	Sentences  *int    `json:"sentences"` // full sentences wanted (the player checks them: sentences.go)
+}
+
+// FinalTaskIn: the optional longer writing after the stops ("Describe your day").
+type FinalTaskIn struct {
+	Prompt     string `json:"prompt"`
+	WordTarget int    `json:"word_target"`
+}
+
+// forApp: the saved shape (camelCase, like the stops).
+func (f *FinalTaskIn) forApp() Row {
+	if f == nil {
+		return nil
+	}
+	return Row{"prompt": strings.TrimSpace(f.Prompt), "wordTarget": f.WordTarget}
+}
+
+// MaybeFinalTask: a final_task that was sent (null = remove it) or not.
+type MaybeFinalTask struct {
+	Sent  bool
+	Value *FinalTaskIn
+}
+
+func (m *MaybeFinalTask) UnmarshalJSON(raw []byte) error {
+	m.Sent = true
+	return json.Unmarshal(raw, &m.Value)
 }
 
 type StopIn struct {
@@ -68,22 +95,26 @@ type NewTour struct {
 	Level        string       `json:"level"`
 	MeetingPoint MeetingPoint `json:"meeting_point"`
 	Aim          int          `json:"aim"`
+	InOrder      *bool        `json:"in_order"` // nil = true (treasure hunt)
+	FinalTask    *FinalTaskIn `json:"final_task"`
 	Stops        []StopIn     `json:"stops"`
 	ClassID      *string      `json:"class_id"`
 }
 
 // TourChange: only the parts to change. `stops`, if given, replaces the whole list.
 type TourChange struct {
-	Title        *string       `json:"title"`
-	Description  *string       `json:"description"`
-	Level        *string       `json:"level"`
-	MeetingPoint *MeetingPoint `json:"meeting_point"`
-	Aim          *int          `json:"aim"`
-	Stops        *[]StopIn     `json:"stops"`
-	ClassID      MaybeNull     `json:"class_id"` // null = no class
+	Title        *string        `json:"title"`
+	Description  *string        `json:"description"`
+	Level        *string        `json:"level"`
+	MeetingPoint *MeetingPoint  `json:"meeting_point"`
+	Aim          *int           `json:"aim"`
+	InOrder      *bool          `json:"in_order"`
+	FinalTask    MaybeFinalTask `json:"final_task"` // null = no final task
+	Stops        *[]StopIn      `json:"stops"`
+	ClassID      MaybeNull      `json:"class_id"` // null = no class
 }
 
-const TOUR_COLUMNS = "id,title,description,level,meeting_point,aim,stops,class_id,created_at,updated_at"
+const TOUR_COLUMNS = "id,title,description,level,meeting_point,aim,in_order,final_task,stops,class_id,created_at,updated_at"
 
 // stopsForApp: stops as sent → the saved TourStop shape. A stop (or task) with an id keeps it, and
 // it must be one the tour already has (current); without one it gets a new short id from its name.
@@ -157,6 +188,9 @@ func stopsForApp(stops []StopIn, current []any, otherIDs []string) ([]Row, error
 			if task.WordTarget != nil && *task.WordTarget != 0 && task.Kind == "write" {
 				appTask["wordTarget"] = *task.WordTarget
 			}
+			if task.Sentences != nil && *task.Sentences != 0 && task.Kind != "photo" && task.Kind != "talk" {
+				appTask["sentences"] = *task.Sentences
+			}
 			tasks = append(tasks, appTask)
 		}
 		radius := DEFAULT_RADIUS_M
@@ -188,7 +222,7 @@ func stopsForAPI(stops []any) []Row {
 		list, _ := m["tasks"].([]any)
 		for _, t := range list {
 			tm, _ := t.(map[string]any)
-			tasks = append(tasks, Row{"id": tm["id"], "kind": tm["kind"], "prompt": tm["prompt"], "word_target": tm["wordTarget"]})
+			tasks = append(tasks, Row{"id": tm["id"], "kind": tm["kind"], "prompt": tm["prompt"], "word_target": tm["wordTarget"], "sentences": tm["sentences"]})
 		}
 		radius := m["radiusM"]
 		if radius == nil {
@@ -246,6 +280,9 @@ func tourLink(appURL, tourID string) string { return appURL + "/tour?tour=" + to
 func linked(appURL string, row Row) Row {
 	if stops, ok := row["stops"].([]any); ok {
 		row["stops"] = stopsForAPI(stops)
+	}
+	if final, ok := row["final_task"].(map[string]any); ok {
+		row["final_task"] = Row{"prompt": final["prompt"], "word_target": final["wordTarget"]}
 	}
 	row["link"] = tourLink(appURL, str(row["id"]))
 	return row
@@ -358,6 +395,8 @@ func createTour(db *UserDb, appURL string, input NewTour) (Row, error) {
 		"level":         input.Level,
 		"meeting_point": input.MeetingPoint,
 		"aim":           input.Aim,
+		"in_order":      input.InOrder == nil || *input.InOrder,
+		"final_task":    input.FinalTask.forApp(),
 		"stops":         stops,
 		"class_id":      input.ClassID,
 	})
@@ -384,6 +423,12 @@ func changeTour(db *UserDb, appURL, tourID string, change TourChange) (Row, erro
 		}
 		if change.Aim != nil {
 			values["aim"] = *change.Aim
+		}
+		if change.InOrder != nil {
+			values["in_order"] = *change.InOrder
+		}
+		if change.FinalTask.Sent {
+			values["final_task"] = change.FinalTask.Value.forApp()
 		}
 		if change.ClassID.Sent {
 			values["class_id"] = change.ClassID.Value

@@ -5,6 +5,12 @@ What changed in each release. Releases are tags `vX.Y.Z`; each has binaries and 
 
 ## Unreleased
 
+- **Treasure hunt tours** (tools version 10): new tours show one stop at a time (`in_order`, default true; tours
+  saved before keep letting groups choose). In the web player a group sees only the stops it reached and the next
+  one, and can't reach a later stop first. Stop tasks can ask for N full sentences (`sentences`, 1-3): the player
+  checks each sentence for free (capital letter, `. ! ?`, 3+ words, a verb; `sentences.go`) and shows only a squiggly
+  line and "Write a full sentence", never what is wrong. An optional `final_task` ({prompt, word_target}, e.g. "Describe
+  your day", ~70 words) opens once the stops are done. Migration `20261212120000_tour_treasure_hunt.sql`.
 - **Tool titles and hints:** every tool has a plain title ("Make a walking tour", "Delete a quiz set" ...) for
   assistants that list tools (Le Chat / Vibe asks per tool); `change_question` and `update_question_set` are now
   marked as changing existing data. Le Chat steps say how to allow all tools at once.

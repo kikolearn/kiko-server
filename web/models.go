@@ -71,8 +71,17 @@ type TourTask struct {
 	Kind       string // photo, write, audio, talk
 	Prompt     string
 	WordTarget int
+	Sentences  int // full sentences wanted (checked before saving)
 	Answer     string
 	Saved      bool
+	// A sentence check that failed: the answer in pieces, Bad ones get a squiggly line.
+	Squiggles []Piece
+}
+
+// Piece: part of an answer; Bad = a sentence that isn't a full one (squiggly line, nothing else said).
+type Piece struct {
+	Text string
+	Bad  bool
 }
 
 type TourStop struct {
@@ -99,6 +108,19 @@ type TourPlay struct {
 	MeetingLat  float64
 	MeetingLng  float64
 	Stops       []TourStop
+	InOrder     bool // treasure hunt: only the stops reached and the next one are shown
+	Goal        int  // stops that make the whole tour (the aim, or fewer when the tour is short)
+	Hidden      int  // in order: how many stops are still a surprise
+	Final       *FinalTask
+}
+
+// FinalTask: the longer writing once the stops are done ("Describe your day").
+type FinalTask struct {
+	Prompt     string
+	WordTarget int
+	Open       bool // the stops are done
+	Answer     string
+	Saved      bool
 }
 
 // ---- Teachers ------------------------------------------------------------------------------
