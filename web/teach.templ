@@ -31,7 +31,7 @@ templ SignInPage(s SignIn) {
 			<p class="small" style="text-align:right">Already have an account? <a href="#sign-in">Sign in ↓</a></p>
 		}
 		<h1 class="pitch">Your AI assistant makes the lesson. Your class plays it on their phones.</h1>
-		<p class="muted">Free and open source. Works with Claude, ChatGPT and other AI assistants (<a href="/teach/assistants">which ones?</a>). Students need no app and no account, just a code.</p>
+		<p class="muted">Free and open source. Add Kiko to your AI assistant: works with ChatGPT, Gemini, Claude and Mistral (<a href="/teach/assistants">and others</a>). Students need no app and no account, just a code.</p>
 		<div class="tiles">
 			<div><b>❓</b>Grammar quizzes, live with points</div>
 			<div><b>🗺️</b>GPS walking tours with tasks</div>
@@ -144,36 +144,15 @@ templ TeachHomePage(h TeachHome) {
 		</div>
 		if h.Guest {
 			<div class="card stack">
-				<div class="step"><span class="num">2</span><div><strong>Make your own quizzes with your AI assistant</strong><br/><span class="small muted">To connect Claude, ChatGPT or another assistant you need your own free account. It takes a minute.</span></div></div>
+				<div class="step"><span class="num">2</span><div><strong>Make your own quizzes with your AI assistant</strong><br/><span class="small muted">To add Kiko to ChatGPT, Gemini, Claude or Mistral you need your own free account. It takes a minute.</span></div></div>
 				<form method="post" action="/teach/sign-out?next=/teach/sign-up"><button class="wide" type="submit">Make my free account</button></form>
 			</div>
 		} else {
 			<div class="card stack">
-				<div class="step"><span class="num">2</span><div><strong>Connect your AI assistant</strong><br/><span class="small muted">Add Kiko to your assistant once. Everything it makes appears on this page, ready to play.</span></div></div>
+				<div class="step"><span class="num">2</span><div><strong>Add Kiko to your AI assistant</strong><br/><span class="small muted">Works with ChatGPT, Gemini, Claude and Mistral. Add it once. Everything it makes appears on this page, ready to play.</span></div></div>
 				<p class="small"><strong>Copy this connector address</strong></p>
 				@CopyBox(h.MCPURL)
 				<p class="small">Then add it to your assistant. Afterwards, start each request with <strong>“Use Kiko to …”</strong> so the assistant doesn't search the web instead. <a href="/teach/assistants">Which assistants work, and on which plans?</a></p>
-				<details>
-					<summary><strong>Claude</strong> (free plan works: one connector)</summary>
-					<ol class="steps">
-						<li>On the Claude website or desktop app, open <a href="https://claude.ai/plugins" rel="noopener" target="_blank">Plugins</a> (in the left sidebar).</li>
-						<li>Top right, open the <strong>Add</strong> menu (the ⌄ arrow) and choose <strong>Add custom connector</strong>.</li>
-						<li>Name it Kiko, paste the address and tap <strong>Continue</strong>, then <strong>Add</strong>. Leave the sign-in as it is (OAuth).</li>
-						<li>Tap <strong>Connect</strong>. A Kiko page opens: sign in with this account and tap <strong>Allow</strong>.</li>
-						<li>In a chat, tap <strong>+</strong> and make sure Kiko is switched on (under Connectors or Plugins). It then works in the phone app too.</li>
-					</ol>
-					<p class="small muted">Older menus: Settings or Customize → Connectors → Add custom connector.</p>
-				</details>
-				<details>
-					<summary><strong>Gemini</strong> (free plan works)</summary>
-					<ol class="steps">
-						<li>On a computer, open <a href="https://gemini.google.com" rel="noopener" target="_blank">Gemini</a> with a personal Google account.</li>
-						<li>Open the menu <strong>☰</strong> (top left), then the <strong>Connectors</strong> tab, then <strong>+ Custom</strong> (top right).</li>
-						<li>Paste the address. A Kiko page opens: sign in with this account and tap <strong>Allow</strong>.</li>
-						<li>Start each request with <strong>“Use Kiko to …”</strong> (otherwise Gemini may use Google Maps for a tour). When it asks, tap <strong>Always allow</strong>.</li>
-					</ol>
-					<p class="small muted">Some accounts have it under Settings → Connected apps → Add a custom app.</p>
-				</details>
 				<details>
 					<summary><strong>ChatGPT</strong> (paid plans, on the website)</summary>
 					<ol class="steps">
@@ -192,7 +171,38 @@ templ TeachHomePage(h TeachHome) {
 					</ol>
 					<p class="small muted">ChatGPT renames these menus now and then. Look for Plugins, Apps, Connectors or Developer mode.</p>
 				</details>
-				<p class="small"><a href="/teach/assistants">Gemini, Grok, Le Chat (free too), Copilot and others →</a></p>
+				<details>
+					<summary><strong>Gemini</strong> (free plan works)</summary>
+					<ol class="steps">
+						<li>On a computer, open <a href="https://gemini.google.com" rel="noopener" target="_blank">Gemini</a> with a personal Google account.</li>
+						<li>Open the menu <strong>☰</strong> (top left), then the <strong>Connectors</strong> tab, then <strong>+ Custom</strong> (top right).</li>
+						<li>Paste the address. A Kiko page opens: sign in with this account and tap <strong>Allow</strong>.</li>
+						<li>Start each request with <strong>“Use Kiko to …”</strong> (otherwise Gemini may use Google Maps for a tour). When it asks, tap <strong>Always allow</strong>.</li>
+					</ol>
+					<p class="small muted">Some accounts have it under Settings → Connected apps → Add a custom app.</p>
+				</details>
+				<details>
+					<summary><strong>Claude</strong> (free plan works: one connector)</summary>
+					<ol class="steps">
+						<li>On the Claude website or desktop app, open <a href="https://claude.ai/plugins" rel="noopener" target="_blank">Plugins</a> (in the left sidebar).</li>
+						<li>Top right, open the <strong>Add</strong> menu (the ⌄ arrow) and choose <strong>Add custom connector</strong>.</li>
+						<li>Name it Kiko, paste the address and tap <strong>Continue</strong>, then <strong>Add</strong>. Leave the sign-in as it is (OAuth).</li>
+						<li>Tap <strong>Connect</strong>. A Kiko page opens: sign in with this account and tap <strong>Allow</strong>.</li>
+						<li>In a chat, tap <strong>+</strong> and make sure Kiko is switched on (under Connectors or Plugins). It then works in the phone app too.</li>
+					</ol>
+					<p class="small muted">Older menus: Settings or Customize → Connectors → Add custom connector.</p>
+				</details>
+				<details>
+					<summary><strong>Mistral</strong> (Le Chat, free plan works)</summary>
+					<ol class="steps">
+						<li>On a computer, open <a href="https://chat.mistral.ai" rel="noopener" target="_blank">Le Chat</a>.</li>
+						<li>Open <strong>Context</strong>, then <strong>Connectors</strong>, then <strong>Connect</strong> → <strong>Add connector</strong> → <strong>Custom</strong>.</li>
+						<li>Name it Kiko, paste the address and save. A Kiko page opens: sign in with this account and tap <strong>Allow</strong> (it may call itself “mistral-mcp-client”: that's expected).</li>
+						<li>In a chat, tap <strong>+</strong> → <strong>Connectors</strong> and switch Kiko on. Start each request with <strong>“Use Kiko to …”</strong>.</li>
+					</ol>
+					<p class="small muted">Le Chat asks before each Kiko action that changes something. To stop that: Context → Connectors → Kiko → Tools, and set the drop-down at the top (it says “Ask”) to allow. Older menus: Intelligence → Connectors → + Add connector → Custom MCP connector.</p>
+				</details>
+				<p class="small"><a href="/teach/assistants">Grok, Copilot, Perplexity and others →</a></p>
 				@AssistantStatus(h.Status)
 			</div>
 			<div class="card stack">

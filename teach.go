@@ -325,7 +325,7 @@ func (p *Pages) statusFor(db *UserDb) web.HomeStatus {
 	}
 }
 
-// homeStatus is the "Connect your AI assistant" status box, asked for again every few seconds
+// homeStatus is the "Add Kiko to your AI assistant" status box, asked for again every few seconds
 // until the assistant has made something. When that first thing arrives, the whole page reloads
 // to show it (HX-Refresh).
 func (p *Pages) homeStatus(w http.ResponseWriter, r *http.Request, t *Teacher) {

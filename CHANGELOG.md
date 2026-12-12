@@ -5,6 +5,9 @@ What changed in each release. Releases are tags `vX.Y.Z`; each has binaries and 
 
 ## Unreleased
 
+- **"Add Kiko to your AI assistant: works with ChatGPT, Gemini, Claude and Mistral"** on the sign-up page, the
+  teacher home and the README (the four assistants tested on real accounts). The teacher home now has setup steps for
+  all four, in that order, including new Le Chat (Mistral) steps.
 - **Lesson plans (database):** tables `lesson_plans` and `lesson_plan_steps`: a teacher's activities for one lesson,
   in order, each step keeping its activity's kind and settings. Shared like question sets (private, share link and
   copy, admin-only public). Assistant tools come later. Migration `20261212210000_lesson_plans.sql`.

@@ -8,7 +8,7 @@
 [![Go](https://img.shields.io/github/go-mod/go-version/kikolearn/kiko-server)](go.mod)
 [![kikolearn/kiko-server MCP server](https://glama.ai/mcp/servers/kikolearn/kiko-server/badges/score.svg)](https://glama.ai/mcp/servers/kikolearn/kiko-server)
 
-An open-source server for language teachers. A teacher's AI assistant (Claude, ChatGPT or any
+An open-source server for language teachers. A teacher's AI assistant (ChatGPT, Gemini, Claude, Mistral or any
 [MCP](https://modelcontextprotocol.io) client) uses it to make **grammar quizzes**, **GPS walking
 tours**, **question sets** for speaking activities and **marked writing**, straight into the teacher's own account. Students then play the
 quizzes and tours on their phones in the browser: no app, no account, just a code.
@@ -80,13 +80,17 @@ Stop it with `docker compose down` (your data stays in a Docker volume; `down -v
 On Windows, run `./deploy/new-secrets.sh` in Git Bash or WSL, or fill the empty secrets in `.env`
 yourself with long random strings.
 
-## Connect an AI assistant
+## Add Kiko to your AI assistant
+
+Works with ChatGPT, Gemini, Claude and Mistral (each tested on a real account, Dec 2026), and with any other
+assistant that can add a remote MCP server with sign-in: see `/teach/assistants` on your server, or
+[the demo's list](https://kiko-demo-app76335lq-ew.a.run.app/teach/assistants).
 
 The MCP address is `PUBLIC_URL` + `/mcp`, e.g. `https://kiko.example.org/mcp`. Assistants sign the
 teacher in with OAuth: they open the server's "Allow access?" page, the teacher approves, and from
 then on the assistant works as that teacher.
 
-Claude.ai and ChatGPT connect from the internet, so they need a public **https** address (see
+Web assistants such as ChatGPT, Gemini, Claude and Mistral connect from the internet, so they need a public **https** address (see
 "Running it for real" below). For a quick try from your own computer, a tunnel such as
 `cloudflared tunnel --url http://localhost:8080` works: set `PUBLIC_URL` to the tunnel's address
 and give the gateway (port 8000) a tunnel too, set as `SUPABASE_PUBLIC_URL`.
