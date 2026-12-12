@@ -19,7 +19,8 @@ What changed in each release. Releases are tags `vX.Y.Z`; each has binaries and 
 - **Assistants pick Kiko for tours:** the server instructions and `create_tour` say to save any class walking tour
   with these tools, not a maps tool (Gemini used Google Maps until told). The server now calls itself **Kiko** (was
   "Classroom tools"), and every example request starts "Use Kiko to …" (Gemini and Grok searched the web or used
-  maps otherwise). Gemini: tap "Always allow".
+  maps otherwise). Gemini: tap "Always allow". The instructions also say to make a new thing when asked, not
+  hand back a similar one that exists (Grok returned an older quiz).
 
 - **Gemini** on `/teach/assistants`: works on free personal accounts; steps are Menu ☰ → Connectors → + Custom.
 - **Question set pages:** `/question-sets/{id}` (the teacher's set: questions, follow-ups, share link, "Show on the

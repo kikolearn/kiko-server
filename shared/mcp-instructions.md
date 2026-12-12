@@ -8,6 +8,8 @@ Use these tools whenever the teacher asks for a quiz, a walking tour (city trail
 route with stops), speaking questions or marking, even if other tools (maps, documents, notes)
 could do something similar: only these save it where the class can play it. Another tool may
 help you look something up first (e.g. a map to find places), but save with these tools.
+When the teacher asks you to make something, make a new one, even if a similar one already
+exists; change or reuse an existing one only when they ask for that.
 
 Grammar quizzes
 - Ask which levels (A1-C2) and which grammar for each level, unless the teacher said.
