@@ -9,6 +9,13 @@ templ Layout(p Page) {
 			<meta name="viewport" content="width=device-width, initial-scale=1"/>
 			<meta name="referrer" content="strict-origin-when-cross-origin"/>
 			<title>{ p.Title }</title>
+			if p.Description != "" {
+				<meta name="description" content={ p.Description }/>
+				<meta property="og:title" content={ p.Title }/>
+				<meta property="og:description" content={ p.Description }/>
+				<meta property="og:type" content="website"/>
+				<meta name="twitter:card" content="summary"/>
+			}
 			<link rel="stylesheet" href="/static/kiko.css"/>
 			<script src="/static/vendor/htmx.min.js" defer></script>
 			<script src="/static/copy.js" defer></script>
@@ -29,7 +36,7 @@ templ Layout(p Page) {
 				{ children... }
 			</main>
 			<footer>
-				Kiko server · <a href="https://github.com/kikolearn/kiko-server">open source (AGPL-3.0)</a>
+				Kiko server · <a href="/showcase">Showcase</a> · <a href="https://github.com/kikolearn/kiko-server">open source (AGPL-3.0)</a>
 			</footer>
 		</body>
 	</html>
