@@ -25,7 +25,10 @@ templ CodePage(problem string) {
 }
 
 templ JoinPage(g GameInfo, name, problem string) {
-	@Layout(Page{Title: g.Title}) {
+	@Layout(Page{Title: g.Title, Description: joinDescription(g)}) {
+		if g.ShareLink != "" {
+			<p class="small"><a href="/showcase">← Showcase</a></p>
+		}
 		<div class="card stack">
 			<p class="muted">
 				if g.Kind == "quiz" {
@@ -52,7 +55,21 @@ templ JoinPage(g GameInfo, name, problem string) {
 				<button class="wide" type="submit">Start</button>
 			</form>
 		</div>
+		if g.ShareLink != "" {
+			<div class="card stack">
+				<strong>Share it</strong>
+				@CopyBox(g.ShareLink)
+				<p class="small muted">The link never closes. Everyone plays on their own; the top scores of the last 30 days are shown at the end.</p>
+			</div>
+		}
 	}
+}
+
+func joinDescription(g GameInfo) string {
+	if g.Kind == "quiz" {
+		return strconv.Itoa(g.QuestionCount) + " questions. Play on your phone at your own pace, no sign-in."
+	}
+	return "A GPS walking tour with tasks at each place. Play on your phone, no sign-in."
 }
 
 // ---- Quiz ----------------------------------------------------------------------------------

@@ -403,7 +403,7 @@ func (p *Pages) quizSet(w http.ResponseWriter, r *http.Request, t *Teacher) {
 		p.failed(w, r, err)
 		return
 	}
-	view := web.QuizSetView{ID: id, Name: str(set["name"]), Grammar: map[string]string{}}
+	view := web.QuizSetView{CanShowcase: t.Role == "admin", ID: id, Name: str(set["name"]), Grammar: map[string]string{}}
 	if grammar, ok := set["grammar"].(map[string]any); ok {
 		for level, text := range grammar {
 			view.Grammar[level] = str(text)
@@ -442,7 +442,7 @@ func (p *Pages) tourPage(w http.ResponseWriter, r *http.Request, t *Teacher) {
 		return
 	}
 	meeting, _ := row["meeting_point"].(map[string]any)
-	view := web.TourView{ID: id, Title: str(row["title"]), Description: str(row["description"]), Level: str(row["level"]), Aim: toInt(row["aim"]), MeetingName: str(meeting["name"])}
+	view := web.TourView{CanShowcase: t.Role == "admin", ID: id, Title: str(row["title"]), Description: str(row["description"]), Level: str(row["level"]), Aim: toInt(row["aim"]), MeetingName: str(meeting["name"])}
 	for _, s := range asList(row["stops"]) {
 		stop, _ := s.(map[string]any)
 		at, _ := stop["at"].(map[string]any)
