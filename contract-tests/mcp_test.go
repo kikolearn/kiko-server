@@ -41,7 +41,7 @@ func TestMCPInitialize(t *testing.T) {
 		"protocolVersion": "2025-06-18", "capabilities": Row{}, "clientInfo": Row{"name": "contract-tests", "version": "1"},
 	})
 	status(t, a, 200)
-	is(t, "server name", at(a.Body, "result", "serverInfo", "name"), "Classroom tools")
+	is(t, "server name", at(a.Body, "result", "serverInfo", "name"), "Kiko")
 	is(t, "server version", at(a.Body, "result", "serverInfo", "version"), "9")
 	contains(t, "instructions", at(a.Body, "result", "instructions"), "Grammar quizzes")
 	if at(a.Body, "result", "capabilities", "tools") == nil {

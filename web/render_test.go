@@ -7,6 +7,7 @@ package web
 import (
 	"bytes"
 	"context"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -153,7 +154,12 @@ func TestTeachHomeSteps(t *testing.T) {
 	if plural(1, "quiz", "quizzes") != "1 quiz" || plural(3, "quiz", "quizzes") != "3 quizzes" {
 		t.Error("plural")
 	}
-	if page := render(t, AssistantsPage(ASSISTANTS)); !strings.Contains(page, "claude.ai/plugins") || !strings.Contains(page, "Gemini") {
+	for _, a := range ASSISTANTS {
+		if AssistantsIn(ASSISTANTS, a.Group) == nil || !slices.Contains(ASSISTANT_GROUPS, a.Group) {
+			t.Errorf("%s has no heading (%q)", a.Name, a.Group)
+		}
+	}
+	if page := render(t, AssistantsPage(ASSISTANTS, "https://kiko.example/mcp")); !strings.Contains(page, "claude.ai/plugins") || !strings.Contains(page, "Gemini") || !strings.Contains(page, "Works on a free account") || strings.Count(page, "https://kiko.example/mcp") < len(ASSISTANTS) || !strings.Contains(page, "claude mcp add --transport http kiko https://kiko.example/mcp") {
 		t.Error("assistants page should list Claude's link and Gemini")
 	}
 }

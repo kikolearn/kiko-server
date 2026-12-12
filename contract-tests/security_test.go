@@ -73,14 +73,15 @@ func TestBigBodiesAreRefused(t *testing.T) {
 }
 
 // Every page tells the browser: not inside another site's frame, don't guess file types, and
-// don't send our addresses (which can hold game codes) to other sites.
+// don't send our page paths (which can hold game codes) to other sites, only the site's address
+// (OpenStreetMap's tiles refuse a request with no Referer: "same-origin" broke every tour map).
 func TestPagesHaveSecurityHeaders(t *testing.T) {
 	fresh(t)
-	for _, path := range []string{"/play", "/teach/sign-in"} {
+	for _, path := range []string{"/play", "/teach/sign-in", "/static/tour.js"} {
 		_, header, _ := page(t, path)
 		is(t, path+" frames", header.Get("X-Frame-Options"), "DENY")
 		is(t, path+" file types", header.Get("X-Content-Type-Options"), "nosniff")
-		is(t, path+" referrer", header.Get("Referrer-Policy"), "same-origin")
+		is(t, path+" referrer", header.Get("Referrer-Policy"), "strict-origin-when-cross-origin")
 	}
 }
 
