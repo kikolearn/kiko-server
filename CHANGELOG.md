@@ -5,6 +5,9 @@ What changed in each release. Releases are tags `vX.Y.Z`; each has binaries and 
 
 ## Unreleased
 
+- **Lesson plans (database):** tables `lesson_plans` and `lesson_plan_steps`: a teacher's activities for one lesson,
+  in order, each step keeping its activity's kind and settings. Shared like question sets (private, share link and
+  copy, admin-only public). Assistant tools come later. Migration `20261212210000_lesson_plans.sql`.
 - **Showcase:** an admin taps "⭐ Add to showcase" on a quiz set, tour or question set. The server copies it into the
   showcase owner's account (`server_settings.showcase_owner`, else the admin), so changing or deleting the original
   never breaks a posted link. `/showcase` lists them for anyone; `/s/{name}` (e.g. `/s/bruno-latour-c1`) opens one: a
