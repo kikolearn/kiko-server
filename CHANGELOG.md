@@ -5,6 +5,7 @@ What changed in each release. Releases are tags `vX.Y.Z`; each has binaries and 
 
 ## Unreleased
 
+- **VS Code steps** for beginners: install GitHub Copilot, then Command Palette → MCP: Add Server → paste the address.
 - **Tool titles and hints:** every tool has a plain title ("Make a walking tour", "Delete a quiz set" ...) for
   assistants that list tools (Le Chat / Vibe asks per tool); `change_question` and `update_question_set` are now
   marked as changing existing data. Le Chat steps say how to allow all tools at once.

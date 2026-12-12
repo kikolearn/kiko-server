@@ -61,8 +61,12 @@ var ASSISTANTS = []Assistant{
 		Setup:  "claude mcp add --transport http kiko {URL}", Checked: "Dec 2026"},
 	{Name: "VS Code (GitHub Copilot agent mode)", Group: DEVELOPERS, Plans: "Any Copilot plan, including Copilot Free.",
 		Source: "https://code.visualstudio.com/docs/copilot/reference/mcp-configuration",
-		Where:  "Put this in .vscode/mcp.json (one project) or your user mcp.json (Command Palette → MCP: Open User Configuration). VS Code opens Kiko's sign-in page in your browser the first time.",
-		Setup:  "{\n  \"servers\": {\n    \"kiko\": { \"type\": \"http\", \"url\": \"{URL}\" }\n  }\n}", Checked: "Dec 2026"},
+		Where: "1. If VS Code says “Restart to apply the latest update”, restart it first. " +
+			"2. Extensions (the four squares on the left) → search “GitHub Copilot” → Install, then sign in with GitHub (Copilot Free is enough). " +
+			"3. Press Ctrl+Shift+P (Mac: Cmd+Shift+P), type “MCP: Add Server” and press Enter. Choose HTTP if it asks, paste the address below, name it Kiko, and choose Global. " +
+			"4. Your browser opens Kiko's sign-in: sign in and tap Allow (if it doesn't, open Ctrl+Shift+P → “MCP: List Servers” → Kiko → Start or Authenticate). " +
+			"5. Open the chat (Ctrl+Alt+I, Mac: Ctrl+Cmd+I), pick Agent, and type “Use Kiko to …”.",
+		Note: "Prefer a file? Put {\"servers\": {\"kiko\": {\"type\": \"http\", \"url\": \"<the address>\"}}} in .vscode/mcp.json.", Checked: "Dec 2026"},
 	{Name: "Cursor", Group: DEVELOPERS, Plans: "Any plan.",
 		Where: "Put this in ~/.cursor/mcp.json (all projects) or .cursor/mcp.json (one project), then Settings → MCP → Kiko → Connect to sign in.",
 		Setup: "{\n  \"mcpServers\": {\n    \"kiko\": { \"url\": \"{URL}\" }\n  }\n}", Checked: "Dec 2026"},
