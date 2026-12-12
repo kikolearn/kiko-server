@@ -165,12 +165,29 @@ templ TeachHomePage(h TeachHome) {
 					<p class="small muted">Older menus: Settings or Customize → Connectors → Add custom connector.</p>
 				</details>
 				<details>
+					<summary><strong>Gemini</strong> (free plan works)</summary>
+					<ol class="steps">
+						<li>On a computer, open <a href="https://gemini.google.com" rel="noopener" target="_blank">Gemini</a> with a personal Google account.</li>
+						<li>Open the menu <strong>☰</strong> (top left), then the <strong>Connectors</strong> tab, then <strong>+ Custom</strong> (top right).</li>
+						<li>Paste the address. A Kiko page opens: sign in with this account and tap <strong>Allow</strong>.</li>
+						<li>Start each request with <strong>“Using Classroom Tools,”</strong> (otherwise Gemini may use Google Maps for a tour). When it asks, tap <strong>Always allow</strong>.</li>
+					</ol>
+					<p class="small muted">Some accounts have it under Settings → Connected apps → Add a custom app.</p>
+				</details>
+				<details>
 					<summary><strong>ChatGPT</strong> (paid plans, on the website)</summary>
 					<ol class="steps">
-						<li>On a computer, open <a href="https://chatgpt.com/plugins" rel="noopener" target="_blank">ChatGPT's Plugins page</a>.</li>
-						<li>Tap <strong>+</strong>, then <strong>Add custom MCP server</strong>. Call it Kiko and paste the address.</li>
-						<li>Choose <strong>OAuth</strong> sign-in, accept the warning, then <strong>Create as a plugin</strong> and install it.</li>
-						<li>A Kiko page opens: sign in with this account and tap <strong>Allow</strong>.</li>
+						<li>On a computer, open <a href="https://chatgpt.com/plugins" rel="noopener" target="_blank">ChatGPT's Plugins page</a>. Tap <strong>+</strong>, then <strong>Add custom MCP server</strong>.</li>
+						<li>The form looks long, but you only need four things:
+							<ul>
+								<li><strong>Name:</strong> Kiko</li>
+								<li><strong>Description:</strong> leave it empty (or “My classroom quizzes and tours”)</li>
+								<li><strong>Connection:</strong> keep <strong>Server URL</strong> and paste the address</li>
+								<li><strong>Authentication:</strong> choose <strong>OAuth</strong></li>
+							</ul>
+						</li>
+						<li>Leave everything else as it is (no client ID or secret, no tunnel). Tick <strong>I understand and want to continue</strong>: the warning is standard for every server ChatGPT hasn't reviewed itself.</li>
+						<li>Tap <strong>Create as a plugin</strong>. A Kiko page opens: sign in with this account and tap <strong>Allow</strong>.</li>
 						<li>In a new chat, type <strong>{ "@Kiko" }</strong> or pick it from <strong>+</strong>.</li>
 					</ol>
 					<p class="small muted">ChatGPT renames these menus now and then. Look for Plugins, Apps, Connectors or Developer mode.</p>

@@ -43,7 +43,7 @@ var ASSISTANTS = []Assistant{
 		Link:   "https://chat.mistral.ai", Where: "Side panel → Intelligence → Connectors → + Add connector → Custom MCP connector", Checked: "Dec 2026"},
 	{Name: "ChatGPT", Group: PAID, Plans: "Paid plans (Plus, Pro; Business and Enterprise: an admin may need to allow it). Not Free or Go.",
 		Source: "https://help.openai.com/en/articles/12584461-developer-mode-and-mcp-connectors",
-		Link:   "https://chatgpt.com/plugins", Where: "Plugins → + → Add custom MCP server (older menus: Settings → Apps → Developer mode)",
+		Link:   "https://chatgpt.com/plugins", Where: "Plugins → + → Add custom MCP server. Fill in only: Name = Kiko, Server URL = the address, Authentication = OAuth; leave the rest; tick “I understand and want to continue”; Create as a plugin (older menus: Settings → Apps → Developer mode)",
 		Note: "Add it on the website, not the phone app.", TestedOn: "paid plan", Checked: "Dec 2026"},
 	{Name: "Perplexity", Group: PAID, Plans: "Paid plans (Pro and up). Perplexity's help pages don't list the plans; free accounts don't see the option.",
 		Link: "https://www.perplexity.ai/settings", Where: "Settings → Connectors → + Custom connector → Remote", Checked: "Dec 2026"},

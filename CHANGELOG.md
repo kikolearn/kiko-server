@@ -5,6 +5,8 @@ What changed in each release. Releases are tags `vX.Y.Z`; each has binaries and 
 
 ## Unreleased
 
+- **Connector steps on `/teach`:** Claude, then Gemini (new, free), then ChatGPT with the value for each form field and
+  which fields to leave alone.
 - **Tour maps load again:** pages sent no Referer to OpenStreetMap (`<meta name="referrer" content="same-origin">`),
   so every tile came back "403 Access blocked". Pages now use `strict-origin-when-cross-origin` (other sites see
   only the server's address, never a game code), and the attribution links to OSM's copyright page. Tests:
