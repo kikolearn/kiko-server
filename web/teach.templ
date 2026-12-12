@@ -721,7 +721,7 @@ templ AssistantsPage(list []Assistant, mcpURL string) {
 		<h1>Which AI assistants work with Kiko</h1>
 		<p class="muted">Any assistant that can add a “custom connector” (a remote MCP server) with sign-in works. Plans and menus change often: tell us at <a href="mailto:hello@kikolearning.com">hello@kikolearning.com</a> when something here is wrong.</p>
 		<div class="card stack">
-			<p class="small"><strong>Your connector address</strong> (paste it when your assistant asks for a URL; name the connector <strong>Kiko</strong> if it asks for a name)</p>
+			<p class="small"><strong>Your connector address</strong> (paste it when your assistant asks for a URL; and call the connector <strong>Kiko</strong> when it asks for a name)</p>
 			@CopyBox(mcpURL)
 		</div>
 		for _, group := range ASSISTANT_GROUPS {

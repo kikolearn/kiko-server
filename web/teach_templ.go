@@ -250,9 +250,9 @@ func signInEmail(s SignIn) string {
 
 // What a new teacher can ask their assistant first (each with a Copy button).
 var exampleAsks = []string{
-	"Make 3 short A2 grammar quizzes on the past simple, 8 questions each.",
-	"Make 20 B1 conversation questions about food, with 3 follow-ups each.",
-	"Make a B1 walking tour near our school with 6 stops.",
+	"Use Kiko to make 3 short A2 grammar quizzes on the past simple, 8 questions each.",
+	"Use Kiko to make 20 B1 conversation questions about food, with 3 follow-ups each.",
+	"Use Kiko to make a B1 walking tour near our school with 6 stops.",
 }
 
 // CopyBox shows text with a one-tap Copy button (static/copy.js).
@@ -397,7 +397,7 @@ func TeachHomePage(h TeachHome) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 34, "<p class=\"small\">Then add it to your assistant. <a href=\"/teach/assistants\">Which assistants work, and on which plans?</a></p><details><summary><strong>Claude</strong> (free plan works: one connector)</summary><ol class=\"steps\"><li>On the Claude website or desktop app, open <a href=\"https://claude.ai/plugins\" rel=\"noopener\" target=\"_blank\">Plugins</a> (in the left sidebar).</li><li>Top right, open the <strong>Add</strong> menu (the ⌄ arrow) and choose <strong>Add custom connector</strong>.</li><li>Name it Kiko, paste the address and tap <strong>Continue</strong>, then <strong>Add</strong>. Leave the sign-in as it is (OAuth).</li><li>Tap <strong>Connect</strong>. A Kiko page opens: sign in with this account and tap <strong>Allow</strong>.</li><li>In a chat, tap <strong>+</strong> and make sure Kiko is switched on (under Connectors or Plugins). It then works in the phone app too.</li></ol><p class=\"small muted\">Older menus: Settings or Customize → Connectors → Add custom connector.</p></details> <details><summary><strong>Gemini</strong> (free plan works)</summary><ol class=\"steps\"><li>On a computer, open <a href=\"https://gemini.google.com\" rel=\"noopener\" target=\"_blank\">Gemini</a> with a personal Google account.</li><li>Open the menu <strong>☰</strong> (top left), then the <strong>Connectors</strong> tab, then <strong>+ Custom</strong> (top right).</li><li>Paste the address. A Kiko page opens: sign in with this account and tap <strong>Allow</strong>.</li><li>Start each request with <strong>“Using Classroom Tools,”</strong> (otherwise Gemini may use Google Maps for a tour). When it asks, tap <strong>Always allow</strong>.</li></ol><p class=\"small muted\">Some accounts have it under Settings → Connected apps → Add a custom app.</p></details> <details><summary><strong>ChatGPT</strong> (paid plans, on the website)</summary><ol class=\"steps\"><li>On a computer, open <a href=\"https://chatgpt.com/plugins\" rel=\"noopener\" target=\"_blank\">ChatGPT's Plugins page</a>. Tap <strong>+</strong>, then <strong>Add custom MCP server</strong>.</li><li>The form looks long, but you only need four things:<ul><li><strong>Name:</strong> Kiko</li><li><strong>Description:</strong> leave it empty (or “My classroom quizzes and tours”)</li><li><strong>Connection:</strong> keep <strong>Server URL</strong> and paste the address</li><li><strong>Authentication:</strong> choose <strong>OAuth</strong></li></ul></li><li>Leave everything else as it is (no client ID or secret, no tunnel). Tick <strong>I understand and want to continue</strong>: the warning is standard for every server ChatGPT hasn't reviewed itself.</li><li>Tap <strong>Create as a plugin</strong>. A Kiko page opens: sign in with this account and tap <strong>Allow</strong>.</li><li>In a new chat, type <strong>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 34, "<p class=\"small\">Then add it to your assistant. Afterwards, start each request with <strong>“Use Kiko to …”</strong> so the assistant doesn't search the web instead. <a href=\"/teach/assistants\">Which assistants work, and on which plans?</a></p><details><summary><strong>Claude</strong> (free plan works: one connector)</summary><ol class=\"steps\"><li>On the Claude website or desktop app, open <a href=\"https://claude.ai/plugins\" rel=\"noopener\" target=\"_blank\">Plugins</a> (in the left sidebar).</li><li>Top right, open the <strong>Add</strong> menu (the ⌄ arrow) and choose <strong>Add custom connector</strong>.</li><li>Name it Kiko, paste the address and tap <strong>Continue</strong>, then <strong>Add</strong>. Leave the sign-in as it is (OAuth).</li><li>Tap <strong>Connect</strong>. A Kiko page opens: sign in with this account and tap <strong>Allow</strong>.</li><li>In a chat, tap <strong>+</strong> and make sure Kiko is switched on (under Connectors or Plugins). It then works in the phone app too.</li></ol><p class=\"small muted\">Older menus: Settings or Customize → Connectors → Add custom connector.</p></details> <details><summary><strong>Gemini</strong> (free plan works)</summary><ol class=\"steps\"><li>On a computer, open <a href=\"https://gemini.google.com\" rel=\"noopener\" target=\"_blank\">Gemini</a> with a personal Google account.</li><li>Open the menu <strong>☰</strong> (top left), then the <strong>Connectors</strong> tab, then <strong>+ Custom</strong> (top right).</li><li>Paste the address. A Kiko page opens: sign in with this account and tap <strong>Allow</strong>.</li><li>Start each request with <strong>“Use Kiko to …”</strong> (otherwise Gemini may use Google Maps for a tour). When it asks, tap <strong>Always allow</strong>.</li></ol><p class=\"small muted\">Some accounts have it under Settings → Connected apps → Add a custom app.</p></details> <details><summary><strong>ChatGPT</strong> (paid plans, on the website)</summary><ol class=\"steps\"><li>On a computer, open <a href=\"https://chatgpt.com/plugins\" rel=\"noopener\" target=\"_blank\">ChatGPT's Plugins page</a>. Tap <strong>+</strong>, then <strong>Add custom MCP server</strong>.</li><li>The form looks long, but you only need four things:<ul><li><strong>Name:</strong> Kiko</li><li><strong>Description:</strong> leave it empty (or “My classroom quizzes and tours”)</li><li><strong>Connection:</strong> keep <strong>Server URL</strong> and paste the address</li><li><strong>Authentication:</strong> choose <strong>OAuth</strong></li></ul></li><li>Leave everything else as it is (no client ID or secret, no tunnel). Tick <strong>I understand and want to continue</strong>: the warning is standard for every server ChatGPT hasn't reviewed itself.</li><li>Tap <strong>Create as a plugin</strong>. A Kiko page opens: sign in with this account and tap <strong>Allow</strong>.</li><li>In a new chat, type <strong>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -588,7 +588,7 @@ func TeachHomePage(h TeachHome) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			if len(h.QuestionSets) == 0 {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 57, "<p class=\"muted\">None yet. Ask your assistant: “Make me 20 B1 conversation questions about food, with 3 follow-ups each.”</p>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 57, "<p class=\"muted\">None yet. Ask your assistant: “Use Kiko to make 20 B1 conversation questions about food, with 3 follow-ups each.”</p>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -695,7 +695,7 @@ func TeachHomePage(h TeachHome) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			if len(h.QuizSets) == 0 {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 70, "<p class=\"muted\">None yet. Ask your assistant: “Make 3 short A2 quizzes on the past simple.”</p>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 70, "<p class=\"muted\">None yet. Ask your assistant: “Use Kiko to make 3 short A2 quizzes on the past simple.”</p>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -776,7 +776,7 @@ func TeachHomePage(h TeachHome) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			if len(h.Tours) == 0 {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 78, "<p class=\"muted\">None yet. Ask your assistant: “Make a B1 walking tour near our school with 6 stops.”</p>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 78, "<p class=\"muted\">None yet. Ask your assistant: “Use Kiko to make a B1 walking tour near our school with 6 stops.”</p>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -3474,7 +3474,7 @@ func AssistantsPage(list []Assistant, mcpURL string) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 317, "<p><a href=\"/teach\">← Back</a></p><h1>Which AI assistants work with Kiko</h1><p class=\"muted\">Any assistant that can add a “custom connector” (a remote MCP server) with sign-in works. Plans and menus change often: tell us at <a href=\"mailto:hello@kikolearning.com\">hello@kikolearning.com</a> when something here is wrong.</p><div class=\"card stack\"><p class=\"small\"><strong>Your connector address</strong> (paste it when your assistant asks for a URL)</p>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 317, "<p><a href=\"/teach\">← Back</a></p><h1>Which AI assistants work with Kiko</h1><p class=\"muted\">Any assistant that can add a “custom connector” (a remote MCP server) with sign-in works. Plans and menus change often: tell us at <a href=\"mailto:hello@kikolearning.com\">hello@kikolearning.com</a> when something here is wrong.</p><div class=\"card stack\"><p class=\"small\"><strong>Your connector address</strong> (paste it when your assistant asks for a URL; and call the connector <strong>Kiko</strong> when it asks for a name)</p>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
