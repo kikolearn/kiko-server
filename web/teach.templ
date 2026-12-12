@@ -223,7 +223,7 @@ templ TeachHomePage(h TeachHome) {
 		for _, s := range h.QuestionSets {
 			<div class="card stack">
 				<div class="row">
-					<strong>{ s.Name }</strong>
+					<a href={ templ.SafeURL("/question-sets/" + s.ID) }><strong>{ s.Name }</strong></a>
 					if s.Levels != "" {
 						<span class="pill">{ s.Levels }</span>
 					}
@@ -330,6 +330,94 @@ templ QuizSetPage(teacher string, v QuizSetView) {
 				</details>
 			</div>
 		}
+	}
+}
+
+templ SetQuestionList(questions []SetQuestionView) {
+	<ol>
+		for _, q := range questions {
+			<li class="stack" style="margin:10px 0">
+				<span>
+					{ q.Text }
+					if q.Level != "" {
+						<span class="pill">{ q.Level }</span>
+					}
+					if q.Off {
+						<span class="pill">switched off</span>
+					}
+				</span>
+				if len(q.FollowUps) > 0 {
+					<ul class="small muted">
+						for _, f := range q.FollowUps {
+							<li>{ f }</li>
+						}
+					</ul>
+				}
+			</li>
+		}
+	</ol>
+}
+
+templ QuestionSetPage(teacher string, v QuestionSetView) {
+	@Layout(Page{Title: v.Name, Teacher: teacher}) {
+		<p><a href="/teach">← All your things</a></p>
+		<h1>{ v.Name }</h1>
+		<div class="row">
+			if v.Levels != "" {
+				<span class="pill">{ v.Levels }</span>
+			}
+			if v.Pick {
+				<span class="pill">Kiko pick</span>
+			}
+			<span class="muted small">{ strconv.Itoa(len(v.Questions)) } questions</span>
+		</div>
+		if v.Purpose != "" {
+			<p class="muted">{ v.Purpose }</p>
+		}
+		if v.CopiedFrom != "" {
+			<p class="small muted">Copied from “{ v.CopiedFrom }”.</p>
+		}
+		if len(v.Questions) > 0 {
+			<a class="button wide" href={ templ.SafeURL("/teach/board/" + v.ID) }>▶ Show on the board</a>
+		}
+		if v.ShareLink != "" {
+			<div class="card stack">
+				<strong>Share link</strong>
+				<span class="small muted">Anyone with this link can see the set, and teachers can copy it.</span>
+				@CopyBox(v.ShareLink)
+			</div>
+		} else if !v.Pick {
+			<p class="small muted">Only you can see this set. To share it, ask your assistant: “Share my set { v.Name } with a link.”</p>
+		}
+		<h2>Questions</h2>
+		@SetQuestionList(v.Questions)
+	}
+}
+
+templ SharedSetPage(teacher string, v SharedSetView) {
+	@Layout(Page{Title: v.Name, Teacher: teacher}) {
+		<h1>{ v.Name }</h1>
+		<div class="row">
+			if v.Levels != "" {
+				<span class="pill">{ v.Levels }</span>
+			}
+			<span class="muted small">{ strconv.Itoa(len(v.Questions)) } questions</span>
+		</div>
+		if v.Owner != "" {
+			<p class="small muted">Shared by { v.Owner }.</p>
+		}
+		if v.Purpose != "" {
+			<p class="muted">{ v.Purpose }</p>
+		}
+		if v.CanCopy {
+			<form method="post" action={ templ.SafeURL("/question-sets/shared/" + v.Code + "/copy") }>
+				<button type="submit" class="wide">📋 Copy to my sets</button>
+			</form>
+		} else {
+			<a class="button wide" href={ templ.SafeURL("/teach/sign-in?next=/question-sets/shared/" + v.Code) }>Sign in to copy it to your sets</a>
+		}
+		<h2>Questions</h2>
+		@SetQuestionList(v.Questions)
 	}
 }
 

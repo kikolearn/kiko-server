@@ -28,6 +28,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/a-h/templ"
 
@@ -111,6 +112,9 @@ func newPages(cfg Config) *Pages {
 	p.mux.HandleFunc("GET /quiz/{id}", p.teacher(p.quizSet))
 	p.mux.HandleFunc("GET /tour", p.teacher(p.tourPage))
 	p.mux.HandleFunc("GET /class-sets/{id}", p.teacher(p.classSet))
+	p.mux.HandleFunc("GET /question-sets/{id}", p.teacher(p.questionSet))
+	p.mux.HandleFunc("GET /question-sets/shared/{code}", p.sharedSet)
+	p.mux.HandleFunc("POST /question-sets/shared/{code}/copy", p.teacher(p.copySharedSet))
 
 	// AI assistants: "Allow access?" (Supabase Auth's OAuth 2.1 server sends the teacher here)
 	p.mux.HandleFunc("GET /oauth/consent", p.teacher(p.consentPage))
@@ -230,8 +234,16 @@ func (p *Pages) anon(ctx context.Context) *UserDb { return newUserDb(ctx, p.cfg,
 // Players
 // ===========================================================================
 
+// Broken bytes become U+FFFD first, so dropping a space can't join two halves into a new
+// character (the nightly fuzz test found "\xc2 \x85" → U+0085, itself a space).
 func normaliseCode(code string) string {
-	return strings.ToUpper(strings.ReplaceAll(strings.TrimSpace(code), " ", ""))
+	code = strings.ToValidUTF8(code, "\uFFFD")
+	return strings.ToUpper(strings.Map(func(r rune) rune {
+		if unicode.IsSpace(r) {
+			return -1
+		}
+		return r
+	}, code))
 }
 
 // openGame: what play_game says about this code; nil when there is no open game.
