@@ -1,6 +1,7 @@
 [
   {
     "name": "who_am_i",
+    "title": "Who am I",
     "description": "The signed-in teacher's name and role, and the tools' version. Call this first if unsure the sign-in works.",
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -9,7 +10,8 @@
     },
     "annotations": {
       "readOnlyHint": true,
-      "openWorldHint": false
+      "openWorldHint": false,
+      "title": "Who am I"
     },
     "execution": {
       "taskSupport": "forbidden"
@@ -17,6 +19,7 @@
   },
   {
     "name": "list_classes",
+    "title": "List my classes",
     "description": "The teacher's classes (id, name, target level). Use a class id to link a quiz set or tour to a class.",
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -25,7 +28,8 @@
     },
     "annotations": {
       "readOnlyHint": true,
-      "openWorldHint": false
+      "openWorldHint": false,
+      "title": "List my classes"
     },
     "execution": {
       "taskSupport": "forbidden"
@@ -33,6 +37,7 @@
   },
   {
     "name": "list_quiz_sets",
+    "title": "List quiz sets",
     "description": "The teacher's grammar quiz sets, newest first (without the questions). Optionally only one class's.",
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -53,7 +58,8 @@
     },
     "annotations": {
       "readOnlyHint": true,
-      "openWorldHint": false
+      "openWorldHint": false,
+      "title": "List quiz sets"
     },
     "execution": {
       "taskSupport": "forbidden"
@@ -61,6 +67,7 @@
   },
   {
     "name": "get_quiz_set",
+    "title": "Show a quiz set",
     "description": "One quiz set with all its quizzes and questions (each question has an id for changing it).",
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -77,7 +84,8 @@
     },
     "annotations": {
       "readOnlyHint": true,
-      "openWorldHint": false
+      "openWorldHint": false,
+      "title": "Show a quiz set"
     },
     "execution": {
       "taskSupport": "forbidden"
@@ -93,6 +101,7 @@
   },
   {
     "name": "create_quiz_set",
+    "title": "Make a quiz set",
     "description": "Save a new week of grammar quizzes that you have written. Returns the saved set. The teacher then plays it from \"Grammar quizzes\" on their dashboard.",
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -221,7 +230,8 @@
     "annotations": {
       "readOnlyHint": false,
       "destructiveHint": false,
-      "openWorldHint": false
+      "openWorldHint": false,
+      "title": "Make a quiz set"
     },
     "execution": {
       "taskSupport": "forbidden"
@@ -237,6 +247,7 @@
   },
   {
     "name": "add_quiz_questions",
+    "title": "Add quiz questions",
     "description": "Add questions to the end of quiz number `quiz` in a set. Use quiz = (number of quizzes + 1) to start a new quiz.",
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -324,7 +335,8 @@
     "annotations": {
       "readOnlyHint": false,
       "destructiveHint": false,
-      "openWorldHint": false
+      "openWorldHint": false,
+      "title": "Add quiz questions"
     },
     "execution": {
       "taskSupport": "forbidden"
@@ -340,6 +352,7 @@
   },
   {
     "name": "change_quiz_question",
+    "title": "Change a quiz question",
     "description": "Change parts of one question (only the fields you send). The whole question must still be valid.",
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -404,7 +417,8 @@
       "readOnlyHint": false,
       "destructiveHint": true,
       "idempotentHint": true,
-      "openWorldHint": false
+      "openWorldHint": false,
+      "title": "Change a quiz question"
     },
     "execution": {
       "taskSupport": "forbidden"
@@ -420,6 +434,7 @@
   },
   {
     "name": "update_quiz_set",
+    "title": "Change a quiz set",
     "description": "Change a quiz set's name, its grammar for each level (which also sets its levels; a level questions still use can't go), or its class (null for none). Only the fields you send change.",
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -479,7 +494,8 @@
       "readOnlyHint": false,
       "destructiveHint": true,
       "idempotentHint": true,
-      "openWorldHint": false
+      "openWorldHint": false,
+      "title": "Change a quiz set"
     },
     "execution": {
       "taskSupport": "forbidden"
@@ -495,6 +511,7 @@
   },
   {
     "name": "remove_quiz_question",
+    "title": "Remove a quiz question",
     "description": "Remove one question. Returns the whole set as it is now.",
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -512,7 +529,8 @@
     "annotations": {
       "readOnlyHint": false,
       "destructiveHint": true,
-      "openWorldHint": false
+      "openWorldHint": false,
+      "title": "Remove a quiz question"
     },
     "execution": {
       "taskSupport": "forbidden"
@@ -528,6 +546,7 @@
   },
   {
     "name": "delete_quiz_set",
+    "title": "Delete a quiz set",
     "description": "Delete a whole quiz set and its questions. Ask the teacher first: this can't be undone.",
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -545,7 +564,8 @@
     "annotations": {
       "readOnlyHint": false,
       "destructiveHint": true,
-      "openWorldHint": false
+      "openWorldHint": false,
+      "title": "Delete a quiz set"
     },
     "execution": {
       "taskSupport": "forbidden"
@@ -553,6 +573,7 @@
   },
   {
     "name": "list_tours",
+    "title": "List tours",
     "description": "The teacher's GPS tours, newest first (with how many stops each has). Optionally only one class's.",
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -573,7 +594,8 @@
     },
     "annotations": {
       "readOnlyHint": true,
-      "openWorldHint": false
+      "openWorldHint": false,
+      "title": "List tours"
     },
     "execution": {
       "taskSupport": "forbidden"
@@ -581,6 +603,7 @@
   },
   {
     "name": "get_tour",
+    "title": "Show a tour",
     "description": "One tour with all its stops and tasks (each stop has an id).",
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -597,7 +620,8 @@
     },
     "annotations": {
       "readOnlyHint": true,
-      "openWorldHint": false
+      "openWorldHint": false,
+      "title": "Show a tour"
     },
     "execution": {
       "taskSupport": "forbidden"
@@ -613,6 +637,7 @@
   },
   {
     "name": "create_tour",
+    "title": "Make a walking tour",
     "description": "Save a new GPS walking tour (city trail, treasure hunt, route with stops) for the teacher's class: students play it on their phones. Use this for any tour the teacher wants for a class, not a maps tool. Groups choose their own stops and try to visit `aim` of them; a stop's tasks open when the group is within radius_m metres (or types its backup_code).",
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -831,7 +856,8 @@
     "annotations": {
       "readOnlyHint": false,
       "destructiveHint": false,
-      "openWorldHint": false
+      "openWorldHint": false,
+      "title": "Make a walking tour"
     },
     "execution": {
       "taskSupport": "forbidden"
@@ -847,6 +873,7 @@
   },
   {
     "name": "change_tour",
+    "title": "Change a tour",
     "description": "Change a tour's details. If you send `stops`, they replace ALL its stops: send each existing stop with its `id` (from get_tour) so students' saved work still matches; stops without an id are new. To change one stop use change_tour_stop; to reorder, reorder_tour_stops.",
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -1061,7 +1088,8 @@
       "readOnlyHint": false,
       "destructiveHint": true,
       "idempotentHint": true,
-      "openWorldHint": false
+      "openWorldHint": false,
+      "title": "Change a tour"
     },
     "execution": {
       "taskSupport": "forbidden"
@@ -1077,6 +1105,7 @@
   },
   {
     "name": "add_tour_stop",
+    "title": "Add a tour stop",
     "description": "Add one stop at the end of a tour.",
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -1216,7 +1245,8 @@
     "annotations": {
       "readOnlyHint": false,
       "destructiveHint": false,
-      "openWorldHint": false
+      "openWorldHint": false,
+      "title": "Add a tour stop"
     },
     "execution": {
       "taskSupport": "forbidden"
@@ -1232,6 +1262,7 @@
   },
   {
     "name": "change_tour_stop",
+    "title": "Change a tour stop",
     "description": "Change parts of one stop (only the fields you send; tasks, if sent, replace its tasks). The stop keeps its id and its place in the list.",
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -1361,7 +1392,8 @@
       "readOnlyHint": false,
       "destructiveHint": true,
       "idempotentHint": true,
-      "openWorldHint": false
+      "openWorldHint": false,
+      "title": "Change a tour stop"
     },
     "execution": {
       "taskSupport": "forbidden"
@@ -1377,6 +1409,7 @@
   },
   {
     "name": "reorder_tour_stops",
+    "title": "Reorder tour stops",
     "description": "Put a tour's stops in a new order: send every stop id (from get_tour) once, in the new order.",
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -1404,7 +1437,8 @@
       "readOnlyHint": false,
       "destructiveHint": true,
       "idempotentHint": true,
-      "openWorldHint": false
+      "openWorldHint": false,
+      "title": "Reorder tour stops"
     },
     "execution": {
       "taskSupport": "forbidden"
@@ -1420,6 +1454,7 @@
   },
   {
     "name": "remove_tour_stop",
+    "title": "Remove a tour stop",
     "description": "Remove one stop from a tour (stop ids are in get_tour).",
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -1441,7 +1476,8 @@
     "annotations": {
       "readOnlyHint": false,
       "destructiveHint": true,
-      "openWorldHint": false
+      "openWorldHint": false,
+      "title": "Remove a tour stop"
     },
     "execution": {
       "taskSupport": "forbidden"
@@ -1457,6 +1493,7 @@
   },
   {
     "name": "delete_tour",
+    "title": "Delete a tour",
     "description": "Delete a whole tour. Ask the teacher first: this can't be undone.",
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -1474,7 +1511,8 @@
     "annotations": {
       "readOnlyHint": false,
       "destructiveHint": true,
-      "openWorldHint": false
+      "openWorldHint": false,
+      "title": "Delete a tour"
     },
     "execution": {
       "taskSupport": "forbidden"
@@ -1482,6 +1520,7 @@
   },
   {
     "name": "list_question_sets",
+    "title": "List question sets",
     "description": "The question sets the teacher can use, newest first (without the questions): their own (kind \"mine\"), ones they copied from a shared set (\"copied\") and public picks (\"pick\"). Optionally only one kind.",
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -1499,7 +1538,8 @@
     },
     "annotations": {
       "readOnlyHint": true,
-      "openWorldHint": false
+      "openWorldHint": false,
+      "title": "List question sets"
     },
     "execution": {
       "taskSupport": "forbidden"
@@ -1507,6 +1547,7 @@
   },
   {
     "name": "get_question_set",
+    "title": "Show a question set",
     "description": "One question set with all its questions and their follow-ups (the teacher's own, or a public pick). Its answer is also the set's JSON export: create_question_set takes it back as it is.",
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -1523,7 +1564,8 @@
     },
     "annotations": {
       "readOnlyHint": true,
-      "openWorldHint": false
+      "openWorldHint": false,
+      "title": "Show a question set"
     },
     "execution": {
       "taskSupport": "forbidden"
@@ -1539,6 +1581,7 @@
   },
   {
     "name": "create_question_set",
+    "title": "Make a question set",
     "description": "Make a question set for speaking activities from the teacher's questions (or yours: ask the teacher first). Each question can have up to 3 follow-up questions; without them the activity uses its general ones. Send the questions as a list, or as CSV text to import a spreadsheet. The set is private to the teacher until they share it.",
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -1643,7 +1686,8 @@
     "annotations": {
       "readOnlyHint": false,
       "destructiveHint": false,
-      "openWorldHint": false
+      "openWorldHint": false,
+      "title": "Make a question set"
     },
     "execution": {
       "taskSupport": "forbidden"
@@ -1659,6 +1703,7 @@
   },
   {
     "name": "add_questions",
+    "title": "Add questions to a set",
     "description": "Add questions at the end of one of the teacher's question sets (a list, or CSV text).",
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -1727,7 +1772,8 @@
     "annotations": {
       "readOnlyHint": false,
       "destructiveHint": false,
-      "openWorldHint": false
+      "openWorldHint": false,
+      "title": "Add questions to a set"
     },
     "execution": {
       "taskSupport": "forbidden"
@@ -1743,6 +1789,7 @@
   },
   {
     "name": "update_question_set",
+    "title": "Change a question set",
     "description": "Change a question set's name, purpose, levels or language, or switch it off/on (active). Send only what changes.",
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -1801,8 +1848,10 @@
     },
     "annotations": {
       "readOnlyHint": false,
-      "destructiveHint": false,
-      "openWorldHint": false
+      "destructiveHint": true,
+      "openWorldHint": false,
+      "title": "Change a question set",
+      "idempotentHint": true
     },
     "execution": {
       "taskSupport": "forbidden"
@@ -1818,6 +1867,7 @@
   },
   {
     "name": "change_question",
+    "title": "Change a question",
     "description": "Change one question in one of the teacher's sets: its text, follow-ups (the list sent replaces them), level, or switch it off/on. Send only what changes. Returns the whole set.",
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -1878,8 +1928,10 @@
     },
     "annotations": {
       "readOnlyHint": false,
-      "destructiveHint": false,
-      "openWorldHint": false
+      "destructiveHint": true,
+      "openWorldHint": false,
+      "title": "Change a question",
+      "idempotentHint": true
     },
     "execution": {
       "taskSupport": "forbidden"
@@ -1895,6 +1947,7 @@
   },
   {
     "name": "remove_question",
+    "title": "Remove a question",
     "description": "Remove one question from one of the teacher's sets. Returns the whole set as it is now.",
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -1912,7 +1965,8 @@
     "annotations": {
       "readOnlyHint": false,
       "destructiveHint": true,
-      "openWorldHint": false
+      "openWorldHint": false,
+      "title": "Remove a question"
     },
     "execution": {
       "taskSupport": "forbidden"
@@ -1928,6 +1982,7 @@
   },
   {
     "name": "share_question_set",
+    "title": "Share a question set",
     "description": "Share one of the teacher's question sets with a link (anyone with it can copy the set into their own account), or make it private again. The answer has the share_link to send.",
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -1955,7 +2010,8 @@
     "annotations": {
       "readOnlyHint": false,
       "destructiveHint": false,
-      "openWorldHint": false
+      "openWorldHint": false,
+      "title": "Share a question set"
     },
     "execution": {
       "taskSupport": "forbidden"
@@ -1971,6 +2027,7 @@
   },
   {
     "name": "copy_question_set",
+    "title": "Copy a shared question set",
     "description": "Copy a shared question set into the teacher's own sets, from the code at the end of its share link. The copy is theirs to change, and names the original.",
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -1989,7 +2046,8 @@
     "annotations": {
       "readOnlyHint": false,
       "destructiveHint": false,
-      "openWorldHint": false
+      "openWorldHint": false,
+      "title": "Copy a shared question set"
     },
     "execution": {
       "taskSupport": "forbidden"
@@ -2005,6 +2063,7 @@
   },
   {
     "name": "delete_question_set",
+    "title": "Delete a question set",
     "description": "Delete one of the teacher's question sets and its questions. Ask the teacher first: this can't be undone. Copies other teachers made stay.",
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -2022,7 +2081,8 @@
     "annotations": {
       "readOnlyHint": false,
       "destructiveHint": true,
-      "openWorldHint": false
+      "openWorldHint": false,
+      "title": "Delete a question set"
     },
     "execution": {
       "taskSupport": "forbidden"
@@ -2030,6 +2090,7 @@
   },
   {
     "name": "start_game",
+    "title": "Start a game",
     "description": "Start a game so the class can play a quiz or walk a tour on their phones: answers a 6-character code and a play_link (students open it, or go to /play and type the code; no accounts) and a results_link for the teacher (a QR code to show the class, and live results). Each quiz of a set is its own game. Players' names and answers are kept with the game.",
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -2074,7 +2135,8 @@
     "annotations": {
       "readOnlyHint": false,
       "destructiveHint": false,
-      "openWorldHint": false
+      "openWorldHint": false,
+      "title": "Start a game"
     },
     "execution": {
       "taskSupport": "forbidden"
@@ -2082,6 +2144,7 @@
   },
   {
     "name": "get_game_results",
+    "title": "Show game results",
     "description": "How a game is going: every player (the name they typed), with points and questions answered for a quiz, or places reached and written answers for a tour.",
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -2099,7 +2162,8 @@
     },
     "annotations": {
       "readOnlyHint": true,
-      "openWorldHint": false
+      "openWorldHint": false,
+      "title": "Show game results"
     },
     "execution": {
       "taskSupport": "forbidden"
@@ -2107,6 +2171,7 @@
   },
   {
     "name": "get_marking_guide",
+    "title": "Show the marking guide",
     "description": "The rules for marking General English writing on this server (CEFR levels, four areas, every mistake). Read this before marking essays.",
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -2115,7 +2180,8 @@
     },
     "annotations": {
       "readOnlyHint": true,
-      "openWorldHint": false
+      "openWorldHint": false,
+      "title": "Show the marking guide"
     },
     "execution": {
       "taskSupport": "forbidden"
@@ -2123,6 +2189,7 @@
   },
   {
     "name": "mark_essay",
+    "title": "Mark an essay",
     "description": "Mark one student's essay with this server's AI marker (generic CEFR rules unless the server's owner set their own). Returns the feedback (level, the four areas, corrections, next steps) in the shape save_marked_essays takes (save it with marked_by \"school_marker\"). Nothing is saved. Uses the teacher's daily AI allowance; the same essay with the same settings again gives back the earlier result for free (reused: true).",
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -2169,7 +2236,8 @@
     },
     "annotations": {
       "readOnlyHint": true,
-      "openWorldHint": true
+      "openWorldHint": true,
+      "title": "Mark an essay"
     },
     "execution": {
       "taskSupport": "forbidden"
@@ -2177,6 +2245,7 @@
   },
   {
     "name": "list_class_sets",
+    "title": "List marked class sets",
     "description": "The teacher's class sets of marked writing, newest first. Optionally only one class's.",
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -2197,7 +2266,8 @@
     },
     "annotations": {
       "readOnlyHint": true,
-      "openWorldHint": false
+      "openWorldHint": false,
+      "title": "List marked class sets"
     },
     "execution": {
       "taskSupport": "forbidden"
@@ -2205,6 +2275,7 @@
   },
   {
     "name": "get_class_set",
+    "title": "Show a marked class set",
     "description": "One class set: each student's level, area levels, summary and number of corrections.",
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -2221,7 +2292,8 @@
     },
     "annotations": {
       "readOnlyHint": true,
-      "openWorldHint": false
+      "openWorldHint": false,
+      "title": "Show a marked class set"
     },
     "execution": {
       "taskSupport": "forbidden"
@@ -2237,6 +2309,7 @@
   },
   {
     "name": "save_marked_essays",
+    "title": "Save marked essays",
     "description": "Save essays you have marked (following get_marking_guide, or from mark_essay) as a new class set for one of the teacher's General English classes. Each essay's text must be exactly what the student wrote, and every correction's \"original\" must be copied exactly from it.",
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -2530,7 +2603,8 @@
     "annotations": {
       "readOnlyHint": false,
       "destructiveHint": false,
-      "openWorldHint": false
+      "openWorldHint": false,
+      "title": "Save marked essays"
     },
     "execution": {
       "taskSupport": "forbidden"
@@ -2546,6 +2620,7 @@
   },
   {
     "name": "add_marked_essays",
+    "title": "Add marked essays",
     "description": "Add more marked essays (for example students who handed in late) to an existing class set.",
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -2797,7 +2872,8 @@
     "annotations": {
       "readOnlyHint": false,
       "destructiveHint": false,
-      "openWorldHint": false
+      "openWorldHint": false,
+      "title": "Add marked essays"
     },
     "execution": {
       "taskSupport": "forbidden"

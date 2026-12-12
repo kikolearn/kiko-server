@@ -5,6 +5,9 @@ What changed in each release. Releases are tags `vX.Y.Z`; each has binaries and 
 
 ## Unreleased
 
+- **Tool titles and hints:** every tool has a plain title ("Make a walking tour", "Delete a quiz set" ...) for
+  assistants that list tools (Le Chat / Vibe asks per tool); `change_question` and `update_question_set` are now
+  marked as changing existing data. Le Chat steps say how to allow all tools at once.
 - **"Allow access?" page** names the assistant ("Allow Le Chat / Vibe (Mistral) to use your Kiko account?") when the
   sign-in goes back to a known assistant's site, explains the technical app name, and says to tap Allow.
   `/teach/assistants` says up front that every assistant shows this page.

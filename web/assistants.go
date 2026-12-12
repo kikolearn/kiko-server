@@ -45,7 +45,7 @@ var ASSISTANTS = []Assistant{
 	{Name: "Le Chat / Vibe (Mistral)", Group: FREE, Plans: "Free, Pro and Student.",
 		Source: "https://help.mistral.ai/en/articles/393572-configuring-a-custom-connector",
 		Link:   "https://chat.mistral.ai", Where: "Web app → Context → Connectors → Connect → Add connector → Custom; name it Kiko, paste the address, save. In a chat: + → Connectors (older menus: Intelligence → Connectors → + Add connector → Custom MCP connector)",
-		Note: "Start your request with “Use Kiko to …”.", Checked: "Dec 2026"},
+		Note: "Vibe asks before each Kiko action that changes something. To stop that: Context → Connectors → Kiko → Tools, and switch the drop-down at the top of the list (it says “Ask”) to allow, which sets all of them at once. Start your request with “Use Kiko to …”.", Checked: "Dec 2026"},
 	{Name: "ChatGPT", Group: PAID, Plans: "Paid plans (Plus, Pro; Business and Enterprise: an admin may need to allow it). Not Free or Go.",
 		Source: "https://help.openai.com/en/articles/12584461-developer-mode-and-mcp-connectors",
 		Link:   "https://chatgpt.com/plugins", Where: "Plugins → + → Add custom MCP server. Fill in only: Name = Kiko, Server URL = the address, Authentication = OAuth; leave the rest; tick “I understand and want to continue”; Create as a plugin (older menus: Settings → Apps → Developer mode)",
