@@ -5,6 +5,7 @@ What changed in each release. Releases are tags `vX.Y.Z`; each has binaries and 
 
 ## Unreleased
 
+- **Gemini** on `/teach/assistants`: works on free personal accounts; steps are Menu ☰ → Connectors → + Custom.
 - **Question set pages:** `/question-sets/{id}` (the teacher's set: questions, follow-ups, share link, "Show on the
   board") and `/question-sets/shared/{code}` (anyone with a share link; teachers copy it with one tap). The links the
   question set tools give back went to pages this server didn't have ("no_such_route").
