@@ -15,7 +15,7 @@ What changed in each release. Releases are tags `vX.Y.Z`; each has binaries and 
   real ones).
 - **`/teach/assistants` grouped:** "Works on a free account" (Claude, Gemini, Grok, Le Chat), "Needs a paid plan"
   (ChatGPT, Perplexity, Microsoft 365 Copilot), "For developers"; each with a link to the official page about plans
-  and the plan it was tested on. Grok: + in the chat box → Add connector.
+  and the plan it was tested on. Grok: + in the chat box → Add connector → (bottom of the list) Create custom connector.
 - **Assistants pick Kiko for tours:** the server instructions and `create_tour` say to save any class walking tour
   with these tools, not a maps tool (Gemini used Google Maps until told). Gemini tips on `/teach/assistants`: start
   with "Using Classroom Tools," and tap "Always allow".
