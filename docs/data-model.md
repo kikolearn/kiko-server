@@ -37,7 +37,7 @@ Every one of these is **own rows only, teachers only**: a row belongs to the tea
 
 | Table | What it holds | Rules |
 | --- | --- | --- |
-| `games` | A started quiz or tour: random 6-letter code, which quiz or tour, closing time, locked | The teacher who started it. They may only close or lock it; it must play their own quiz or tour; open at most 14 days |
+| `games` | A started quiz or tour: random 6-letter code, which quiz or tour, closing time, locked | The teacher who started it. They may only close or lock it; it must play their own quiz or tour; open at most 14 days (a showcase game never closes) |
 | `players` | A name and the SHA-256 of the player's secret (the secret itself is only in their cookie) | The game's teacher reads and may remove them |
 | `quiz_answers`, `tour_visits`, `tour_answers` | What each player answered or reached | The game's teacher reads |
 
@@ -45,6 +45,14 @@ Players reach games only through `play_game`, `play_join`, `play_quiz`, `play_an
 `play_ranking`, `play_tour`, `play_reach_stop` and `play_answer_task` (security definer
 functions). They check the player's secret on every call, never show an answer before it is
 given or a code word before a stop is reached, and limit joins (300 a game, 60 a minute).
+
+## Showcase
+
+| Table | What it holds | Rules |
+| --- | --- | --- |
+| `showcase` | Hand-picked items: link name (slug), kind, title, its never-closing game or public question set | Nobody reads it directly. Admins add and remove through `kiko_showcase_add` / `kiko_showcase_remove` (they copy the item into `server_settings.showcase_owner`'s account); anyone reads `showcase_list` / `showcase_item` |
+
+A showcase game has no 300-player limit; its players are deleted after 30 days.
 
 ## Tested
 

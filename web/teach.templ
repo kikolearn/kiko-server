@@ -315,6 +315,9 @@ templ QuizSetPage(teacher string, v QuizSetView) {
 		for level, grammar := range v.Grammar {
 			<p class="small"><span class="pill">{ level }</span> { grammar }</p>
 		}
+		if v.CanShowcase {
+			@ShowcaseCard("quiz", v.ID)
+		}
 		for _, q := range v.Quizzes {
 			<div class="card stack">
 				<div class="row">
@@ -394,6 +397,9 @@ templ QuestionSetPage(teacher string, v QuestionSetView) {
 		if v.CopiedFrom != "" {
 			<p class="small muted">Copied from “{ v.CopiedFrom }”.</p>
 		}
+		if v.CanShowcase {
+			@ShowcaseCard("question_set", v.ID)
+		}
 		if len(v.Questions) > 0 {
 			<a class="button wide" href={ templ.SafeURL("/teach/board/" + v.ID) }>▶ Show on the board</a>
 		}
@@ -445,6 +451,9 @@ templ TourTeachPage(teacher string, v TourView) {
 		<p class="muted">{ v.Level } · meet at { v.MeetingName } · groups visit { strconv.Itoa(v.Aim) } of { strconv.Itoa(len(v.Stops)) } places</p>
 		if v.Description != "" {
 			<p>{ v.Description }</p>
+		}
+		if v.CanShowcase {
+			@ShowcaseCard("tour", v.ID)
 		}
 		<div class="card">
 			@StartForm("tour", v.ID, 0, "▶ Start this tour")
@@ -772,5 +781,115 @@ templ AssistantsPage(list []Assistant, mcpURL string) {
 			}
 		}
 		<p class="small muted">Last checked: December 2026.</p>
+	}
+}
+
+// ShowcaseCard: "Add to showcase" on an admin's quiz set, tour or question set.
+templ ShowcaseCard(kind, id string) {
+	<div class="card promo stack">
+		<strong>⭐ Add to the showcase</strong>
+		<p class="small muted">This copies it into the Kiko showcase. It stays for good, and anyone can play it from a link that never closes. Your own copy doesn't change.</p>
+		<form method="post" action="/teach/showcase">
+			<input type="hidden" name="kind" value={ kind }/>
+			<input type="hidden" name="id" value={ id }/>
+			<button class="wide star" type="submit">⭐ Add to showcase</button>
+		</form>
+	</div>
+}
+
+func showcaseKindLabel(kind string) string {
+	switch kind {
+	case "tour":
+		return "Tour"
+	case "question_set":
+		return "Speaking questions"
+	}
+	return "Quiz"
+}
+
+func showcaseIcon(kind string) string {
+	switch kind {
+	case "tour":
+		return "🗺️"
+	case "question_set":
+		return "💬"
+	}
+	return "❓"
+}
+
+func showcaseSize(i ShowcaseItem) string {
+	switch i.Kind {
+	case "tour":
+		return strconv.Itoa(i.Size) + " stops"
+	case "question_set":
+		return strconv.Itoa(i.Size) + " questions"
+	}
+	return strconv.Itoa(i.Size) + " questions"
+}
+
+templ showcaseFilter(current, kind, label string) {
+	if current == kind {
+		<a class="pill chosen" href={ templ.SafeURL("/showcase?kind=" + kind) }>{ label }</a>
+	} else {
+		<a class="pill" href={ templ.SafeURL("/showcase?kind=" + kind) }>{ label }</a>
+	}
+}
+
+// ShowcasePage: /showcase, open to anyone.
+templ ShowcasePage(teacher string, v ShowcaseView) {
+	@Layout(Page{Title: "Kiko showcase", Teacher: teacher, Description: "Hand-picked quizzes, tours and speaking questions. Play on your own, no sign-in."}) {
+		<h1>Try something we like</h1>
+		<p class="muted">Hand-picked quizzes, tours and speaking questions. Play on your own, no sign-in.</p>
+		if v.Added != "" {
+			<div class="status ok stack">
+				<p style="margin:0">⭐ Added. Its link never closes:</p>
+				@CopyBox(v.BaseURL + "/s/" + v.Added)
+			</div>
+		}
+		<div class="row small">
+			if v.Kind == "" {
+				<a class="pill chosen" href="/showcase">All</a>
+			} else {
+				<a class="pill" href="/showcase">All</a>
+			}
+			@showcaseFilter(v.Kind, "quiz", "Quizzes")
+			@showcaseFilter(v.Kind, "tour", "Tours")
+			@showcaseFilter(v.Kind, "question_set", "Speaking")
+		</div>
+		if len(v.Items) == 0 {
+			<p class="muted">Nothing here yet.</p>
+		}
+		for _, i := range v.Items {
+			<div class="card showcase-item">
+				<a class="showcase-link" href={ templ.SafeURL("/s/" + i.Slug) }>
+					<span class="icon">{ showcaseIcon(i.Kind) }</span>
+					<span>
+						<strong>{ i.Title }</strong>
+						<br/>
+						<span class="small muted">
+							{ showcaseKindLabel(i.Kind) } · { showcaseSize(i) }
+							if i.Level != "" {
+								{ " · " + i.Level }
+							}
+						</span>
+						if i.Summary != "" {
+							<br/>
+							<span class="small muted">{ i.Summary }</span>
+						}
+					</span>
+				</a>
+				if v.Admin {
+					<details class="small">
+						<summary>Link and remove (admins)</summary>
+						@CopyBox(v.BaseURL + "/s/" + i.Slug)
+						<form method="post" action={ templ.SafeURL("/teach/showcase/" + i.Slug + "/remove") } style="margin-top:8px">
+							<button class="secondary" type="submit">Remove from the showcase</button>
+						</form>
+						<p class="muted">Removing deletes the showcase copy and its scores; posted links stop working. Your own copy stays.</p>
+					</details>
+				}
+			</div>
+		}
+		<p class="small muted" style="text-align:center">Teachers: <a href="/teach/sign-up">make your own with your AI assistant →</a></p>
 	}
 }

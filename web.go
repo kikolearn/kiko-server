@@ -85,6 +85,10 @@ func newPages(cfg Config) *Pages {
 	p.mux.HandleFunc("GET /play", p.codePage)
 	p.mux.HandleFunc("POST /play", p.findGame)
 	p.mux.HandleFunc("GET /play/{code}", p.goToGame)
+	p.mux.HandleFunc("GET /showcase", p.showcase)
+	p.mux.HandleFunc("GET /s/{slug}", p.showcaseLink)
+	p.mux.HandleFunc("POST /teach/showcase", p.teacher(p.addToShowcase))
+	p.mux.HandleFunc("POST /teach/showcase/{slug}/remove", p.teacher(p.removeFromShowcase))
 	p.mux.HandleFunc("POST /play/{kind}/{code}/join", p.join)
 	p.mux.HandleFunc("GET /play/quiz/{code}", p.quiz)
 	p.mux.HandleFunc("POST /play/quiz/{code}/answer", p.answerQuiz)
@@ -326,7 +330,7 @@ func (p *Pages) join(w http.ResponseWriter, r *http.Request) {
 	secret := randomSecret()
 	var playerID string
 	if err := p.anon(r.Context()).RPC("play_join", Row{"p_code": code, "p_name": name, "p_secret": secret}, &playerID); err != nil {
-		render(w, r, 200, web.JoinPage(gameInfo(game), name, errorText(r.Context(), err)))
+		render(w, r, 200, web.JoinPage(p.joinInfo(r.Context(), game), name, errorText(r.Context(), err)))
 		return
 	}
 	closes := parseTime(game["closes_at"])
@@ -376,14 +380,14 @@ func (p *Pages) quiz(w http.ResponseWriter, r *http.Request) {
 			seeOther(w, r, "/play/quiz/"+code)
 			return
 		}
-		render(w, r, 200, web.JoinPage(gameInfo(game), "", ""))
+		render(w, r, 200, web.JoinPage(p.joinInfo(r.Context(), game), "", ""))
 		return
 	}
 	var played playedQuiz
 	if err := p.anon(r.Context()).RPC("play_quiz", Row{"p_player_id": id, "p_secret": secret}, &played); err != nil {
 		if isCode(err, "not_signed_in") {
 			p.forgetPlayer(w, code)
-			render(w, r, 200, web.JoinPage(gameInfo(game), "", ""))
+			render(w, r, 200, web.JoinPage(p.joinInfo(r.Context(), game), "", ""))
 			return
 		}
 		p.failed(w, r, err)
@@ -623,14 +627,14 @@ func (p *Pages) tour(w http.ResponseWriter, r *http.Request) {
 	}
 	id, secret, ok := p.playerOf(r, code)
 	if !ok {
-		render(w, r, 200, web.JoinPage(gameInfo(game), "", ""))
+		render(w, r, 200, web.JoinPage(p.joinInfo(r.Context(), game), "", ""))
 		return
 	}
 	view, err := p.tourView(r.Context(), game, id, secret, "", "")
 	if err != nil {
 		if isCode(err, "not_signed_in") {
 			p.forgetPlayer(w, code)
-			render(w, r, 200, web.JoinPage(gameInfo(game), "", ""))
+			render(w, r, 200, web.JoinPage(p.joinInfo(r.Context(), game), "", ""))
 			return
 		}
 		p.failed(w, r, err)

@@ -10,6 +10,8 @@ var PublicDemo bool
 type Page struct {
 	Title   string
 	Teacher string // the signed-in teacher's name ("" on player pages)
+	// For link previews (WhatsApp, X ...): one line about the page. Empty = no preview tags.
+	Description string
 }
 
 // ---- Players -------------------------------------------------------------------------------
@@ -20,6 +22,7 @@ type GameInfo struct {
 	Kind          string // "quiz" or "tour"
 	Title         string
 	QuestionCount int
+	ShareLink     string // a showcase game: its link that never closes
 }
 
 type Question struct {
@@ -203,10 +206,11 @@ type TeacherQuiz struct {
 }
 
 type QuizSetView struct {
-	ID      string
-	Name    string
-	Grammar map[string]string
-	Quizzes []TeacherQuiz
+	CanShowcase bool // an admin: show "Add to showcase"
+	ID          string
+	Name        string
+	Grammar     map[string]string
+	Quizzes     []TeacherQuiz
 }
 
 type TeacherStop struct {
@@ -220,6 +224,7 @@ type TeacherStop struct {
 }
 
 type TourView struct {
+	CanShowcase bool // an admin: show "Add to showcase"
 	ID          string
 	Title       string
 	Description string
@@ -335,15 +340,16 @@ type SetQuestionView struct {
 
 // QuestionSetView is the teacher's own view of a question set (/question-sets/{id}).
 type QuestionSetView struct {
-	ID         string
-	Name       string
-	Purpose    string
-	Levels     string
-	Sharing    string // private, link or public
-	ShareLink  string
-	CopiedFrom string
-	Pick       bool // someone else's public set
-	Questions  []SetQuestionView
+	CanShowcase bool // an admin: show "Add to showcase"
+	ID          string
+	Name        string
+	Purpose     string
+	Levels      string
+	Sharing     string // private, link or public
+	ShareLink   string
+	CopiedFrom  string
+	Pick        bool // someone else's public set
+	Questions   []SetQuestionView
 }
 
 // SharedSetView is a set opened from a share link (/question-sets/shared/{code}).
@@ -355,4 +361,24 @@ type SharedSetView struct {
 	Owner     string
 	CanCopy   bool // a teacher is signed in
 	Questions []SetQuestionView
+}
+
+// ---- Showcase ------------------------------------------------------------------------------
+
+// ShowcaseItem is one hand-picked quiz, tour or question set on /showcase.
+type ShowcaseItem struct {
+	Slug    string
+	Kind    string // quiz, tour, question_set
+	Title   string
+	Summary string
+	Level   string
+	Size    int // questions or stops
+}
+
+type ShowcaseView struct {
+	Kind    string // the chosen filter: "", quiz, tour, question_set
+	Items   []ShowcaseItem
+	Admin   bool   // may remove items
+	Added   string // the link name just added (a "done" note)
+	BaseURL string // this server's address, for the links to copy
 }

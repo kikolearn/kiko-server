@@ -5,6 +5,12 @@ What changed in each release. Releases are tags `vX.Y.Z`; each has binaries and 
 
 ## Unreleased
 
+- **Showcase:** an admin taps "⭐ Add to showcase" on a quiz set, tour or question set. The server copies it into the
+  showcase owner's account (`server_settings.showcase_owner`, else the admin), so changing or deleting the original
+  never breaks a posted link. `/showcase` lists them for anyone; `/s/{name}` (e.g. `/s/bruno-latour-c1`) opens one: a
+  quiz or tour game that never closes (`games.showcase`), or a question set's shared page (it becomes a public set).
+  Everyone plays on their own and shares one scoreboard; a taken name gets a number ("Mai 2"); players are deleted
+  after 30 days. Play pages have link-preview tags. Migration `20261212200000_showcase.sql`.
 - **Treasure hunt tours** (tools version 10): new tours show one stop at a time (`in_order`, default true; tours
   saved before keep letting groups choose). In the web player a group sees only the stops it reached and the next
   one, and can't reach a later stop first. Stop tasks can ask for N full sentences (`sentences`, 1-3): the player
