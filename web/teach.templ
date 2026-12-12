@@ -731,9 +731,9 @@ templ AssistantsPage(list []Assistant, mcpURL string) {
 					<div class="row">
 						<strong>{ a.Name }</strong>
 						if a.TestedOn != "" {
-							<span class="pill tested">✓ Tested ({ a.TestedOn })</span>
+							<span class="pill tested">✓ Verified ({ a.TestedOn })</span>
 						} else {
-							<span class="pill">Not tested yet</span>
+							<span class="pill">Supported (not yet verified by us)</span>
 						}
 					</div>
 					<p class="small">
@@ -743,7 +743,14 @@ templ AssistantsPage(list []Assistant, mcpURL string) {
 						}
 					</p>
 					<p class="small"><strong>Where:</strong> { a.Where }</p>
-					@CopyBox(mcpURL)
+					if a.Setup != "" {
+						<div class="copy-box">
+							<pre class="small" style="margin:0;white-space:pre-wrap">{ SetupFor(a, mcpURL) }</pre>
+							<button type="button" class="secondary" data-copy={ SetupFor(a, mcpURL) }>Copy</button>
+						</div>
+					} else {
+						@CopyBox(mcpURL)
+					}
 					if a.Note != "" {
 						<p class="small muted">{ a.Note }</p>
 					}

@@ -159,7 +159,7 @@ func TestTeachHomeSteps(t *testing.T) {
 			t.Errorf("%s has no heading (%q)", a.Name, a.Group)
 		}
 	}
-	if page := render(t, AssistantsPage(ASSISTANTS, "https://kiko.example/mcp")); !strings.Contains(page, "claude.ai/plugins") || !strings.Contains(page, "Gemini") || !strings.Contains(page, "Works on a free account") || strings.Count(page, `data-copy="https://kiko.example/mcp"`) < len(ASSISTANTS) {
+	if page := render(t, AssistantsPage(ASSISTANTS, "https://kiko.example/mcp")); !strings.Contains(page, "claude.ai/plugins") || !strings.Contains(page, "Gemini") || !strings.Contains(page, "Works on a free account") || strings.Count(page, "https://kiko.example/mcp") < len(ASSISTANTS) || !strings.Contains(page, "claude mcp add --transport http kiko https://kiko.example/mcp") {
 		t.Error("assistants page should list Claude's link and Gemini")
 	}
 }

@@ -1,5 +1,7 @@
 package web
 
+import "strings"
+
 // Which AI assistants can use Kiko (a remote MCP server with OAuth sign-in), on which plans, and
 // where to add it. Menus move often: Checked says when each line was last looked at, and Tested
 // whether someone has really connected that assistant to Kiko.
@@ -13,13 +15,14 @@ type Assistant struct {
 	Where    string // the menu names, for when the link doesn't open the right page
 	Note     string
 	TestedOn string // the plan we connected it to Kiko on and made something for real; "" = not yet
+	Setup    string // power users: a command or config to copy; {URL} becomes the connector address
 	Checked  string
 }
 
 const (
 	FREE       = "Works on a free account"
 	PAID       = "Needs a paid plan"
-	DEVELOPERS = "For developers"
+	DEVELOPERS = "For power users"
 )
 
 // ASSISTANT_GROUPS: the headings on /teach/assistants, in order.
@@ -51,9 +54,21 @@ var ASSISTANTS = []Assistant{
 	{Name: "Microsoft 365 Copilot", Group: PAID, Plans: "Work and school accounts with a Copilot licence; your IT admin adds it.",
 		Link: "https://admin.microsoft.com", Where: "(admin) Copilot → Connectors → Create a new connector → Connect to MCP server",
 		Note: "Not the free personal Copilot app.", Checked: "Dec 2026"},
-	{Name: "VS Code, Cursor, Claude Code", Group: DEVELOPERS, Plans: "Any MCP client that can add a remote (HTTP) server with OAuth.",
-		Where: "Add the address as a remote MCP server; it opens Kiko's sign-in page in your browser.", Checked: "Dec 2026"},
+	{Name: "Claude Code", Group: DEVELOPERS, Plans: "Any Claude plan. A Kiko connector you added on claude.ai already shows up in Claude Code when you use the same account.",
+		Source: "https://code.claude.com/docs/en/mcp",
+		Where:  "Run this in a terminal, then type /mcp in Claude Code and choose Kiko to sign in.",
+		Setup:  "claude mcp add --transport http kiko {URL}", Checked: "Dec 2026"},
+	{Name: "VS Code (GitHub Copilot agent mode)", Group: DEVELOPERS, Plans: "Any Copilot plan, including Copilot Free.",
+		Source: "https://code.visualstudio.com/docs/copilot/reference/mcp-configuration",
+		Where:  "Put this in .vscode/mcp.json (one project) or your user mcp.json (Command Palette → MCP: Open User Configuration). VS Code opens Kiko's sign-in page in your browser the first time.",
+		Setup:  "{\n  \"servers\": {\n    \"kiko\": { \"type\": \"http\", \"url\": \"{URL}\" }\n  }\n}", Checked: "Dec 2026"},
+	{Name: "Cursor", Group: DEVELOPERS, Plans: "Any plan.",
+		Where: "Put this in ~/.cursor/mcp.json (all projects) or .cursor/mcp.json (one project), then Settings → MCP → Kiko → Connect to sign in.",
+		Setup: "{\n  \"mcpServers\": {\n    \"kiko\": { \"url\": \"{URL}\" }\n  }\n}", Checked: "Dec 2026"},
 }
+
+// SetupFor: the assistant's command or config with this server's connector address in it.
+func SetupFor(a Assistant, mcpURL string) string { return strings.ReplaceAll(a.Setup, "{URL}", mcpURL) }
 
 // AssistantsIn: the assistants under one heading, in list order.
 func AssistantsIn(list []Assistant, group string) []Assistant {
