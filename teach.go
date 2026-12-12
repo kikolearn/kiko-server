@@ -179,7 +179,7 @@ func (p *Pages) signInPage(w http.ResponseWriter, r *http.Request) {
 
 // assistantsPage: which AI assistants can use Kiko, on which plans, with links (no sign-in needed).
 func (p *Pages) assistantsPage(w http.ResponseWriter, r *http.Request) {
-	render(w, r, 200, web.AssistantsPage(web.ASSISTANTS))
+	render(w, r, 200, web.AssistantsPage(web.ASSISTANTS, p.cfg.PublicURL+"/mcp"))
 }
 
 func (p *Pages) signUpPage(w http.ResponseWriter, r *http.Request) {

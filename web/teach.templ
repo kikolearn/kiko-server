@@ -715,11 +715,15 @@ templ AssistantStatus(st HomeStatus) {
 
 // ---- Which assistants work (public) -----------------------------------------------------------
 
-templ AssistantsPage(list []Assistant) {
+templ AssistantsPage(list []Assistant, mcpURL string) {
 	@Layout(Page{Title: "Which AI assistants work with Kiko"}) {
 		<p><a href="/teach">← Back</a></p>
 		<h1>Which AI assistants work with Kiko</h1>
 		<p class="muted">Any assistant that can add a “custom connector” (a remote MCP server) with sign-in works. Plans and menus change often: tell us at <a href="mailto:hello@kikolearning.com">hello@kikolearning.com</a> when something here is wrong.</p>
+		<div class="card stack">
+			<p class="small"><strong>Your connector address</strong> (paste it when your assistant asks for a URL)</p>
+			@CopyBox(mcpURL)
+		</div>
 		for _, group := range ASSISTANT_GROUPS {
 			<h2>{ group }</h2>
 			for _, a := range AssistantsIn(list, group) {
@@ -739,6 +743,7 @@ templ AssistantsPage(list []Assistant) {
 						}
 					</p>
 					<p class="small"><strong>Where:</strong> { a.Where }</p>
+					@CopyBox(mcpURL)
 					if a.Note != "" {
 						<p class="small muted">{ a.Note }</p>
 					}
