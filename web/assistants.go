@@ -22,7 +22,7 @@ type Assistant struct {
 const (
 	FREE       = "Works on a free account"
 	PAID       = "Needs a paid plan"
-	DEVELOPERS = "For power users"
+	DEVELOPERS = "For developers"
 )
 
 // ASSISTANT_GROUPS: the headings on /teach/assistants, in order.
@@ -59,18 +59,12 @@ var ASSISTANTS = []Assistant{
 		Source: "https://code.claude.com/docs/en/mcp",
 		Where:  "Run this in a terminal, then type /mcp in Claude Code and choose Kiko to sign in.",
 		Setup:  "claude mcp add --transport http kiko {URL}", Checked: "Dec 2026"},
-	{Name: "VS Code (GitHub Copilot agent mode)", Group: DEVELOPERS, Plans: "Any Copilot plan, including Copilot Free.",
+	{Name: "VS Code (Copilot agent mode)", Group: DEVELOPERS, Plans: "Any Copilot plan, including Copilot Free.",
 		Source: "https://code.visualstudio.com/docs/copilot/reference/mcp-configuration",
-		Where: "Copilot is built into VS Code now: don't install anything. " +
-			"1. Restart VS Code if it asks you to (to finish an update). " +
-			"2. Click Sign In (top right) and sign in with GitHub. Without a Copilot plan you get Copilot Free. " +
-			"3. If chat still says it's off, or Extensions says GitHub Copilot Chat is “disabled globally by the user”: open Settings (Ctrl+, / Mac: Cmd+,), search “disable AI features” and untick it; or in Extensions click the gear next to GitHub Copilot Chat → Enable. " +
-			"4. Press Ctrl+Shift+P (Mac: Cmd+Shift+P), type “MCP: Add Server” and press Enter. Choose HTTP, paste the address below, name it Kiko, and choose Global. " +
-			"5. Your browser opens Kiko's sign-in: sign in and tap Allow (if it doesn't, Ctrl+Shift+P → “MCP: List Servers” → Kiko → Start or Authenticate). " +
-			"6. Open the chat (Ctrl+Alt+I, Mac: Ctrl+Cmd+I), pick Agent, and type “Use Kiko to …”.",
-		Note: "Prefer a file? Put {\"servers\": {\"kiko\": {\"type\": \"http\", \"url\": \"<the address>\"}}} in .vscode/mcp.json.", Checked: "Dec 2026"},
+		Where:  "Add the address as an HTTP MCP server (Command Palette → MCP: Add Server), or put this in .vscode/mcp.json.",
+		Setup:  "{\n  \"servers\": {\n    \"kiko\": { \"type\": \"http\", \"url\": \"{URL}\" }\n  }\n}", Checked: "Dec 2026"},
 	{Name: "Cursor", Group: DEVELOPERS, Plans: "Any plan.",
-		Where: "Put this in ~/.cursor/mcp.json (all projects) or .cursor/mcp.json (one project), then Settings → MCP → Kiko → Connect to sign in.",
+		Where: "Put this in ~/.cursor/mcp.json, then Settings → MCP → Kiko → Connect.",
 		Setup: "{\n  \"mcpServers\": {\n    \"kiko\": { \"url\": \"{URL}\" }\n  }\n}", Checked: "Dec 2026"},
 }
 

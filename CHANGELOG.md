@@ -5,8 +5,8 @@ What changed in each release. Releases are tags `vX.Y.Z`; each has binaries and 
 
 ## Unreleased
 
-- **VS Code steps** for beginners: Copilot is built in (Sign In, turn AI features back on if they are off), then
-  Command Palette → MCP: Add Server → paste the address.
+- **"For developers"** on `/teach/assistants`: one line on adding the address to any MCP client, plus the Claude Code
+  command and VS Code / Cursor config to copy.
 - **Tool titles and hints:** every tool has a plain title ("Make a walking tour", "Delete a quiz set" ...) for
   assistants that list tools (Le Chat / Vibe asks per tool); `change_question` and `update_question_set` are now
   marked as changing existing data. Le Chat steps say how to allow all tools at once.
@@ -22,7 +22,7 @@ What changed in each release. Releases are tags `vX.Y.Z`; each has binaries and 
   plays the example tour: in the compose check with pretend tiles, and every night against the public demo with
   real ones).
 - **`/teach/assistants` grouped:** "Works on a free account" (Claude, Gemini, Grok, Le Chat / Vibe), "Needs a paid plan"
-  (ChatGPT, Perplexity, Microsoft 365 Copilot), "For power users" (Claude Code command, VS Code and Cursor `mcp.json` to copy, with the address filled in), with the connector address and a Copy button at the top and in each one; each with a link to the official page about plans
+  (ChatGPT, Perplexity, Microsoft 365 Copilot), "For developers" (Claude Code command, VS Code and Cursor `mcp.json` to copy, with the address filled in), with the connector address and a Copy button at the top and in each one; each with a link to the official page about plans
   and "✓ Verified (free plan / paid plan)" or "Supported (not yet verified by us)". Grok: + in the chat box → Add connector → (bottom of the list) Create custom connector.
 - **Assistants pick Kiko for tours:** the server instructions and `create_tour` say to save any class walking tour
   with these tools, not a maps tool (Gemini used Google Maps until told). The server now calls itself **Kiko** (was
