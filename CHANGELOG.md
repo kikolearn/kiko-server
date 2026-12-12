@@ -9,6 +9,7 @@ What changed in each release. Releases are tags `vX.Y.Z`; each has binaries and 
   such as Glama can check the server); tools need `KIKO_ACCESS_TOKEN`. Glama's build settings: `docs/glama.md`.
 - **MCP Registry workflow:** installs a fixed `mcp-publisher` version with retries (the v0.6.0 listing failed
   on 11 Dec 2026 because "latest" briefly had no files).
+- **Claude steps** on `/teach` and `/teach/assistants` follow Claude's new Plugins page (Plugins → Add ⌄ → Add custom connector), tested on the demo.
 
 - **Teacher home in three steps:** 1. start the example quiz (and open the student view in a new tab), 2. connect
   your AI assistant, with a status box that turns green by itself when the assistant signs in (and the page
