@@ -372,8 +372,19 @@ func toolFunc(ctx context.Context, cfg Config, caller *Caller, telemetry *Teleme
 		if problems := checkSchema("tool "+tool.Name, tool.InputSchema, args); len(problems) > 0 {
 			return toolError("Some of what you sent isn't right: " + strings.Join(problems, "; ")), nil
 		}
+		who := caller
+		if who == nil { // stdio mode (stdio.go): the caller comes from KIKO_ACCESS_TOKEN, checked each call
+			found, err := stdioCaller(ctx, cfg)
+			if err != nil {
+				if se, ok := asServiceError(err); ok {
+					return toolError(se.Message), nil
+				}
+				return toolError(STDIO_NOT_SIGNED_IN), nil
+			}
+			who = found
+		}
 		var card *Card
-		result, err := runCall(ctx, cfg, caller, telemetry, tool.Name, h.kind, []string{"mcp"}, func(c *Call) (any, error) {
+		result, err := runCall(ctx, cfg, who, telemetry, tool.Name, h.kind, []string{"mcp"}, func(c *Call) (any, error) {
 			result, err := h.run(args, c)
 			if err != nil || h.card == nil {
 				return result, err
