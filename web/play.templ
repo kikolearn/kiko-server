@@ -212,7 +212,7 @@ templ TourPage(t TourPlay) {
 		</div>
 		@templ.JSONScript("tour-places", tourPlaces(t))
 		<script src="/static/vendor/leaflet/leaflet.js"></script>
-		<script src="/static/tour.js"></script>
+		<script src={ asset("tour.js") }></script>
 	}
 }
 
@@ -347,7 +347,7 @@ func taskLabel(kind string) string {
 templ LivePage(v LiveView) {
 	@Layout(Page{Title: v.Title}) {
 		@LivePart(v)
-		<script src="/static/live.js" defer></script>
+		<script src={ asset("live.js") } defer></script>
 	}
 }
 
