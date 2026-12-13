@@ -37,7 +37,7 @@ Every one of these is **own rows only, teachers only**: a row belongs to the tea
 
 | Table | What it holds | Rules |
 | --- | --- | --- |
-| `games` | A started quiz or tour: random 6-letter code, which quiz or tour, closing time, locked | The teacher who started it. They may only close or lock it; it must play their own quiz or tour; open at most 14 days (a showcase game never closes) |
+| `games` | A started quiz or tour: random 6-letter code, which quiz or tour, closing time, locked; for a live quiz: `live`, `question_seconds` and where it is (`live_question`, `live_ends_at`, `live_revealed_at`, `live_paused`, `live_auto`) | The teacher who started it. They may only close or lock it; it must play their own quiz or tour; open at most 14 days (a showcase game never closes) |
 | `players` | A name and the SHA-256 of the player's secret (the secret itself is only in their cookie) | The game's teacher reads and may remove them |
 | `quiz_answers`, `tour_visits`, `tour_answers` | What each player answered or reached | The game's teacher reads |
 
@@ -45,6 +45,9 @@ Players reach games only through `play_game`, `play_join`, `play_quiz`, `play_an
 `play_ranking`, `play_tour`, `play_reach_stop` and `play_answer_task` (security definer
 functions). They check the player's secret on every call, never show an answer before it is
 given or a code word before a stop is reached, and limit joins (300 a game, 60 a minute).
+A live quiz uses `play_live` (what the phone shows; it also moves the game on when that is due)
+and refuses `play_quiz`, which would show questions that aren't open yet. The teacher's screen
+uses `kiko_live_board` and `kiko_live_control` (only for their own live games).
 
 ## Showcase
 

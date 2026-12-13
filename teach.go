@@ -504,7 +504,8 @@ func (p *Pages) startGame(w http.ResponseWriter, r *http.Request, t *Teacher) {
 	if err != nil {
 		hours = DEFAULT_GAME_HOURS
 	}
-	game, err := startGame(newUserDb(r.Context(), p.cfg, t.Token), p.cfg, r.FormValue("kind"), r.FormValue("id"), quiz, hours)
+	live := r.FormValue("pace") == "live"
+	game, err := startGame(newUserDb(r.Context(), p.cfg, t.Token), p.cfg, r.FormValue("kind"), r.FormValue("id"), quiz, hours, live, questionSeconds(r.FormValue("seconds")))
 	if err != nil {
 		p.failed(w, r, err)
 		return
@@ -564,6 +565,10 @@ func (p *Pages) game(w http.ResponseWriter, r *http.Request, t *Teacher) {
 		p.failed(w, r, err)
 		return
 	}
+	if view.Live && r.URL.Query().Get("part") != "1" {
+		p.liveBoard(w, r, t, view)
+		return
+	}
 	if isPart(r) {
 		render(w, r, 200, web.GameResults(view))
 		return
@@ -573,14 +578,14 @@ func (p *Pages) game(w http.ResponseWriter, r *http.Request, t *Teacher) {
 
 // gameResults: a game and how every player is doing, as the teacher sees it (RLS: their own only).
 func gameResults(db *UserDb, cfg Config, code string) (web.GameView, error) {
-	game, err := db.SelectOne("games", "id,code,kind,title,closes_at,locked,quiz_set_id,quiz,tour_id", Filters{"code": "eq." + code}, "game")
+	game, err := db.SelectOne("games", "id,code,kind,title,closes_at,locked,live,quiz_set_id,quiz,tour_id", Filters{"code": "eq." + code}, "game")
 	if err != nil {
 		return web.GameView{}, err
 	}
 	closes := parseTime(game["closes_at"])
 	view := web.GameView{
 		Code: code, Kind: str(game["kind"]), Title: str(game["title"]), PlayURL: playURL(cfg, code),
-		QRSVG: qrSVG(playURL(cfg, code)), Open: closes.After(time.Now()), Closes: closes, Locked: game["locked"] == true,
+		QRSVG: qrSVG(playURL(cfg, code)), Open: closes.After(time.Now()), Closes: closes, Locked: game["locked"] == true, Live: game["live"] == true,
 	}
 	if view.Kind == "quiz" {
 		questions, err := db.Select("quiz_questions", "id", Filters{"set_id": "eq." + str(game["quiz_set_id"]), "quiz": "eq." + str(game["quiz"])}, "")

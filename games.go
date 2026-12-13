@@ -9,8 +9,8 @@ import "strings"
 
 // startGame starts a game for one of the teacher's quizzes (kind "quiz", a set id and the quiz
 // number) or tours (kind "tour", a tour id), open for `hours`. Returns the game row plus its
-// play link.
-func startGame(db *UserDb, cfg Config, kind, id string, quiz, hours int) (Row, error) {
+// play link. live: everyone answers each question together (quizzes only), seconds a question.
+func startGame(db *UserDb, cfg Config, kind, id string, quiz, hours int, live bool, seconds int) (Row, error) {
 	if kind != "quiz" && kind != "tour" {
 		return nil, badInput(`kind must be "quiz" or "tour"`)
 	}
@@ -21,7 +21,7 @@ func startGame(db *UserDb, cfg Config, kind, id string, quiz, hours int) (Row, e
 		return nil, badInput("quiz must be the quiz's number in the set (1, 2, 3 ...)")
 	}
 	var game Row
-	if err := db.RPC("kiko_start_game", Row{"p_kind": kind, "p_id": id, "p_quiz": quiz, "p_hours": hours}, &game); err != nil {
+	if err := db.RPC("kiko_start_game", Row{"p_kind": kind, "p_id": id, "p_quiz": quiz, "p_hours": hours, "p_live": live, "p_seconds": seconds}, &game); err != nil {
 		return nil, err
 	}
 	return gameAnswer(cfg, game), nil
@@ -37,6 +37,10 @@ func gameAnswer(cfg Config, game Row) Row {
 	}
 	if game["kind"] == "quiz" {
 		out["quiz_set_id"], out["quiz"] = game["quiz_set_id"], game["quiz"]
+		out["live"] = game["live"] == true
+		if out["live"] == true {
+			out["question_seconds"] = game["question_seconds"]
+		}
 	} else {
 		out["tour_id"] = game["tour_id"]
 	}
@@ -82,8 +86,13 @@ func startGameArgs(c *Call, a map[string]any) (Row, error) {
 	if h, ok := a["hours"]; ok && h != nil {
 		hours = toInt(h)
 	}
-	if str(a["kind"]) == "quiz" {
-		return startGame(c.DB, c.Cfg, "quiz", str(a["quiz_set_id"]), toInt(a["quiz"]), hours)
+	seconds := DEFAULT_QUESTION_SECONDS
+	if s, ok := a["seconds"]; ok && s != nil {
+		seconds = toInt(s)
 	}
-	return startGame(c.DB, c.Cfg, str(a["kind"]), str(a["tour_id"]), 0, hours)
+	live := a["live"] == true
+	if str(a["kind"]) == "quiz" {
+		return startGame(c.DB, c.Cfg, "quiz", str(a["quiz_set_id"]), toInt(a["quiz"]), hours, live, seconds)
+	}
+	return startGame(c.DB, c.Cfg, str(a["kind"]), str(a["tour_id"]), 0, hours, live, seconds)
 }

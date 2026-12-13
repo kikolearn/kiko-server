@@ -5,6 +5,17 @@ What changed in each release. Releases are tags `vX.Y.Z`; each has binaries and 
 
 ## Unreleased
 
+- **Live quizzes** (tools version 11): a quiz game can be played live, like a classroom quiz show. The teacher picks
+  "Live: everyone together" (now the default on the start form) or "Each at their own pace", and seconds a question
+  (10-60). Everyone gets the same question at the same time; it closes when every player has answered or the time is
+  up, then each phone shows the right answer, the player's place ("2nd of 6") and the top 5 with names and scores
+  (their own row added under it when they aren't in it). The next question opens by itself after 8 s, or when the
+  teacher taps Next. The teacher's game page becomes a projector screen: QR code and Start, who has answered (ticks
+  only), Show the answer now, Pause, answer bars, top 5, podium at the end. Points: 500-1,000 for a right answer
+  (faster = more) plus 100 for each right answer in a row before it (up to +500); own-pace games keep 100. Scores
+  don't change while a question is open, so they can't give away who was right. Nothing runs in the background:
+  whoever looks next moves the game on, and pages that ask again with nothing new get "204 No Content". start_game
+  takes `live` and `seconds`. Migration `20261213000000_live_quiz.sql`.
 - **"Add Kiko to your AI assistant: works with ChatGPT, Gemini, Claude and Mistral"** on the sign-up page, the
   teacher home and the README (the four assistants tested on real accounts). The teacher home now has setup steps for
   all four, in that order, including new Le Chat (Mistral) steps.

@@ -76,6 +76,10 @@ Playing with a class
   play_link (students open it on their phones, type a name, no account) and a results_link for
   the teacher (QR code to show on the board, live results). A game stays open for "hours"
   (default 24). get_game_results gives the scores, stops reached and answers.
+- A quiz can be live (live: true, seconds per question, default 20): everyone answers the
+  same question together, like a classroom quiz show, with places and the top 5 after each
+  question. The teacher opens the results_link on the projector and presses Start. Use it
+  when the teacher is with the class; own pace (the default) for homework.
 
 Links: quiz sets, tours, question sets and class sets come back with a "link" to their page.
 Every time you make or change one, end your reply with that link, so the teacher can open it in one tap.
