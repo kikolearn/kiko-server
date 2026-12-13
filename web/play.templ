@@ -66,6 +66,9 @@ templ JoinPage(g GameInfo, name, problem string) {
 }
 
 func joinDescription(g GameInfo) string {
+	if g.Kind == "quiz" && g.Live {
+		return strconv.Itoa(g.QuestionCount) + " questions. A live quiz: everyone answers together on their phone, no sign-in."
+	}
 	if g.Kind == "quiz" {
 		return strconv.Itoa(g.QuestionCount) + " questions. Play on your phone at your own pace, no sign-in."
 	}
@@ -338,3 +341,219 @@ func taskLabel(kind string) string {
 	}
 	return "✏️ Write"
 }
+
+// ---- Live quiz (everyone on the same question) --------------------------------------------------
+
+templ LivePage(v LiveView) {
+	@Layout(Page{Title: v.Title}) {
+		@LivePart(v)
+		<script src="/static/live.js" defer></script>
+	}
+}
+
+// LivePart asks the server again every couple of seconds; it answers 204 (keep this) until
+// something changes.
+templ LivePart(v LiveView) {
+	<div id="live" class="live stack" hx-get={ "/play/quiz/" + v.Code + "?part=1&seen=" + v.Key } hx-trigger={ LIVE_CHECK } hx-swap="outerHTML">
+		<div class="row small muted live-top">
+			<span>{ v.Name }</span>
+			if v.Stage == "question" || v.Stage == "answer" {
+				<span>Question { strconv.Itoa(v.Number) } of { strconv.Itoa(v.Total) }</span>
+			}
+			<span>{ thousands(v.Score) } points</span>
+		</div>
+		switch v.Stage {
+			case "lobby":
+				<div class="card stack" style="text-align:center">
+					<p class="big"><strong>You're in, { v.Name }!</strong></p>
+					<p class="muted">Waiting for your teacher to start the quiz…</p>
+					<p class="small muted">Everyone gets the same question at the same time. Faster right answers get more points.</p>
+				</div>
+				<div class="card stack">
+					<p class="small muted">{ plural(v.Players, "player", "players") } here</p>
+					<div class="chips">
+						for _, n := range v.Lobby {
+							<span class="pill">{ n }</span>
+						}
+					</div>
+				</div>
+			case "question":
+				if v.Choice < 0 {
+					<div class="row live-clock">
+						<span class="pill">{ kindLabel(v.Question.Kind) }</span>
+						@liveClock(v.MsLeft, v.Seconds*1000, v.Paused, "⏱ ")
+					</div>
+					@liveBar(v.MsLeft, v.Seconds*1000, v.Paused)
+					<div class="card stack">
+						<p class="big">{ v.Question.Prompt }</p>
+						if v.Paused {
+							<p class="status wait">Paused by your teacher. Wait a moment.</p>
+						}
+						<form method="post" action={ templ.SafeURL("/play/quiz/" + v.Code + "/answer") } hx-post={ "/play/quiz/" + v.Code + "/answer" } hx-target="#live" hx-swap="outerHTML" class="options">
+							<input type="hidden" name="question" value={ v.Question.ID }/>
+							for i, o := range v.Question.Options {
+								<button type="submit" name="choice" value={ strconv.Itoa(i) } disabled?={ v.Paused }><span class="letter">{ optionLetter(i) }</span> { o }</button>
+							}
+						</form>
+					</div>
+				} else {
+					<div class="card stack" style="text-align:center">
+						<p class="small muted">You chose</p>
+						if v.Choice < len(v.Question.Options) {
+							<p class="chosen-answer">{ v.Question.Options[v.Choice] }</p>
+						}
+						<p class="big">Waiting for the others…</p>
+						<p class="live-count">{ strconv.Itoa(v.Answered) } of { strconv.Itoa(v.Players) } answered</p>
+						<div class="progress"><div style={ fmt.Sprintf("width:%d%%", 100*v.Answered/max(v.Players, 1)) }></div></div>
+						<p class="small muted">
+							Goes on when everyone has answered, or in{ " " }
+							@liveClock(v.MsLeft, v.Seconds*1000, v.Paused, "")
+						</p>
+					</div>
+				}
+			case "answer":
+				if v.Choice < 0 {
+					<p class="bad big">Time's up! The answer is “{ optionText(v.Question, v.Answer) }”.</p>
+				} else if v.Correct {
+					<p class="good big">
+						✓ Right! +{ thousands(v.Gained) } points
+						if v.Streak > 1 {
+							<br/><span class="small">🔥 { strconv.Itoa(v.Streak) } in a row</span>
+						}
+					</p>
+				} else {
+					<p class="bad big">✗ Not quite. The answer is “{ optionText(v.Question, v.Answer) }”.</p>
+				}
+				if v.Why != "" {
+					<p class="small">{ v.Why }</p>
+				}
+				<div class="card stack">
+					<p class="small muted" style="text-align:center;margin:0">You are</p>
+					<p class="live-place">{ ordinal(v.Place) } of { strconv.Itoa(v.Players) }</p>
+					@liveRanking(v.Top, v.Mine)
+				</div>
+				@liveNext(v)
+			case "end":
+				<div class="card stack" style="text-align:center">
+					<p class="live-place">{ medal(v.Place) }{ ordinal(v.Place) } of { strconv.Itoa(v.Players) }</p>
+					<p class="muted">{ strconv.Itoa(v.Right) } of { strconv.Itoa(v.Total) } right · { thousands(v.Score) } points</p>
+					@livePodium(v.Top)
+				</div>
+				if len(v.Top) > 3 {
+					<div class="card">
+						@liveRanking(v.Top[3:], nil)
+					</div>
+				}
+				<p class="muted small" style="text-align:center">Well done! You can close this page.</p>
+				if PublicDemo {
+					<p class="small muted" style="text-align:center">Are you a teacher? <a href="/teach/sign-in" target="_blank" rel="noopener">Make quizzes like this, free →</a></p>
+				}
+		}
+	</div>
+}
+
+// liveClock: seconds left; live.js counts it down between the server's answers.
+templ liveClock(msLeft, msTotal int, paused bool, prefix string) {
+	<strong class="clock" data-ms-left={ strconv.Itoa(msLeft) } data-paused={ strconv.FormatBool(paused) }>{ prefix }<span>{ strconv.Itoa((msLeft + 999) / 1000) }</span> s</strong>
+}
+
+templ liveBar(msLeft, msTotal int, paused bool) {
+	<div class="progress"><div class="clock-bar" data-ms-left={ strconv.Itoa(msLeft) } data-ms-total={ strconv.Itoa(msTotal) } data-paused={ strconv.FormatBool(paused) } style={ fmt.Sprintf("width:%d%%", 100*msLeft/max(msTotal, 1)) }></div></div>
+}
+
+templ liveRanking(top []LiveRank, mine *LiveRank) {
+	<table class="ranking">
+		for _, r := range top {
+			<tr class={ templ.KV("me", r.Me) }>
+				<td>{ strconv.Itoa(r.Place) }. { r.Name }
+					if r.Me {
+						(you)
+					}
+				</td>
+				<td>{ thousands(r.Score) }</td>
+			</tr>
+		}
+		if mine != nil {
+			<tr><td colspan="2" class="muted" style="text-align:center">…</td></tr>
+			<tr class="me"><td>{ strconv.Itoa(mine.Place) }. { mine.Name } (you)</td><td>{ thousands(mine.Score) }</td></tr>
+		}
+	</table>
+}
+
+templ livePodium(top []LiveRank) {
+	<div class="podium">
+		for _, i := range []int{1, 0, 2} {
+			if i < len(top) {
+				<div class={ "step-" + strconv.Itoa(i+1), templ.KV("me", top[i].Me) }>
+					<span>{ medal(i + 1) }</span>
+					<strong>{ top[i].Name }</strong>
+					<span class="small">{ thousands(top[i].Score) }</span>
+				</div>
+			}
+		}
+	</div>
+}
+
+templ liveNext(v LiveView) {
+	<p class="small muted" style="text-align:center">
+		if v.Paused || !v.Auto {
+			Waiting for your teacher…
+		} else if v.Number >= v.Total {
+			Final results in{ " " }
+			@liveClock(v.MsLeft, 0, false, "")
+		} else {
+			Next question in{ " " }
+			@liveClock(v.MsLeft, 0, false, "")
+		}
+	</p>
+}
+
+func optionLetter(i int) string { return string(rune('A' + i)) }
+
+func optionText(q Question, i int) string {
+	if i >= 0 && i < len(q.Options) {
+		return q.Options[i]
+	}
+	return ""
+}
+
+// ordinal: 1 → "1st", 2 → "2nd", 11 → "11th", 23 → "23rd".
+func ordinal(n int) string {
+	suffix := "th"
+	if n%100 < 11 || n%100 > 13 {
+		switch n % 10 {
+		case 1:
+			suffix = "st"
+		case 2:
+			suffix = "nd"
+		case 3:
+			suffix = "rd"
+		}
+	}
+	return strconv.Itoa(n) + suffix
+}
+
+func medal(place int) string {
+	switch place {
+	case 1:
+		return "🥇 "
+	case 2:
+		return "🥈 "
+	case 3:
+		return "🥉 "
+	}
+	return ""
+}
+
+// thousands: 12840 → "12,840".
+func thousands(n int) string {
+	s := strconv.Itoa(n)
+	if n < 0 {
+		return "-" + thousands(-n)
+	}
+	for i := len(s) - 3; i > 0; i -= 3 {
+		s = s[:i] + "," + s[i:]
+	}
+	return s
+}
+

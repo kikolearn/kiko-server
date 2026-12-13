@@ -42,7 +42,8 @@ import (
 const (
 	// Requests a minute from one internet address to the web pages. Higher than the API's: a
 	// whole class plays from one school network.
-	PAGES_PER_MINUTE = 1500
+	// A live quiz's phones ask every LIVE_CHECK_SECONDS (2): 60 phones = 1,800 a minute.
+	PAGES_PER_MINUTE = 3000
 	// How long a game stays open when the teacher doesn't say.
 	DEFAULT_GAME_HOURS = 24
 	// The newest games shown on the teacher's home page.
@@ -107,6 +108,7 @@ func newPages(cfg Config) *Pages {
 	p.mux.HandleFunc("GET /teach/games/{code}", p.teacher(p.game))
 	p.mux.HandleFunc("POST /teach/games/{code}/close", p.teacher(p.closeGame))
 	p.mux.HandleFunc("POST /teach/games/{code}/lock", p.teacher(p.lockGame))
+	p.mux.HandleFunc("POST /teach/games/{code}/live", p.teacher(p.liveControl))
 	p.mux.HandleFunc("POST /teach/games/{code}/players/{id}/remove", p.teacher(p.removePlayer))
 	// The same addresses as the links the tools answer with (APP_URL, by default this server).
 	p.mux.HandleFunc("GET /teach/board/{id}", p.teacher(p.board))
@@ -270,7 +272,7 @@ func (p *Pages) openGame(ctx context.Context, code string) (Row, error) {
 }
 
 func gameInfo(g Row) web.GameInfo {
-	return web.GameInfo{Code: str(g["code"]), Kind: str(g["kind"]), Title: str(g["title"]), QuestionCount: toInt(g["question_count"])}
+	return web.GameInfo{Code: str(g["code"]), Kind: str(g["kind"]), Title: str(g["title"]), QuestionCount: toInt(g["question_count"]), Live: g["live"] == true}
 }
 
 func (p *Pages) codePage(w http.ResponseWriter, r *http.Request) {
@@ -383,6 +385,10 @@ func (p *Pages) quiz(w http.ResponseWriter, r *http.Request) {
 		render(w, r, 200, web.JoinPage(p.joinInfo(r.Context(), game), "", ""))
 		return
 	}
+	if game["live"] == true {
+		p.liveQuiz(w, r, code, id, secret)
+		return
+	}
 	var played playedQuiz
 	if err := p.anon(r.Context()).RPC("play_quiz", Row{"p_player_id": id, "p_secret": secret}, &played); err != nil {
 		if isCode(err, "not_signed_in") {
@@ -461,6 +467,7 @@ func (p *Pages) answerQuiz(w http.ResponseWriter, r *http.Request) {
 		Answer  int    `json:"answer"`
 		Why     string `json:"why"`
 		Score   int    `json:"score"`
+		Live    bool   `json:"live"`
 	}
 	if err := db.RPC("play_answer_quiz", Row{"p_player_id": id, "p_secret": secret, "p_question_id": questionID, "p_choice": choice}, &result); err != nil {
 		if isCode(err, "not_signed_in") {
@@ -468,7 +475,15 @@ func (p *Pages) answerQuiz(w http.ResponseWriter, r *http.Request) {
 			seeOther(w, r, "/play/quiz/"+code)
 			return
 		}
+		if isCode(err, "rule_broken") { // a live quiz: too late, or paused. Show where it is now.
+			p.liveAfterAnswer(w, r, code, id, secret)
+			return
+		}
 		p.failed(w, r, err)
+		return
+	}
+	if result.Live {
+		p.liveAfterAnswer(w, r, code, id, secret)
 		return
 	}
 	var played playedQuiz

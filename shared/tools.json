@@ -2245,6 +2245,18 @@
           "maximum": 336,
           "default": 24,
           "description": "How long the code works (1 hour to 14 days)."
+        },
+        "live": {
+          "type": "boolean",
+          "default": false,
+          "description": "For a quiz: true = a live quiz, like a classroom quiz show: everyone gets the same question at the same time, it moves on when all have answered or the time is up, and phones show each player's place and the top 5. The teacher presses Start on the results_link page (show it on the projector). false = each player at their own pace."
+        },
+        "seconds": {
+          "type": "integer",
+          "minimum": 5,
+          "maximum": 120,
+          "default": 20,
+          "description": "For a live quiz: seconds for each question (faster right answers get more points)."
         }
       },
       "required": [

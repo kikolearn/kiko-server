@@ -307,6 +307,21 @@ templ StartForm(kind, id string, quiz int, label string) {
 		<input type="hidden" name="kind" value={ kind }/>
 		<input type="hidden" name="id" value={ id }/>
 		<input type="hidden" name="quiz" value={ strconv.Itoa(quiz) }/>
+		if kind == "quiz" {
+			<label class="small muted" style="margin:0">
+				<select name="pace" style="width:auto;padding:6px" aria-label="How to play">
+					<option value="live" selected>Live: everyone together</option>
+					<option value="own">Each at their own pace</option>
+				</select>
+			</label>
+			<label class="small muted" style="margin:0">Live: seconds a question
+				<select name="seconds" style="width:auto;padding:6px">
+					for _, n := range QuestionSeconds {
+						<option value={ strconv.Itoa(n) } selected?={ n == DefaultQuestionSeconds }>{ strconv.Itoa(n) }</option>
+					}
+				</select>
+			</label>
+		}
 		<label class="small muted" style="margin:0">Open for
 			<select name="hours" style="width:auto;padding:6px">
 				<option value="2">2 hours</option>
@@ -530,6 +545,174 @@ templ GamePage(teacher string, g GameView) {
 		</div>
 		@ClassroomAppsCard()
 	}
+}
+
+// ---- Live quiz: the teacher's screen ---------------------------------------------------------
+
+templ LiveGamePage(teacher string, v LiveView, g GameView) {
+	@Layout(Page{Title: "Live quiz " + g.Code, Teacher: teacher}) {
+		<p><a href="/teach">← All your things</a></p>
+		@LiveBoard(v)
+		<details class="card">
+			<summary><strong>Players, joining and closing</strong></summary>
+			<div class="row" style="margin-top:10px">
+				<a href={ templ.SafeURL(g.PlayURL) } target="_blank" rel="noopener">Open the student view in a new tab →</a>
+			</div>
+			if g.Open {
+				<div class="row" style="margin-top:10px">
+					<form method="post" action={ templ.SafeURL("/teach/games/" + g.Code + "/lock") }>
+						if g.Locked {
+							<input type="hidden" name="locked" value="off"/>
+							<button class="secondary" type="submit">Let new players join</button>
+						} else {
+							<input type="hidden" name="locked" value="on"/>
+							<button class="secondary" type="submit">Stop new players joining</button>
+						}
+					</form>
+					<form method="post" action={ templ.SafeURL("/teach/games/" + g.Code + "/close") }><button class="secondary" type="submit">Close the game now</button></form>
+				</div>
+			}
+			<div hx-get={ "/teach/games/" + g.Code + "?part=1" } hx-trigger="every 5s" hx-swap="innerHTML">
+				@GameResults(g)
+			</div>
+		</details>
+		@ClassroomAppsCard()
+		<script src="/static/live.js" defer></script>
+	}
+}
+
+// LiveBoard: big enough for a projector. Never shows anyone's answer, only who has answered.
+templ LiveBoard(v LiveView) {
+	<div id="live-board" class="live-board" hx-get={ "/teach/games/" + v.Code + "?part=board&seen=" + v.Key } hx-trigger={ LIVE_CHECK } hx-swap="outerHTML">
+		<div class="row live-board-top">
+			<span>{ v.Title }
+				if v.Stage == "question" || v.Stage == "answer" {
+					· Question { strconv.Itoa(v.Number) } of { strconv.Itoa(v.Total) }
+				}
+			</span>
+			if v.Stage == "question" {
+				@liveClock(v.MsLeft, v.Seconds*1000, v.Paused, "⏱ ")
+			}
+		</div>
+		switch v.Stage {
+			case "lobby":
+				<div class="live-join">
+					<div class="qr">
+						@templ.Raw(v.QRSVG)
+					</div>
+					<div class="stack">
+						<p>Go to <strong>{ v.PlayURL }</strong> or scan</p>
+						<p class="code">{ v.Code }</p>
+					</div>
+				</div>
+				<p class="live-count">{ plural(v.Players, "player", "players") } here</p>
+				<div class="chips">
+					for _, w := range v.Who {
+						<span class="pill">{ w.Name }</span>
+					}
+				</div>
+				if v.Open {
+					@liveButtons(v.Code, liveButton{"start", "▶ Start the quiz", ""})
+				} else {
+					<p>This game has closed.</p>
+				}
+			case "question":
+				<p class="live-prompt">{ v.Question.Prompt }</p>
+				@liveBar(v.MsLeft, v.Seconds*1000, v.Paused)
+				<div class="live-options">
+					for i, o := range v.Question.Options {
+						<div class={ "opt-" + strconv.Itoa(i) }>{ optionLetter(i) } { o }</div>
+					}
+				</div>
+				<p class="live-count">{ strconv.Itoa(v.Answered) } of { strconv.Itoa(v.Players) } answered</p>
+				<div class="chips">
+					for _, w := range v.Who {
+						if w.Answered {
+							<span class="pill done">{ w.Name } ✓</span>
+						} else {
+							<span class="pill">{ w.Name } …</span>
+						}
+					}
+				</div>
+				if v.Paused {
+					@liveButtons(v.Code, liveButton{"skip", "⏭ Show the answer now", "secondary"}, liveButton{"resume", "▶ Carry on", ""})
+				} else {
+					@liveButtons(v.Code, liveButton{"skip", "⏭ Show the answer now", "secondary"}, liveButton{"pause", "⏸ Pause", "secondary"})
+				}
+			case "answer":
+				<p class="live-prompt small-prompt">{ v.Question.Prompt }</p>
+				<div class="live-bars">
+					for i, o := range v.Question.Options {
+						<div class={ "opt-" + strconv.Itoa(i), templ.KV("right", i == v.Answer) }>
+							<div class="bar" style={ fmt.Sprintf("height:%dpx", 6+140*countAt(v.Counts, i)/max(v.Players, 1)) }></div>
+							<span>
+								if i == v.Answer {
+									✓
+								}
+								{ optionLetter(i) } { o } · { strconv.Itoa(countAt(v.Counts, i)) }
+							</span>
+						</div>
+					}
+				</div>
+				if v.Why != "" {
+					<p>{ v.Why }</p>
+				}
+				<h2>Top { strconv.Itoa(len(v.Top)) }</h2>
+				@liveRanking(v.Top, nil)
+				<p class="small">
+					if v.Paused || !v.Auto {
+						Waiting for you.
+					} else if v.Number >= v.Total {
+						Final results in{ " " }
+						@liveClock(v.MsLeft, 0, false, "")
+					} else {
+						Next question in{ " " }
+						@liveClock(v.MsLeft, 0, false, "")
+					}
+				</p>
+				<div class="row">
+					if v.Number >= v.Total {
+						@liveButtons(v.Code, liveButton{"next", "🏆 Final results", ""})
+					} else {
+						@liveButtons(v.Code, liveButton{"next", "Next question ▶", ""})
+					}
+					if v.Auto && !v.Paused {
+						@liveButtons(v.Code, liveButton{"pause", "⏸ Wait here", "secondary"})
+					}
+					if v.Auto {
+						@liveButtons(v.Code, liveButton{"auto_off", "I'll press Next myself", "secondary"})
+					} else {
+						@liveButtons(v.Code, liveButton{"auto_on", "Move on by itself", "secondary"})
+					}
+				</div>
+			case "end":
+				<h2>Final results</h2>
+				@livePodium(v.Top)
+				if len(v.Top) > 3 {
+					@liveRanking(v.Top[3:], nil)
+				}
+		}
+	</div>
+}
+
+type liveButton struct{ Action, Label, Class string }
+
+templ liveButtons(code string, buttons ...liveButton) {
+	<div class="row">
+		for _, b := range buttons {
+			<form method="post" action={ templ.SafeURL("/teach/games/" + code + "/live") } hx-post={ "/teach/games/" + code + "/live" } hx-target="#live-board" hx-swap="outerHTML" style="margin:0">
+				<input type="hidden" name="action" value={ b.Action }/>
+				<button type="submit" class={ b.Class }>{ b.Label }</button>
+			</form>
+		}
+	</div>
+}
+
+func countAt(counts []int, i int) int {
+	if i < len(counts) {
+		return counts[i]
+	}
+	return 0
 }
 
 // ClassroomAppsCard (public demo only): the door from a free try-out to Kiko Learning's apps.

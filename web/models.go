@@ -23,6 +23,7 @@ type GameInfo struct {
 	Title         string
 	QuestionCount int
 	ShareLink     string // a showcase game: its link that never closes
+	Live          bool   // a live quiz: everyone answers each question together
 }
 
 type Question struct {
@@ -259,6 +260,7 @@ type GameView struct {
 	Closes  time.Time
 	Total   int // quiz: questions; tour: aim
 	Players []PlayerResult
+	Live    bool // a live quiz (the page is the teacher's live screen)
 }
 
 type ClassSetStudent struct {
@@ -381,4 +383,64 @@ type ShowcaseView struct {
 	Admin   bool   // may remove items
 	Added   string // the link name just added (a "done" note)
 	BaseURL string // this server's address, for the links to copy
+}
+
+// ---- Live quiz -----------------------------------------------------------------------------
+
+// How often a live quiz's phones and the teacher's screen ask the server what has changed.
+const LIVE_CHECK = "every 2s"
+
+// Seconds a question can have in a live quiz (the start form's choices), set from the server's
+// settings at start.
+var (
+	QuestionSeconds        []int
+	DefaultQuestionSeconds int
+)
+
+type LiveRank struct {
+	Name  string
+	Score int
+	Place int
+	Me    bool
+}
+
+type LiveWho struct {
+	Name     string
+	Answered bool
+}
+
+// LiveView: a live quiz as a phone or the teacher's screen shows it.
+type LiveView struct {
+	Code     string
+	Title    string
+	Name     string // the player ("" on the teacher's screen)
+	Stage    string // lobby, question, answer, end
+	Number   int    // the question (1-based)
+	Total    int
+	Seconds  int
+	MsLeft   int // on the clock: until the question closes, or until the next one opens
+	Paused   bool
+	Auto     bool // moves on by itself after each answer
+	Answered int  // players who have answered this question
+	Players  int
+	Question Question
+	Answer   int    // the right option, once the question has closed (else -1)
+	Why      string // once the question has closed
+	Counts   []int  // how many chose each option, once it has closed
+	Choice   int    // the player's choice for this question (-1: none yet)
+	Correct  bool
+	Gained   int // points for this question
+	Streak   int // right answers in a row
+	Score    int
+	Place    int
+	Right    int // at the end: questions right
+	Top      []LiveRank
+	Mine     *LiveRank // the player's own row when they aren't in Top
+	Lobby    []string  // names in the waiting room
+	Key      string    // changes when the page must change (else the server answers 204)
+	// The teacher's screen
+	Open    bool
+	Who     []LiveWho
+	PlayURL string
+	QRSVG   string
 }
