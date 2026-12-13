@@ -515,6 +515,7 @@ templ GamePage(teacher string, g GameView) {
 			<div class="qr">
 				@templ.Raw(g.QRSVG)
 			</div>
+			<p><button type="button" class="secondary" data-copy={ g.PlayURL }>📋 Copy the link</button></p>
 			<p class="code">{ g.Code }</p>
 			if g.Open {
 				<p class="small muted">Open until { when(g.Closes) }</p>
@@ -602,6 +603,7 @@ templ LiveBoard(v LiveView) {
 					</div>
 					<div class="stack">
 						<p>Go to <strong>{ v.PlayURL }</strong> or scan</p>
+						<p><button type="button" class="secondary" data-copy={ v.PlayURL }>📋 Copy the link</button></p>
 						<p class="code">{ v.Code }</p>
 					</div>
 				</div>

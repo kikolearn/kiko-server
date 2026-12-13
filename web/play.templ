@@ -392,7 +392,7 @@ templ LivePart(v LiveView) {
 						<form method="post" action={ templ.SafeURL("/play/quiz/" + v.Code + "/answer") } hx-post={ "/play/quiz/" + v.Code + "/answer" } hx-target="#live" hx-swap="outerHTML" class="options">
 							<input type="hidden" name="question" value={ v.Question.ID }/>
 							for i, o := range v.Question.Options {
-								<button type="submit" name="choice" value={ strconv.Itoa(i) } disabled?={ v.Paused }><span class="letter">{ optionLetter(i) }</span> { o }</button>
+								<button type="submit" name="choice" value={ strconv.Itoa(i) } disabled?={ v.Paused } class={ "opt-" + strconv.Itoa(i) }><span class="letter">{ optionLetter(i) }</span> { o }</button>
 							}
 						</form>
 					</div>

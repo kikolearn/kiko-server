@@ -90,7 +90,10 @@ a.pill { color: inherit; text-decoration: none; }
 /* Live quiz: phones */
 .live-top { justify-content: space-between; }
 .live-clock { justify-content: space-between; }
-.live .options .letter { display: inline-block; min-width: 1.6em; font-weight: 700; color: var(--muted); }
+.live .options .letter { display: inline-block; min-width: 1.6em; font-weight: 700; }
+/* The answer buttons on phones: the same colours as the teacher's screen (A red, B blue, C gold, D green). */
+.live .options button[class*="opt-"] { background: var(--opt); border-color: var(--opt); color: #fff; font-weight: 600; min-height: 64px; }
+.live .options button[class*="opt-"]:hover { filter: brightness(1.08); }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chosen-answer { border: 2px solid var(--brand); border-radius: 10px; padding: 10px; font-size: 1.1rem; margin: 4px 0 12px; }
 .live-count { font-size: 1.6rem; font-weight: 800; margin: 4px 0; }
