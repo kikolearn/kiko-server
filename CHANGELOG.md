@@ -5,6 +5,7 @@ What changed in each release. Releases are tags `vX.Y.Z`; each has binaries and 
 
 ## Unreleased
 
+- Live quiz board: the QR code no longer overlaps the join link, Copy button and code in the waiting room (below it on narrow screens).
 - Live quiz: the answer buttons on phones are coloured like the teacher's screen (A red, B blue, C gold, D green).
 - Game pages: a "📋 Copy the link" button next to the QR code (handy for testing as a student yourself).
 - Live quiz: the answer buttons no longer flash every 2 seconds while the page checks for news (only a form that is
