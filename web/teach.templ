@@ -578,7 +578,7 @@ templ LiveGamePage(teacher string, v LiveView, g GameView) {
 			</div>
 		</details>
 		@ClassroomAppsCard()
-		<script src="/static/live.js" defer></script>
+		<script src={ asset("live.js") } defer></script>
 	}
 }
 
@@ -834,9 +834,9 @@ templ BoardPage(teacher string, b BoardView) {
 			<meta name="viewport" content="width=device-width, initial-scale=1"/>
 			<meta name="referrer" content="strict-origin-when-cross-origin"/>
 			<title>{ b.Name }</title>
-			<link rel="stylesheet" href="/static/kiko.css"/>
+			<link rel="stylesheet" href={ asset("kiko.css") }/>
 			<script src="/static/vendor/htmx.min.js" defer></script>
-			<script src="/static/board.js" defer></script>
+			<script src={ asset("board.js") } defer></script>
 		</head>
 		<!-- hx-boost: Next and Back swap the page in place, so full screen stays on. -->
 		<body class="board" hx-boost="true">

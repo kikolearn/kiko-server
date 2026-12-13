@@ -16,9 +16,9 @@ templ Layout(p Page) {
 				<meta property="og:type" content="website"/>
 				<meta name="twitter:card" content="summary"/>
 			}
-			<link rel="stylesheet" href="/static/kiko.css"/>
+			<link rel="stylesheet" href={ asset("kiko.css") }/>
 			<script src="/static/vendor/htmx.min.js" defer></script>
-			<script src="/static/copy.js" defer></script>
+			<script src={ asset("copy.js") } defer></script>
 		</head>
 		<body>
 			<header class="top">
