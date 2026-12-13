@@ -52,7 +52,8 @@ footer { text-align: center; padding: 30px 10px; color: var(--muted); font-size:
 details { border-top: 1px solid var(--line); padding-top: 8px; }
 summary { cursor: pointer; padding: 4px 0; }
 ol.steps { padding-left: 1.3em; } ol.steps li { margin: 6px 0; }
-.htmx-request button { opacity: .6; }
+/* Dim a form's buttons while it sends, not while a live page quietly checks for news. */
+form.htmx-request button, button.htmx-request { opacity: .6; }
 /* The board: one question big on the classroom screen. */
 body.board { min-height: 100vh; display: flex; flex-direction: column; }
 .board-question { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 3vh 6vw; }

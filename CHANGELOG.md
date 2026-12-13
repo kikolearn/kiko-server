@@ -5,6 +5,8 @@ What changed in each release. Releases are tags `vX.Y.Z`; each has binaries and 
 
 ## Unreleased
 
+- Live quiz: the answer buttons no longer flash every 2 seconds while the page checks for news (only a form that is
+  sending dims its buttons).
 - **Live quizzes** (tools version 11): a quiz game can be played live, like a classroom quiz show. The teacher picks
   "Live: everyone together" (now the default on the start form) or "Each at their own pace", and seconds a question
   (10-60). Everyone gets the same question at the same time; it closes when every player has answered or the time is
