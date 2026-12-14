@@ -5,6 +5,8 @@ What changed in each release. Releases are tags `vX.Y.Z`; each has binaries and 
 
 ## Unreleased
 
+- Tests: the row-level security tests (real database) now also prove that nobody else reads, changes, deletes or adds
+  reading texts, lesson plans and plan steps.
 - **Reading texts** (tools version 12): `create_reading_text` and `list_reading_texts` (web API `POST`/`GET
   /api/v1/reading-texts`). A teacher's AI assistant writes a text for the reading activities (jigsaw reading,
   scan race, put it in order, predict and reveal, tap a word) and saves it: title, level, optional weekly theme,
