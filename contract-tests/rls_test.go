@@ -38,20 +38,36 @@ func makeAnasThings(t *testing.T) anasThings {
 	status(t, game, 201)
 	code := at(game.Body, "code").(string)
 	newBrowser(t).page("POST", "/play/quiz/"+code+"/join", url.Values{"name": {"Mai"}})
+	rt := api(t, "POST", "/reading-texts", ana, readingText())
+	status(t, rt, 201)
+	readingID := at(rt.Body, "id").(string)
+	// Lesson plans have no tools yet: Ana makes one straight in the database, as the app does.
+	plan := straight(t, "POST", "lesson_plans", ana, Row{"name": "Ana's Tuesday"})
+	if plan.Status != 201 || length(plan.Body) != 1 {
+		t.Fatalf("Ana can't add her own lesson plan: %d %s", plan.Status, show(plan.Body))
+	}
+	planID := at(plan.Body, 0, "id").(string)
+	step := straight(t, "POST", "lesson_plan_steps", ana, Row{"plan_id": planID, "kind": "quiz", "summary": "Ana's quiz step"})
+	if step.Status != 201 {
+		t.Fatalf("Ana can't add a step to her own plan: %d %s", step.Status, show(step.Body))
+	}
 
 	return anasThings{
-		ids: []string{anaID, setID, tourID, classSetID, qsID, CLASS_2A, code, "Mai Tran", "She ___ to school."},
+		ids: []string{anaID, setID, tourID, classSetID, qsID, CLASS_2A, code, "Mai Tran", "She ___ to school.",
+			readingID, "The lost suitcase", planID, "Ana's Tuesday", "Ana's quiz step"},
 		byRow: map[string][2]string{
 			"quiz_sets": {"id", setID}, "quiz_questions": {"set_id", setID}, "tours": {"id", tourID},
 			"classes": {"id", CLASS_2A}, "class_sets": {"id", classSetID}, "class_set_pages": {"set_id", classSetID},
 			"question_sets": {"id", qsID}, "set_questions": {"set_id", qsID}, "games": {"code", code},
 			"teachers": {"user_id", anaID}, "mcp_usage": {"user_id", anaID},
+			"reading_texts": {"id", readingID}, "lesson_plans": {"id", planID}, "lesson_plan_steps": {"plan_id", planID},
 		},
 		change: map[string]map[string]any{
 			"quiz_sets": {"name": "Taken over"}, "quiz_questions": {"prompt": "Taken over ___."}, "tours": {"title": "Taken over"},
 			"classes": {"name": "Taken over"}, "class_sets": {"title": "Taken over"}, "class_set_pages": {"student_name": "Taken over"},
 			"question_sets": {"name": "Taken over"}, "set_questions": {"text": "Taken over?"}, "games": {"locked": true},
 			"teachers": {"display_name": "Taken over"}, "mcp_usage": {"tool": "taken_over"},
+			"reading_texts": {"title": "Taken over"}, "lesson_plans": {"name": "Taken over"}, "lesson_plan_steps": {"summary": "Taken over"},
 		},
 	}
 }
@@ -60,7 +76,7 @@ func makeAnasThings(t *testing.T) anasThings {
 var RLS_TABLES = []string{
 	"teachers", "organizations", "server_settings", "classes", "class_students", "class_sets", "class_set_pages",
 	"quiz_sets", "quiz_questions", "tours", "mcp_usage", "response_cache", "question_sets", "set_questions",
-	"games", "players", "quiz_answers", "tour_visits", "tour_answers",
+	"games", "players", "quiz_answers", "tour_visits", "tour_answers", "reading_texts", "lesson_plans", "lesson_plan_steps",
 }
 
 func TestNobodyElseReadsATeachersThings(t *testing.T) {
@@ -137,6 +153,8 @@ func TestOnlyTeachersAddThings(t *testing.T) {
 			"classes":       {"name": "Mine", "target_level": "A1"},
 			"question_sets": {"name": "Mine"},
 			"games":         {"kind": "quiz", "title": "Mine"},
+			"reading_texts": {"title": "Mine", "level": "A1", "parts": []string{"One.", "Two."}},
+			"lesson_plans":  {"name": "Mine"},
 		} {
 			if a := straight(t, "POST", table, token, row); a.Status < 400 {
 				t.Errorf("%s added a row to %s: %s", who, table, show(a.Body))
