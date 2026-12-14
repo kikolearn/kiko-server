@@ -146,7 +146,7 @@ func routes(app string) []*Route {
 
 		// ---- Reading texts ----
 		{Method: "GET", Path: "/reading-texts", Name: "list_reading_texts", Kind: READ, Run: func(in RouteInput, c *Call) (any, error) {
-			texts, err := listReadingTexts(c.DB, c.Teacher.UserID)
+			texts, err := listReadingTexts(c.DB, app, c.Teacher.UserID)
 			return Row{"reading_texts": texts}, err
 		}},
 		{Method: "POST", Path: "/reading-texts", Name: "create_reading_text", Kind: CHANGE, Status: 201, Run: func(in RouteInput, c *Call) (any, error) {
@@ -154,7 +154,7 @@ func routes(app string) []*Route {
 			if err := parse(in.Body, &text, nil); err != nil {
 				return nil, err
 			}
-			return createReadingText(c.DB, c.Teacher.UserID, text)
+			return createReadingText(c.DB, app, c.Teacher.UserID, text)
 		}},
 
 		// ---- Question sets ----

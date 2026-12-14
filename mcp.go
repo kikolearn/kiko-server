@@ -185,7 +185,7 @@ func toolHandlers(app string) map[string]toolHandler {
 
 		// ---- Reading texts ----
 		"list_reading_texts": {kind: READ, run: func(_ map[string]any, c *Call) (any, error) {
-			texts, err := listReadingTexts(c.DB, c.Teacher.UserID)
+			texts, err := listReadingTexts(c.DB, app, c.Teacher.UserID)
 			return Row{"reading_texts": texts}, err
 		}},
 		"create_reading_text": {kind: CHANGE, run: func(a map[string]any, c *Call) (any, error) {
@@ -193,7 +193,7 @@ func toolHandlers(app string) map[string]toolHandler {
 			if err != nil {
 				return nil, err
 			}
-			return createReadingText(c.DB, c.Teacher.UserID, text)
+			return createReadingText(c.DB, app, c.Teacher.UserID, text)
 		}},
 
 		// ---- Question sets ----

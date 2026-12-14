@@ -122,6 +122,7 @@ func newPages(cfg Config) *Pages {
 	p.mux.HandleFunc("GET /tour", p.teacher(p.tourPage))
 	p.mux.HandleFunc("GET /class-sets/{id}", p.teacher(p.classSet))
 	p.mux.HandleFunc("GET /question-sets/{id}", p.teacher(p.questionSet))
+	p.mux.HandleFunc("GET /reading-texts/{id}", p.teacher(p.readingText))
 	p.mux.HandleFunc("GET /question-sets/shared/{code}", p.sharedSet)
 	p.mux.HandleFunc("POST /question-sets/shared/{code}/copy", p.teacher(p.copySharedSet))
 

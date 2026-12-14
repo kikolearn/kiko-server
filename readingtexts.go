@@ -190,7 +190,7 @@ func (t NewReadingText) problems() []string {
 	return out
 }
 
-func createReadingText(db *UserDb, me string, input NewReadingText) (Row, error) {
+func createReadingText(db *UserDb, appURL, me string, input NewReadingText) (Row, error) {
 	input.tidy()
 	if err := checked(input.problems()); err != nil {
 		return nil, err
@@ -211,20 +211,35 @@ func createReadingText(db *UserDb, me string, input NewReadingText) (Row, error)
 	if len(saved) == 0 {
 		return nil, fmt.Errorf("reading text not saved")
 	}
-	return describeReadingText(saved[0]), nil
+	return describeReadingText(appURL, saved[0]), nil
 }
 
+// readingTextLink: the text's page (this server's /reading-texts/{id}, or the app's).
+func readingTextLink(appURL, id string) string { return appURL + "/reading-texts/" + id }
+
 // describeReadingText: the answer's shape. Only the columns we show, plus where to find it.
-func describeReadingText(row Row) Row {
-	out := Row{"where": "In the app, every reading activity lists it with a ⭐ under Ready-made."}
+func describeReadingText(appURL string, row Row) Row {
+	out := Row{
+		"where": "In the app, every reading activity lists it with a ⭐ under Ready-made.",
+		"link":  readingTextLink(appURL, str(row["id"])),
+	}
 	for _, c := range strings.Split(READING_TEXT_COLUMNS, ",") {
 		out[c] = row[c]
 	}
 	return out
 }
 
+// getReadingText: one of the teacher's own texts, in full.
+func getReadingText(db *UserDb, appURL, id string) (Row, error) {
+	row, err := db.SelectOne("reading_texts", READING_TEXT_COLUMNS, Filters{"id": "eq." + id}, "reading text")
+	if err != nil {
+		return nil, err
+	}
+	return describeReadingText(appURL, row), nil
+}
+
 // listReadingTexts: the teacher's own texts, newest first, without the full text.
-func listReadingTexts(db *UserDb, me string) ([]Row, error) {
+func listReadingTexts(db *UserDb, appURL, me string) ([]Row, error) {
 	rows, err := db.Select("reading_texts", "id,title,level,week,parts,questions,created_at", Filters{"owner_id": "eq." + me}, "created_at.desc")
 	if err != nil {
 		return nil, err
@@ -239,6 +254,7 @@ func listReadingTexts(db *UserDb, me string) ([]Row, error) {
 		out = append(out, Row{
 			"id": row["id"], "title": row["title"], "level": row["level"], "week": row["week"],
 			"part_count": len(parts), "question_count": len(questions), "created_at": row["created_at"],
+			"link": readingTextLink(appURL, str(row["id"])),
 		})
 	}
 	return out, nil
