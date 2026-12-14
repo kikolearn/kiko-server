@@ -41,10 +41,12 @@ Rules:
 GPS tours
 - A walking tour for a class is always saved with create_tour (not a map or a list in the chat).
 - Each stop needs a real place the group can walk to: a street, square, path or promenade, never
-  in the sea, a river or a building. Look each place up first (a map or web search tool, if you
-  have one) and use its coordinates; don't guess them. Near a coast, check the point is on the
-  land side. Tell the teacher which places you couldn't look up, and that they should walk the
-  route once to check them.
+  in the sea, a river or a building. If you have a map or web search tool, look each place up and
+  use its coordinates. If you don't, use the best coordinates you know and never ask the teacher
+  for coordinates. Near a coast, move each point a little inland (onto the street or promenade),
+  never towards the water. When you show the stops, say which ones are approximate and that the
+  teacher should walk the route once to check them; once the teacher says yes (or "save it"),
+  save the tour.
 - Show the teacher the stops before saving if they haven't seen them.
 - Tasks: photo, write (with word_target), audio (sound recording), talk (ask a member of the
   public; groups read a consent script first). Keep prompts at the tour's level.
