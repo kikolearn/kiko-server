@@ -26,7 +26,7 @@ lessons. Questions: hello@kikolearning.com.
 English language school, but it has one main user so far. Expect rough edges, and please open an
 issue when you find one.
 
-- **MCP server** at `/mcp` (37 tools, OAuth 2.1 sign-in) and the same things as a **web API** at
+- **MCP server** at `/mcp` (39 tools, OAuth 2.1 sign-in) and the same things as a **web API** at
   `/api/v1` (OpenAPI docs at `/docs`).
 - **Web player**: `/play/quiz/{code}` (live quiz with points and a ranking) and
   `/play/tour/{code}` (map, GPS or code word at each stop, tasks to answer).
@@ -46,6 +46,7 @@ issue when you find one.
 | Grammar quizzes | `list_quiz_sets`, `get_quiz_set`, `create_quiz_set`, `add_quiz_questions`, `change_quiz_question`, `update_quiz_set`, `remove_quiz_question`, `delete_quiz_set` |
 | GPS walking tours | `list_tours`, `get_tour`, `create_tour`, `change_tour`, `add_tour_stop`, `change_tour_stop`, `reorder_tour_stops`, `remove_tour_stop`, `delete_tour` |
 | Speaking question sets | `list_question_sets`, `get_question_set`, `create_question_set`, `add_questions`, `update_question_set`, `change_question`, `remove_question`, `share_question_set`, `copy_question_set`, `delete_question_set` |
+| Reading texts | `list_reading_texts`, `create_reading_text` |
 | Live games | `start_game`, `get_game_results` |
 | Marking writing | `get_marking_guide`, `mark_essay`, `list_class_sets`, `get_class_set`, `save_marked_essays`, `add_marked_essays` |
 

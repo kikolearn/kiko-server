@@ -79,6 +79,7 @@ var owner = map[string]string{
 	"class_students":  "created_by",
 	"class_set_pages": "created_by",
 	"mcp_usage":       "user_id",
+	"reading_texts":   "owner_id",
 }
 
 // FakeWorld holds the pretend database and what was sent to Claude and Langfuse.

@@ -28,6 +28,10 @@
       "description": "Question sets for speaking activities"
     },
     {
+      "name": "reading",
+      "description": "Reading texts for reading activities"
+    },
+    {
       "name": "games",
       "description": "Playing quizzes and tours on phones"
     },
@@ -4249,6 +4253,330 @@
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reading-texts": {
+      "get": {
+        "tags": [
+          "reading"
+        ],
+        "summary": "My reading texts (without the text itself)",
+        "operationId": "list_reading_texts",
+        "security": [
+          {
+            "teacherToken": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the sign-in has run out (code not_signed_in).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not as a teacher (teachers_only), or not allowed (not_allowed).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours (not_found).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Something in the request isn't right: invalid_body (`problems` lists what), rule_broken, too_many_items, unknown_reference or not_supported_yet.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "A limit was reached (rate_limited, daily_limit or ai_limit); see Retry-After.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The database or the AI marker is unavailable (upstream_down), or this server isn't set up for it (not_configured).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "reading"
+        ],
+        "summary": "Save a reading text",
+        "operationId": "create_reading_text",
+        "security": [
+          {
+            "teacherToken": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Made",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the sign-in has run out (code not_signed_in).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in, but not as a teacher (teachers_only), or not allowed (not_allowed).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not yours (not_found).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Something in the request isn't right: invalid_body (`problems` lists what), rule_broken, too_many_items, unknown_reference or not_supported_yet.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "A limit was reached (rate_limited, daily_limit or ai_limit); see Retry-After.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The database or the AI marker is unavailable (upstream_down), or this server isn't set up for it (not_configured).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "description": "e.g. \"The lost suitcase\""
+                  },
+                  "level": {
+                    "type": "string",
+                    "enum": [
+                      "A1",
+                      "A2",
+                      "B1",
+                      "B2",
+                      "C1",
+                      "C2"
+                    ],
+                    "description": "The CEFR level the text is written for."
+                  },
+                  "week": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 16
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Only if the teacher's school uses numbered weekly themes (1-16); otherwise leave it out."
+                  },
+                  "parts": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 8,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 1500
+                    },
+                    "description": "The text in 2-8 parts (paragraphs, in order; usually 3-4). In a jigsaw reading each student reads one part and tells the others, so each part needs facts of its own. About 50 words a part at A1, 70 at A2, 90 at B1, 110 at B2, 130 at C1, 150 at C2."
+                  },
+                  "questions": {
+                    "type": "array",
+                    "maxItems": 10,
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "prompt": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "options": {
+                          "type": "array",
+                          "minItems": 2,
+                          "maxItems": 4,
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100
+                          },
+                          "description": "3-4 short options; exactly one is right."
+                        },
+                        "answer": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 3,
+                          "description": "The right option's 0-based index."
+                        },
+                        "needs": {
+                          "type": "array",
+                          "items": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 7
+                          },
+                          "description": "The parts (0-based) a reader needs to answer it, e.g. [0, 2]. Good jigsaw questions need two parts."
+                        }
+                      },
+                      "required": [
+                        "prompt",
+                        "options",
+                        "answer"
+                      ]
+                    },
+                    "description": "About 5 questions about the whole text."
+                  },
+                  "words": {
+                    "type": "array",
+                    "maxItems": 30,
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "word": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        "hint": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 150,
+                          "description": "A meaning in easy English, below the text's level."
+                        }
+                      },
+                      "required": [
+                        "word",
+                        "hint"
+                      ]
+                    },
+                    "description": "About 15 harder words from the text, with easy meanings (students tap a word to see its hint)."
+                  },
+                  "finds": {
+                    "type": "array",
+                    "maxItems": 12,
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "prompt": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200,
+                          "description": "e.g. \"What time did the train leave?\""
+                        },
+                        "answer": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100,
+                          "description": "A few words copied EXACTLY from one sentence of the text, e.g. \"at 7.15\"."
+                        }
+                      },
+                      "required": [
+                        "prompt",
+                        "answer"
+                      ]
+                    },
+                    "description": "About 5 scanning questions for the scan race (find the sentence fast)."
+                  }
+                },
+                "required": [
+                  "title",
+                  "level",
+                  "parts"
+                ]
               }
             }
           }

@@ -29,7 +29,7 @@ import (
 
 // TOOLS_VERSION: add 1 whenever a tool is added, renamed or gets new inputs (and remake
 // shared/tools.json). ChatGPT keeps its own copy of the tool list until "Refresh tools".
-const TOOLS_VERSION = "11"
+const TOOLS_VERSION = "12"
 
 const METADATA_PATH = "/.well-known/oauth-protected-resource/mcp"
 
@@ -181,6 +181,19 @@ func toolHandlers(app string) map[string]toolHandler {
 		}},
 		"delete_tour": {kind: CHANGE, run: func(a map[string]any, c *Call) (any, error) {
 			return "Deleted.", deleteTour(c.DB, id(a, "tour_id"))
+		}},
+
+		// ---- Reading texts ----
+		"list_reading_texts": {kind: READ, run: func(_ map[string]any, c *Call) (any, error) {
+			texts, err := listReadingTexts(c.DB, c.Teacher.UserID)
+			return Row{"reading_texts": texts}, err
+		}},
+		"create_reading_text": {kind: CHANGE, run: func(a map[string]any, c *Call) (any, error) {
+			text, err := arg[NewReadingText](a, "reading_text")
+			if err != nil {
+				return nil, err
+			}
+			return createReadingText(c.DB, c.Teacher.UserID, text)
 		}},
 
 		// ---- Question sets ----

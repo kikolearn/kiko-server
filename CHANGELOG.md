@@ -5,6 +5,11 @@ What changed in each release. Releases are tags `vX.Y.Z`; each has binaries and 
 
 ## Unreleased
 
+- **Reading texts** (tools version 12): `create_reading_text` and `list_reading_texts` (web API `POST`/`GET
+  /api/v1/reading-texts`). A teacher's AI assistant writes a text for the reading activities (jigsaw reading,
+  scan race, put it in order, predict and reveal, tap a word) and saves it: title, level, optional weekly theme,
+  2-8 parts, questions with the parts they need, word hints, and finds whose answer must be copied exactly from the
+  text. The server only checks and saves it (no AI calls). Migration `20261214060000_reading_texts.sql`.
 - Database: lesson plans get a whole-lesson theme (`week`, 1-16) and `focus` (a few words, e.g. "Italy"); shared plans show them and copies keep them.
 - Pages ask for `/static/…?v=<fingerprint>`, so after an update browsers fetch the new stylesheet and scripts at once instead of using their day-old copy.
 - Live quiz board: the QR code no longer overlaps the join link, Copy button and code in the waiting room (below it on narrow screens).

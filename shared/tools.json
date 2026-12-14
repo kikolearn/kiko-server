@@ -2208,6 +2208,196 @@
     }
   },
   {
+    "name": "list_reading_texts",
+    "title": "List reading texts",
+    "description": "The teacher's own reading texts, newest first (title, level, theme week, number of parts and questions; not the text itself).",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {}
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false,
+      "title": "List reading texts"
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "create_reading_text",
+    "title": "Save a reading text",
+    "description": "Save a reading text you wrote for the teacher (or the teacher's own text) for the reading activities: jigsaw reading, scan race, put it in order, predict and reveal, tap a word. Write it at the class's level, in 2-8 parts, with questions, word hints and scanning questions; the app then lists it with a ⭐ in every reading activity. Show the teacher the text before saving if they haven't seen it.",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {
+        "reading_text": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100,
+              "description": "e.g. \"The lost suitcase\""
+            },
+            "level": {
+              "type": "string",
+              "enum": [
+                "A1",
+                "A2",
+                "B1",
+                "B2",
+                "C1",
+                "C2"
+              ],
+              "description": "The CEFR level the text is written for."
+            },
+            "week": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 16
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only if the teacher's school uses numbered weekly themes (1-16); otherwise leave it out."
+            },
+            "parts": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 8,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1500
+              },
+              "description": "The text in 2-8 parts (paragraphs, in order; usually 3-4). In a jigsaw reading each student reads one part and tells the others, so each part needs facts of its own. About 50 words a part at A1, 70 at A2, 90 at B1, 110 at B2, 130 at C1, 150 at C2."
+            },
+            "questions": {
+              "type": "array",
+              "maxItems": 10,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "prompt": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "options": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 4,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 100
+                    },
+                    "description": "3-4 short options; exactly one is right."
+                  },
+                  "answer": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 3,
+                    "description": "The right option's 0-based index."
+                  },
+                  "needs": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 7
+                    },
+                    "description": "The parts (0-based) a reader needs to answer it, e.g. [0, 2]. Good jigsaw questions need two parts."
+                  }
+                },
+                "required": [
+                  "prompt",
+                  "options",
+                  "answer"
+                ]
+              },
+              "description": "About 5 questions about the whole text."
+            },
+            "words": {
+              "type": "array",
+              "maxItems": 30,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "word": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "hint": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 150,
+                    "description": "A meaning in easy English, below the text's level."
+                  }
+                },
+                "required": [
+                  "word",
+                  "hint"
+                ]
+              },
+              "description": "About 15 harder words from the text, with easy meanings (students tap a word to see its hint)."
+            },
+            "finds": {
+              "type": "array",
+              "maxItems": 12,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "prompt": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "description": "e.g. \"What time did the train leave?\""
+                  },
+                  "answer": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "description": "A few words copied EXACTLY from one sentence of the text, e.g. \"at 7.15\"."
+                  }
+                },
+                "required": [
+                  "prompt",
+                  "answer"
+                ]
+              },
+              "description": "About 5 scanning questions for the scan race (find the sentence fast)."
+            }
+          },
+          "required": [
+            "title",
+            "level",
+            "parts"
+          ]
+        }
+      },
+      "required": [
+        "reading_text"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false,
+      "title": "Save a reading text"
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
     "name": "start_game",
     "title": "Start a game",
     "description": "Start a game so the class can play a quiz or walk a tour on their phones: answers a 6-character code and a play_link (students open it, or go to /play and type the code; no accounts) and a results_link for the teacher (a QR code to show the class, and live results). Each quiz of a set is its own game. Players' names and answers are kept with the game.",

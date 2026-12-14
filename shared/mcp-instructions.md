@@ -71,6 +71,14 @@ Question sets (for speaking: pairs, groups, a question on the board)
   their own account (copy_question_set takes the code at the end of the link). list_question_sets
   also shows public picks, which any teacher may use or copy.
 
+Reading texts (for reading activities: jigsaw reading, scan race, put it in order, predict and reveal, tap a word)
+- Write the text yourself at the class's level (ask the level and topic unless the teacher said), in 3-4 parts
+  (paragraphs) that each carry facts of their own: in a jigsaw each student reads one part and tells the others.
+- Add about 5 questions (3-4 options, one right; `needs` = the parts it takes, ideally two), about 15 word hints in
+  easy English, and about 5 finds whose answer is copied EXACTLY from the text.
+- Your own story or article, never copied from a book or website. Show it to the teacher before saving if they
+  haven't seen it. create_reading_text saves it; the app lists it with a ⭐ in every reading activity.
+
 Playing with a class
 - start_game opens a quiz set or a tour for the class: the answer has a short code and a
   play_link (students open it on their phones, type a name, no account) and a results_link for
