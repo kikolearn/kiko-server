@@ -188,6 +188,10 @@ func (p *Pages) signUpPage(w http.ResponseWriter, r *http.Request) {
 
 func (p *Pages) signIn(w http.ResponseWriter, r *http.Request) {
 	next, email := safeNext(r.FormValue("next")), strings.TrimSpace(r.FormValue("email"))
+	if !signInAddressLimiter.Allow(callerAddress(p.cfg, r)) || !signInEmailLimiter.Allow(strings.ToLower(email)) {
+		p.message(w, r, 429, "One moment", "Lots of sign-in tries just now. Please wait a minute and try again.", "Back", "/teach/sign-in")
+		return
+	}
 	var s authSession
 	err := p.authCall(r.Context(), "POST", "/token?grant_type=password", "", Row{"email": email, "password": r.FormValue("password")}, &s)
 	if err != nil || s.AccessToken == "" {
@@ -204,6 +208,10 @@ func (p *Pages) signIn(w http.ResponseWriter, r *http.Request) {
 
 func (p *Pages) signUp(w http.ResponseWriter, r *http.Request) {
 	next, email, name := safeNext(r.FormValue("next")), strings.TrimSpace(r.FormValue("email")), strings.TrimSpace(r.FormValue("name"))
+	if !signUpLimiter.Allow(callerAddress(p.cfg, r)) {
+		p.message(w, r, 429, "One moment", "Lots of new accounts from here just now. Please wait a minute and try again.", "Back", "/teach/sign-in")
+		return
+	}
 	var answer struct {
 		authSession
 		User *struct {
@@ -346,6 +354,17 @@ const (
 	GUEST_NAME         = "Guest teacher"
 	// How many guest accounts one internet address may make a minute.
 	GUESTS_PER_MINUTE = 3
+	// Password tries a minute, per internet address and per email (penetration test, 15 Dec 2026:
+	// there was no limit, so a password could be guessed hundreds of times a minute).
+	SIGN_INS_PER_MINUTE = 10
+	// New accounts one internet address may make a minute.
+	SIGN_UPS_PER_MINUTE = 3
+)
+
+var (
+	signInAddressLimiter = newMinuteLimiter(SIGN_INS_PER_MINUTE)
+	signInEmailLimiter   = newMinuteLimiter(SIGN_INS_PER_MINUTE)
+	signUpLimiter        = newMinuteLimiter(SIGN_UPS_PER_MINUTE)
 )
 
 var guestLimiter = newMinuteLimiter(GUESTS_PER_MINUTE)

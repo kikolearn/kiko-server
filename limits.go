@@ -222,7 +222,13 @@ func reserveAICall(db *UserDb, cfg Config, teacher *Teacher, estimateUSD float64
 		return nil, err
 	}
 	var serverToday any
-	if err := db.RPC("kiko_ai_spend_today_total", nil, &serverToday); err != nil {
+	// Each teacher counts for at most their role's own allowance, so made-up usage rows can't use up
+	// the whole server's total (penetration test, 15 Dec 2026).
+	caps := Row{}
+	for role, usd := range AI_SPEND_USD_PER_DAY {
+		caps[role] = usd
+	}
+	if err := db.RPC("kiko_ai_spend_today_total", Row{"p_caps": caps}, &serverToday); err != nil {
 		return nil, err
 	}
 	var serverUSD float64

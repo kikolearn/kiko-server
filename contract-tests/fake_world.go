@@ -93,7 +93,10 @@ type FakeWorld struct {
 	// Pretend sign-in (Supabase Auth): accounts made with /signup (email → token), refresh
 	// tokens that were signed out, and the AI assistants' "Allow access?" requests (by id) with
 	// what the teacher decided.
-	signedUp       map[string]string
+	signedUp map[string]string
+	// Each signed-in teacher's role by user id, as the pretend database has seen them (the AI
+	// spending total caps each teacher at their role's allowance).
+	roles          map[string]string
 	signedOut      map[string]bool
 	oauthRequests  map[string]Row
 	OAuthDecisions map[string]string
@@ -151,6 +154,7 @@ func (w *FakeWorld) Reset() {
 	w.Spans = nil
 	w.OtelSpans = nil
 	w.signedUp, w.signedOut = map[string]string{}, map[string]bool{}
+	w.roles = map[string]string{}
 	w.oauthRequests, w.OAuthDecisions = map[string]Row{}, map[string]string{}
 	w.AnthropicReply = nil
 	w.AnthropicDelay = 0
@@ -429,6 +433,9 @@ func (w *FakeWorld) newID() string {
 func (w *FakeWorld) supabase(rw http.ResponseWriter, r *http.Request, raw []byte) {
 	token := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
 	user, known := userFor(token)
+	if known && user.Teacher != nil {
+		w.roles[user.ID] = fmt.Sprint(user.Teacher["role"])
+	}
 	if strings.HasPrefix(r.URL.Path, "/auth/v1/") && r.URL.Path != "/auth/v1/user" {
 		w.auth(rw, r, raw, token, user, known)
 		return

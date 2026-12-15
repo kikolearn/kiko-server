@@ -12,6 +12,8 @@ package main
 //     docs and the checking can never disagree.
 
 import (
+	"crypto/sha256"
+	"encoding/base64"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -474,16 +476,25 @@ func openAPISpec(cfg Config) map[string]any {
 	return spec
 }
 
+// DOCS_INLINE_SCRIPT starts Swagger UI; the docs page's Content-Security-Policy allows exactly this
+// script (by its hash) and Swagger UI's own files from cdnjs, nothing else. The sign-in token
+// a reader types in is not kept in the browser (no persistAuthorization).
+const DOCS_INLINE_SCRIPT = `SwaggerUIBundle({ url: "/openapi.json", dom_id: "#docs" });`
+
 // docsPage: Swagger UI reading /openapi.json.
 func docsPage(w http.ResponseWriter) {
 	cdn := "https://cdnjs.cloudflare.com/ajax/libs/swagger-ui/" + SWAGGER_UI_VERSION
+	sum := sha256.Sum256([]byte(DOCS_INLINE_SCRIPT))
+	w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src "+cdn+"/ 'sha256-"+base64.StdEncoding.EncodeToString(sum[:])+"'; "+
+		"style-src "+cdn+"/ 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+	w.Header().Set("Referrer-Policy", "strict-origin-when-cross-origin")
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	_, _ = io.WriteString(w, `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Classroom tools API</title><link rel="stylesheet" href="`+cdn+`/swagger-ui.min.css"></head>
 <body><div id="docs"></div>
 <script src="`+cdn+`/swagger-ui-bundle.min.js"></script>
-<script>SwaggerUIBundle({ url: "/openapi.json", dom_id: "#docs", persistAuthorization: true });</script>
+<script>`+DOCS_INLINE_SCRIPT+`</script>
 </body></html>`)
 }
 
