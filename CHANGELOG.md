@@ -5,6 +5,15 @@ What changed in each release. Releases are tags `vX.Y.Z`; each has binaries and 
 
 ## Unreleased
 
+- **Security (penetration test, 15 Dec 2026, `docs/penetration-test.md`):** one teacher could switch the AI marker
+  off for every teacher until midnight by adding a made-up usage row ($500) to the database with their own sign-in.
+  The server-wide AI total now counts each teacher for at most their role's own daily allowance
+  (`kiko_ai_spend_today_total(p_caps)`). A teacher could also put a quiz set, tour, class set or student into another
+  teacher's class; the class must now be their own. Migration `20261215100000_penetration_test_fixes.sql`.
+  The teacher sign-in form allows `SIGN_INS_PER_MINUTE` (10) tries a minute per address and per email, sign-up
+  `SIGN_UPS_PER_MINUTE` (3) per address; every answer carries `X-Content-Type-Options: nosniff`; the `/docs` page has
+  a strict Content-Security-Policy and no longer keeps a typed-in token in the browser.
+
 - Releases: "Run workflow" on the release workflow now waits for a maintainer's Approve (the `production`
   environment), then tags, releases and can deploy to Cloud Run; untick "release" to only deploy (rollback).
   See docs/releasing.md. Pushing a tag by hand still works.
