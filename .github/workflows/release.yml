@@ -1,36 +1,123 @@
-# Pushing a tag like v1.2.3 makes a GitHub release: programs for Linux, macOS and Windows, and the
-# Docker image ghcr.io/kikolearn/kiko-server (built by GoReleaser, see .goreleaser.yaml).
+# Makes a GitHub release: programs for Linux, macOS and Windows, and the Docker image
+# ghcr.io/kikolearn/kiko-server (built by GoReleaser, see .goreleaser.yaml). Two ways in:
+#
+# - "Run workflow" (workflow_dispatch) with a version: waits for a maintainer's Approve in the
+#   `production` environment (one tap in the GitHub app), then tags main, releases, and, if this
+#   repository is set up for it, deploys that version to Cloud Run. Untick "release" to only
+#   deploy a version that already exists (a rollback is that, with the version before).
+# - Pushing a tag like v1.2.3 by hand: releases straight away, no approval, no deploy.
+#
+# The deploy is optional and only runs where the repository variable DEPLOY_CLOUD_RUN is "on"
+# (see docs/releasing.md); forks and self-hosters can ignore it.
 name: release
 
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version without the v, e.g. 0.9.1"
+        required: true
+      release:
+        description: "Make the release first (untick to only deploy an existing version)"
+        type: boolean
+        default: true
 
 permissions:
-  contents: write # the release and its files
+  contents: write # the tag, the release and its files
   packages: write # the Docker image
+  id-token: write # keyless sign-in to Google Cloud for the deploy
+  actions: write # starts the MCP Registry listing after a release made here
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
   release:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
+    # Only a run started by hand waits for approval; a hand-pushed tag stays the quick route.
+    environment: ${{ github.event_name == 'workflow_dispatch' && 'production' || '' }}
+    env:
+      MANUAL: ${{ github.event_name == 'workflow_dispatch' }}
+      MAKE_RELEASE: ${{ github.event_name == 'push' || inputs.release }}
+      VERSION: ${{ inputs.version || github.ref_name }}
     steps:
+      - name: Check the version
+        run: |
+          v="${VERSION#v}"
+          case "$v" in
+            [0-9]*.[0-9]*.[0-9]*) ;;
+            *) echo "::error::Version must look like 1.2.3, got: $VERSION"; exit 1 ;;
+          esac
+          echo "VERSION=$v" >> "$GITHUB_ENV"
+          echo "TAG=v$v" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
+        if: env.MAKE_RELEASE == 'true'
         with:
           fetch-depth: 0
+      - name: Tag main
+        if: env.MANUAL == 'true' && env.MAKE_RELEASE == 'true'
+        run: |
+          if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+            echo "::error::$TAG already exists. To deploy it again, run this with 'release' unticked."
+            exit 1
+          fi
+          git tag "$TAG"
+          git push origin "$TAG"
       - uses: actions/setup-go@v5
+        if: env.MAKE_RELEASE == 'true'
         with:
           go-version-file: go.mod
       - uses: docker/setup-qemu-action@v3
+        if: env.MAKE_RELEASE == 'true'
       - uses: docker/setup-buildx-action@v3
+        if: env.MAKE_RELEASE == 'true'
       - uses: docker/login-action@v3
+        if: env.MAKE_RELEASE == 'true'
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - uses: goreleaser/goreleaser-action@v6
+        if: env.MAKE_RELEASE == 'true'
         with:
           version: "~> v2"
           args: release --clean
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: List it in the MCP Registry
+        # A tag pushed by this workflow doesn't start other workflows, so start the listing here.
+        if: env.MANUAL == 'true' && env.MAKE_RELEASE == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run mcp-registry.yml --repo "$GITHUB_REPOSITORY" -f tag="$TAG"
+
+      # Optional deploy (repository variables, see docs/releasing.md).
+      - uses: google-github-actions/auth@v2
+        if: env.MANUAL == 'true' && vars.DEPLOY_CLOUD_RUN == 'on'
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SA }}
+      - uses: google-github-actions/setup-gcloud@v2
+        if: env.MANUAL == 'true' && vars.DEPLOY_CLOUD_RUN == 'on'
+      - name: Deploy to Cloud Run
+        if: env.MANUAL == 'true' && vars.DEPLOY_CLOUD_RUN == 'on'
+        env:
+          SERVICE: ${{ vars.CLOUD_RUN_SERVICE }}
+          REGION: ${{ vars.CLOUD_RUN_REGION }}
+          IMAGE: ${{ vars.CLOUD_RUN_IMAGE }} # a registry Cloud Run can pull ghcr.io images through
+          ENV_VARS: ${{ vars.CLOUD_RUN_ENV_VARS }} # comma-separated KEY=value, public values only
+        run: |
+          args=""
+          if [ -n "$ENV_VARS" ]; then args="--update-env-vars=$ENV_VARS"; fi
+          gcloud run deploy "$SERVICE" --image "$IMAGE:$VERSION" --region "$REGION" $args --quiet
+          url="$(gcloud run services describe "$SERVICE" --region "$REGION" --format='value(status.url)')"
+          for i in 1 2 3 4 5 6; do
+            if curl -fsS "$url/health"; then echo; echo "Live: $url ($VERSION)"; exit 0; fi
+            sleep 10
+          done
+          echo "::error::$url/health did not answer after the deploy"
+          exit 1

@@ -8,9 +8,12 @@ What changed in each release. Releases are tags `vX.Y.Z`; each has binaries and 
 - Reading texts get a page, `/reading-texts/{id}` (parts, questions with the right answer and the parts they need,
   finds, word hints), and `create_reading_text` / `list_reading_texts` answer with its `link`.
 - Server instructions, after a pretend-teacher test with a small model (5 runs before and after): tour stops must be
-  looked up and walkable (not in the sea), show tour stops before saving, speaking questions must be open (never
+  walkable (not in the sea), looked up when the assistant has a map tool, else best-known and flagged approximate, show tour stops before saving, speaking questions must be open (never
   start with Do/Is/Can...), every reading question says the parts it needs, never make up a link, and name what
   will be deleted and wait for a yes before deleting.
+- Releases: "Run workflow" on the release workflow now waits for a maintainer's Approve (the `production`
+  environment), then tags, releases and can deploy to Cloud Run; untick "release" to only deploy (rollback).
+  See docs/releasing.md. Pushing a tag by hand still works.
 - Tests: the row-level security tests (real database) now also prove that nobody else reads, changes, deletes or adds
   reading texts, lesson plans and plan steps.
 - **Reading texts** (tools version 12): `create_reading_text` and `list_reading_texts` (web API `POST`/`GET
