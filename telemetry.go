@@ -203,6 +203,8 @@ func logRequests(next http.Handler) http.Handler {
 		started := time.Now()
 		id := requestIDFor(r)
 		w.Header().Set(REQUEST_ID_HEADER, id)
+		// Browsers must take every answer (JSON included) as the type it says it is.
+		w.Header().Set("X-Content-Type-Options", "nosniff")
 		ctx := withRequestID(r.Context(), id)
 		rec := &statusRecorder{ResponseWriter: w}
 		defer func() {

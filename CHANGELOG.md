@@ -10,6 +10,9 @@ What changed in each release. Releases are tags `vX.Y.Z`; each has binaries and 
   The server-wide AI total now counts each teacher for at most their role's own daily allowance
   (`kiko_ai_spend_today_total(p_caps)`). A teacher could also put a quiz set, tour, class set or student into another
   teacher's class; the class must now be their own. Migration `20261215100000_penetration_test_fixes.sql`.
+  The teacher sign-in form allows `SIGN_INS_PER_MINUTE` (10) tries a minute per address and per email, sign-up
+  `SIGN_UPS_PER_MINUTE` (3) per address; every answer carries `X-Content-Type-Options: nosniff`; the `/docs` page has
+  a strict Content-Security-Policy and no longer keeps a typed-in token in the browser.
 
 - Tests: the row-level security tests (real database) now also prove that nobody else reads, changes, deletes or adds
   reading texts, lesson plans and plan steps.
