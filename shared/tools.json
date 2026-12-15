@@ -572,6 +572,46 @@
     }
   },
   {
+    "name": "find_place",
+    "title": "Find a place on the map",
+    "description": "Looks a place up on OpenStreetMap and gives its exact latitude and longitude. Use it for EVERY tour stop before create_tour, add_tour_stop or change_tour_stop, instead of guessing coordinates: a guessed point is often in the sea, a river or a building. Give the place's name and the town (e.g. query \"Palace Pier\", near \"Brighton\"). Pick the match that is a street, square, path or the place's entrance; if nothing is found, try a shorter name or the street.",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "The place: a landmark, street, square or address, e.g. \"Brighton Palace Pier\"."
+        },
+        "near": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "The town or area, e.g. \"Brighton, UK\" (added to the search)."
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5,
+          "description": "How many matches (default 3)."
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": true,
+      "title": "Find a place on the map"
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
     "name": "list_tours",
     "title": "List tours",
     "description": "The teacher's GPS tours, newest first (with how many stops each has). Optionally only one class's.",

@@ -90,6 +90,7 @@ func startServer() (stop func(), err error) {
 		"SUPABASE_PUBLISHABLE_KEY": "sb_publishable_contract_tests",
 		"LANGFUSE_BASE_URL":        fake,
 		"ANTHROPIC_BASE_URL":       fake,
+		"PLACE_SEARCH_URL":         fake + "/nominatim",
 		"APP_URL":                  TEST_APP_URL,
 		"PUBLIC_URL":               serverURL,
 		"ANTHROPIC_API_KEY":        "sk-ant-test",
