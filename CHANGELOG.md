@@ -5,6 +5,12 @@ What changed in each release. Releases are tags `vX.Y.Z`; each has binaries and 
 
 ## Unreleased
 
+- **Security (penetration test, 15 Dec 2026, `docs/penetration-test.md`):** one teacher could switch the AI marker
+  off for every teacher until midnight by adding a made-up usage row ($500) to the database with their own sign-in.
+  The server-wide AI total now counts each teacher for at most their role's own daily allowance
+  (`kiko_ai_spend_today_total(p_caps)`). A teacher could also put a quiz set, tour, class set or student into another
+  teacher's class; the class must now be their own. Migration `20261215100000_penetration_test_fixes.sql`.
+
 - Tests: the row-level security tests (real database) now also prove that nobody else reads, changes, deletes or adds
   reading texts, lesson plans and plan steps.
 - **Reading texts** (tools version 12): `create_reading_text` and `list_reading_texts` (web API `POST`/`GET

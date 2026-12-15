@@ -25,12 +25,17 @@ func (w *FakeWorld) kiko(fn string, a Row, userID string) (int, any) {
 			}
 		}
 		return 200, nil
-	case "kiko_ai_spend_today_total": // every teacher's AI spend today
-		total := 0.0
+	case "kiko_ai_spend_today_total": // every teacher's AI spend today, each capped at their role's allowance
+		caps, _ := a["p_caps"].(map[string]any)
+		spent := map[string]float64{}
 		for _, u := range w.tables["mcp_usage"] {
 			if m, ok := u["model"].(string); ok && m != "" && strings.HasPrefix(fmt.Sprint(u["created_at"]), now[:10]) {
-				total += num(u["cost_usd"])
+				spent[fmt.Sprint(u["user_id"])] += num(u["cost_usd"])
 			}
+		}
+		total := 0.0
+		for user, usd := range spent {
+			total += min(usd, num(caps[w.roles[user]]))
 		}
 		return 200, total
 	case "kiko_keep_marking":

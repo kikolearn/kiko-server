@@ -4,6 +4,7 @@ package contract
 
 import (
 	"fmt"
+	"os"
 	"sync"
 	"testing"
 	"time"
@@ -96,7 +97,13 @@ func TestAICallsAtOnceKeepTheLimit(t *testing.T) {
 func TestAIServerLimit(t *testing.T) {
 	fresh(t)
 	world.SetAnthropicReply(feedback())
-	world.Insert("mcp_usage", Row{"user_id": eveID, "tool": "mark_essay", "model": "claude-haiku-5-5", "cost_usd": 10.0, "created_at": time.Now().UTC().Format(time.RFC3339)})
+	// Ten ordinary teachers have each spent their whole $1 today (each counts for at most their
+	// own role's allowance, so it takes ten of them to reach $10).
+	for i := 0; i < 10; i++ {
+		name := fmt.Sprintf("spender%d-%d-%d", i, os.Getpid(), people)
+		status(t, api(t, "GET", "/me", "tok-teacher-"+name, nil), 200)
+		world.Insert("mcp_usage", Row{"user_id": userID(name), "tool": "mark_essay", "model": "claude-haiku-5-5", "cost_usd": 1.0, "created_at": time.Now().UTC().Format(time.RFC3339)})
+	}
 	a := api(t, "POST", "/mark-essay", ana, Row{"text": essay, "level": "A2"})
 	contains(t, "server limit", problem(t, a, "ai_limit"), "this server's limit")
 	calls, _ := world.Counts()
