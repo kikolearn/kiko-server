@@ -5,6 +5,13 @@ What changed in each release. Releases are tags `vX.Y.Z`; each has binaries and 
 
 ## Unreleased
 
+- **`find_place`** (tools version 13): looks a place up on OpenStreetMap (Nominatim) and gives its exact
+  coordinates, so an assistant building a tour stops guessing them (a pretend-teacher test put guessed Brighton
+  seafront stops in the sea 9 times out of 10). One search a second across the server, answers kept for a week,
+  a User-Agent naming the server, as the public server's rules ask. `PLACE_SEARCH_URL` points it at your own
+  Nominatim, or `off`. The instructions now tell assistants to look every stop up with it and to give every stop
+  a photo task and an answer task.
+
 - Reading texts get a page, `/reading-texts/{id}` (parts, questions with the right answer and the parts they need,
   finds, word hints), and `create_reading_text` / `list_reading_texts` answer with its `link`.
 - Server instructions, after a pretend-teacher test with a small model (5 runs before and after): tour stops must be

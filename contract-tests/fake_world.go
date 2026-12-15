@@ -106,6 +106,7 @@ type FakeWorld struct {
 	// up to a minute or two; a delay lets tests send several calls that overlap.
 	AnthropicDelay time.Duration
 	AnthropicCalls int
+	PlaceSearches  []Row // what find_place asked the pretend OpenStreetMap server
 	server         *httptest.Server
 	nextID         int
 	// The real Postgres + PostgREST (KIKO_DB=real), or nil for the pretend tables.
@@ -159,6 +160,7 @@ func (w *FakeWorld) Reset() {
 	w.AnthropicReply = nil
 	w.AnthropicDelay = 0
 	w.AnthropicCalls = 0
+	w.PlaceSearches = nil
 	w.failTable = ""
 }
 
@@ -246,6 +248,8 @@ func (w *FakeWorld) serve(rw http.ResponseWriter, r *http.Request) {
 		w.otlp(rw, r.Header.Get("Content-Type"), raw, &w.Spans)
 	case "/otel/v1/traces": // a general OpenTelemetry backend (Jaeger, Tempo, ...)
 		w.otlp(rw, r.Header.Get("Content-Type"), raw, &w.OtelSpans)
+	case "/nominatim/search": // the OpenStreetMap place search (find_place)
+		w.nominatim(rw, r)
 	default:
 		w.supabase(rw, r, raw)
 	}
@@ -734,4 +738,31 @@ func num(v any) float64 {
 		return float64(n)
 	}
 	return 0
+}
+
+// nominatim answers like nominatim.openstreetmap.org/search?format=jsonv2 for the few places the
+// tests ask about, and remembers what was asked (PlaceSearches) and with which User-Agent.
+func (w *FakeWorld) nominatim(rw http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	w.PlaceSearches = append(w.PlaceSearches, Row{"q": q.Get("q"), "limit": q.Get("limit"), "format": q.Get("format"), "agent": r.Header.Get("User-Agent")})
+	if strings.Contains(strings.ToLower(q.Get("q")), "palace pier") {
+		writeJSON(rw, 200, []Row{
+			{"name": "Brighton Palace Pier", "display_name": "Brighton Palace Pier, Madeira Drive, Brighton, England, United Kingdom", "lat": "50.8156841", "lon": "-0.1366395", "category": "man_made", "type": "pier"},
+			{"name": "", "display_name": "Palace Pier Bus Stop, Old Steine, Brighton", "lat": "50.8197", "lon": "-0.1371", "category": "highway", "type": "bus_stop"},
+			{"name": "broken", "display_name": "x", "lat": "not a number", "lon": "0"},
+		})
+		return
+	}
+	if strings.Contains(q.Get("q"), "busy") {
+		writeJSON(rw, 429, Row{"error": "too many requests"})
+		return
+	}
+	writeJSON(rw, 200, []Row{})
+}
+
+// Searches returns a copy of what find_place asked the pretend OpenStreetMap server.
+func (w *FakeWorld) Searches() []Row {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return append([]Row(nil), w.PlaceSearches...)
 }

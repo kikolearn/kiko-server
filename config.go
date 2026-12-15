@@ -73,6 +73,9 @@ type Config struct {
 	// AI marker's system prompt (mark_essay). Plain Markdown files.
 	MarkingGuideFile string
 	MarkerRulesFile  string
+	// Where find_place looks places up: a Nominatim server (PLACE_SEARCH_URL; default the public
+	// OpenStreetMap one, see places.go). "off" leaves the tool out.
+	PlaceSearchURL string
 	// Which request header holds the caller's internet address, when a proxy is in front. Cloud
 	// Run, Caddy, nginx: X-Forwarded-For (the last address in it is the one the proxy saw). Empty
 	// (the default): the address that connected. Never set it without a proxy: anyone can write
@@ -109,6 +112,7 @@ func loadConfig() (Config, error) {
 		AnthropicBaseURL:       trimSlash(env("ANTHROPIC_BASE_URL", "https://api.anthropic.com")),
 		MarkingGuideFile:       env("MARKING_GUIDE_FILE", ""),
 		MarkerRulesFile:        env("MARKER_RULES_FILE", ""),
+		PlaceSearchURL:         trimSlash(env("PLACE_SEARCH_URL", DEFAULT_PLACE_SEARCH_URL)),
 		AddressHeader:          addressHeader(),
 		Port:                   port,
 	}
@@ -179,8 +183,12 @@ func useOwnMarkingRules(cfg Config) error {
 // It is the public address: the assistant's browser goes there.
 func (c Config) AuthIssuerURL() string { return c.SupabasePublicURL + "/auth/v1" }
 
-// ToolOn: false for the game tools when the web player is off (WEB_PLAYER=off).
+// ToolOn: false for the game tools when the web player is off (WEB_PLAYER=off), and for
+// find_place when PLACE_SEARCH_URL is off.
 func (c Config) ToolOn(name string) bool {
+	if name == "find_place" {
+		return c.PlaceSearchURL != "" && !strings.EqualFold(c.PlaceSearchURL, "off")
+	}
 	return c.WebPlayer || !slices.Contains(GAME_TOOLS, name)
 }
 

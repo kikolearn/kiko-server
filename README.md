@@ -44,7 +44,7 @@ issue when you find one.
 | --- | --- |
 | You and your classes | `who_am_i`, `list_classes` |
 | Grammar quizzes | `list_quiz_sets`, `get_quiz_set`, `create_quiz_set`, `add_quiz_questions`, `change_quiz_question`, `update_quiz_set`, `remove_quiz_question`, `delete_quiz_set` |
-| GPS walking tours | `list_tours`, `get_tour`, `create_tour`, `change_tour`, `add_tour_stop`, `change_tour_stop`, `reorder_tour_stops`, `remove_tour_stop`, `delete_tour` |
+| GPS walking tours | `find_place` (OpenStreetMap), `list_tours`, `get_tour`, `create_tour`, `change_tour`, `add_tour_stop`, `change_tour_stop`, `reorder_tour_stops`, `remove_tour_stop`, `delete_tour` |
 | Speaking question sets | `list_question_sets`, `get_question_set`, `create_question_set`, `add_questions`, `update_question_set`, `change_question`, `remove_question`, `share_question_set`, `copy_question_set`, `delete_question_set` |
 | Reading texts | `list_reading_texts`, `create_reading_text` |
 | Live games | `start_game`, `get_game_results` |
@@ -171,6 +171,7 @@ All settings are environment variables; `.env.example` lists every one with a no
 | `PUBLIC_URL` | Where people reach this server. Links, QR codes and the MCP address use it. |
 | `ANTHROPIC_API_KEY` | For the AI marker (`mark_essay`). Optional. |
 | `MARKING_GUIDE_FILE`, `MARKER_RULES_FILE` | Your own marking rules (Markdown) instead of the generic CEFR ones in `shared/`. |
+| `PLACE_SEARCH_URL` | Where `find_place` looks tour stops up: a Nominatim server (default the public OpenStreetMap one, at most 1 search a second; `off` leaves the tool out). |
 | `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL` | Tracing of every tool call and AI call (model, tokens, cost) in [Langfuse](https://langfuse.com). Optional. |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | Traces of every request to any OpenTelemetry backend (Jaeger, Tempo, Honeycomb, ...), e.g. `http://jaeger:4318`. The standard `OTEL_EXPORTER_OTLP_*` and `OTEL_SERVICE_NAME` settings work too. Optional. |
 | `AI_SPEND_USD_PER_DAY_TOTAL` | The most the whole server spends on the AI marker a day, in US dollars (default 10; 0 switches it off). |

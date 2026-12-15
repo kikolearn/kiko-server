@@ -29,7 +29,7 @@ import (
 
 // TOOLS_VERSION: add 1 whenever a tool is added, renamed or gets new inputs (and remake
 // shared/tools.json). ChatGPT keeps its own copy of the tool list until "Refresh tools".
-const TOOLS_VERSION = "12"
+const TOOLS_VERSION = "13"
 
 const METADATA_PATH = "/.well-known/oauth-protected-resource/mcp"
 
@@ -141,6 +141,9 @@ func toolHandlers(app string) map[string]toolHandler {
 		}},
 
 		// ---- GPS tours ----
+		"find_place": {kind: READ, run: func(a map[string]any, c *Call) (any, error) {
+			return findPlace(c.Ctx, c.Cfg.PlaceSearchURL, findPlaceInput{Query: str(a["query"]), Near: str(a["near"]), Limit: int(num(a["limit"]))})
+		}},
 		"list_tours": {kind: READ, run: func(a map[string]any, c *Call) (any, error) {
 			tours, err := listTours(c.DB, app, str(a["class_id"]))
 			return Row{"tours": tours}, err
