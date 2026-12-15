@@ -5,6 +5,9 @@ What changed in each release. Releases are tags `vX.Y.Z`; each has binaries and 
 
 ## Unreleased
 
+- Releases: "Run workflow" on the release workflow now waits for a maintainer's Approve (the `production`
+  environment), then tags, releases and can deploy to Cloud Run; untick "release" to only deploy (rollback).
+  See docs/releasing.md. Pushing a tag by hand still works.
 - Tests: the row-level security tests (real database) now also prove that nobody else reads, changes, deletes or adds
   reading texts, lesson plans and plan steps.
 - **Reading texts** (tools version 12): `create_reading_text` and `list_reading_texts` (web API `POST`/`GET
