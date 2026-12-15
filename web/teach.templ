@@ -442,6 +442,65 @@ templ QuestionSetPage(teacher string, v QuestionSetView) {
 	}
 }
 
+templ ReadingTextPage(teacher string, v ReadingTextView) {
+	@Layout(Page{Title: v.Title, Teacher: teacher}) {
+		<p><a href="/teach">← All your things</a></p>
+		<h1>{ v.Title }</h1>
+		<div class="row">
+			if v.Level != "" {
+				<span class="pill">{ v.Level }</span>
+			}
+			<span class="muted small">{ strconv.Itoa(len(v.Parts)) } parts · { strconv.Itoa(len(v.Questions)) } questions</span>
+		</div>
+		for i, part := range v.Parts {
+			<div class="card stack">
+				<strong>Part { strconv.Itoa(i + 1) }</strong>
+				<span>{ part }</span>
+			</div>
+		}
+		if len(v.Questions) > 0 {
+			<h2>Questions</h2>
+			<ol>
+				for _, q := range v.Questions {
+					<li class="stack" style="margin:10px 0">
+						<span>
+							{ q.Prompt }
+							if q.Needs != "" {
+								<span class="pill">{ q.Needs }</span>
+							}
+						</span>
+						<ul class="small">
+							for j, o := range q.Options {
+								if j == q.Answer {
+									<li><strong>{ o } ✓</strong></li>
+								} else {
+									<li class="muted">{ o }</li>
+								}
+							}
+						</ul>
+					</li>
+				}
+			</ol>
+		}
+		if len(v.Finds) > 0 {
+			<h2>Find it in the text</h2>
+			<ul>
+				for _, f := range v.Finds {
+					<li>{ f }</li>
+				}
+			</ul>
+		}
+		if len(v.Words) > 0 {
+			<h2>Word hints</h2>
+			<ul class="small">
+				for _, w := range v.Words {
+					<li>{ w }</li>
+				}
+			</ul>
+		}
+	}
+}
+
 templ SharedSetPage(teacher string, v SharedSetView) {
 	@Layout(Page{Title: v.Name, Teacher: teacher}) {
 		<h1>{ v.Name }</h1>

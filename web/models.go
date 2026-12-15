@@ -354,6 +354,24 @@ type QuestionSetView struct {
 	Questions   []SetQuestionView
 }
 
+// ReadingTextView is the teacher's own view of a reading text (/reading-texts/{id}).
+type ReadingTextView struct {
+	Title     string
+	Level     string
+	Parts     []string
+	Questions []ReadingQuestionView
+	Words     []string // "word: meaning"
+	Finds     []string // "question → answer"
+}
+
+// ReadingQuestionView is one question about a reading text.
+type ReadingQuestionView struct {
+	Prompt  string
+	Options []string
+	Answer  int
+	Needs   string // "Parts 1 and 3"
+}
+
 // SharedSetView is a set opened from a share link (/question-sets/shared/{code}).
 type SharedSetView struct {
 	Code      string

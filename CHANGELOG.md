@@ -5,6 +5,12 @@ What changed in each release. Releases are tags `vX.Y.Z`; each has binaries and 
 
 ## Unreleased
 
+- Reading texts get a page, `/reading-texts/{id}` (parts, questions with the right answer and the parts they need,
+  finds, word hints), and `create_reading_text` / `list_reading_texts` answer with its `link`.
+- Server instructions, after a pretend-teacher test with a small model (5 runs before and after): tour stops must be
+  walkable (not in the sea), looked up when the assistant has a map tool, else best-known and flagged approximate, show tour stops before saving, speaking questions must be open (never
+  start with Do/Is/Can...), every reading question says the parts it needs, never make up a link, and name what
+  will be deleted and wait for a yes before deleting.
 - **Security (penetration test, 15 Dec 2026, `docs/penetration-test.md`):** one teacher could switch the AI marker
   off for every teacher until midnight by adding a made-up usage row ($500) to the database with their own sign-in.
   The server-wide AI total now counts each teacher for at most their role's own daily allowance

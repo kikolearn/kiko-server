@@ -69,6 +69,8 @@ func TestEveryToolLinkOpensAPage(t *testing.T) {
 	run("share_question_set", Row{"set_id": setID, "sharing": "link"})
 	run("get_question_set", Row{"set_id": setID})
 	run("list_question_sets", nil)
+	run("create_reading_text", Row{"reading_text": readingText()})
+	run("list_reading_texts", nil)
 	marked := run("save_marked_essays", Row{"marked_set": markedSet(markedEssay("Mai Tran"))})
 	run("get_class_set", Row{"set_id": at(marked.Data, "id")})
 	run("list_class_sets", nil)
@@ -101,7 +103,7 @@ func TestEveryToolLinkOpensAPage(t *testing.T) {
 		}
 	}
 	// Every kind of thing must have a link (so a tool that stops giving one is noticed too).
-	for _, want := range []string{"/quiz/", "/tour?tour=", "/question-sets/", "/question-sets/shared/", "/class-sets/", "/play/", "/teach/games/"} {
+	for _, want := range []string{"/quiz/", "/tour?tour=", "/question-sets/", "/question-sets/shared/", "/class-sets/", "/reading-texts/", "/play/", "/teach/games/"} {
 		if !slices.ContainsFunc(paths, func(p string) bool { return strings.HasPrefix(p, want) }) {
 			t.Errorf("no %s link in any tool's answer; links: %v", want, sorted)
 		}

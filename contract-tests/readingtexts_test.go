@@ -28,11 +28,13 @@ func TestReadingTextSaveAndList(t *testing.T) {
 	is(t, "part trimmed", at(made.Body, "parts", 2), "The next day the police found the man and the suitcase.")
 	is(t, "questions", length(at(made.Body, "questions")), 1)
 	contains(t, "where to find it", at(made.Body, "where"), "⭐")
+	contains(t, "its page", at(made.Body, "link"), "/reading-texts/"+at(made.Body, "id").(string))
 
 	list := api(t, "GET", "/reading-texts", ana, nil)
 	status(t, list, 200)
 	is(t, "one text", length(at(list.Body, "reading_texts")), 1)
 	is(t, "part count", at(list.Body, "reading_texts", 0, "part_count"), float64(3))
+	contains(t, "listed with its page", at(list.Body, "reading_texts", 0, "link"), "/reading-texts/")
 
 	// The same through MCP.
 	r := call(t, ana, "create_reading_text", Row{"reading_text": readingText()})
