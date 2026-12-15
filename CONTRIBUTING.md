@@ -48,5 +48,8 @@ Thanks for helping! Bug reports, ideas and pull requests are all welcome.
 
 ## Releasing (maintainers)
 
-Push a tag like `v1.2.3`. The release workflow builds the programs for Linux, macOS and Windows and
-the Docker image `ghcr.io/kikolearn/kiko-server`.
+Actions → release → "Run workflow" with a version (e.g. `1.2.3`). A maintainer approves it in the
+`production` environment (one tap in the GitHub app), then the workflow tags `main`, builds the programs
+for Linux, macOS and Windows and the Docker image `ghcr.io/kikolearn/kiko-server`, lists it in the MCP
+Registry and (where set up) deploys it. Pushing a tag like `v1.2.3` by hand still works, with no approval
+and no deploy. Details, the optional Cloud Run deploy and rollbacks: [docs/releasing.md](docs/releasing.md).
