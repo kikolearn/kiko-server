@@ -9,7 +9,7 @@ Fill in the form with these values:
 
 | Field | Value |
 | --- | --- |
-| Build steps | `curl -fsSL https://github.com/kikolearn/kiko-server/releases/download/v0.7.0/kiko-server_0.7.0_linux_amd64.tar.gz -o /tmp/k.tgz` then `tar xzf /tmp/k.tgz -C /usr/local/bin kiko-server` |
+| Build steps | `curl -fsSL https://github.com/kikolearn/kiko-server/releases/download/v0.12.0/kiko-server_0.12.0_linux_amd64.tar.gz -o /tmp/k.tgz` then `tar xzf /tmp/k.tgz -C /usr/local/bin kiko-server` |
 | CMD arguments | `kiko-server`, `stdio` |
 | Environment variables | `SUPABASE_URL` (required), `SUPABASE_PUBLISHABLE_KEY` (required), `KIKO_ACCESS_TOKEN` (optional, secret) |
 | Placeholder values | `SUPABASE_URL` = `https://example.supabase.co`, `SUPABASE_PUBLISHABLE_KEY` = `placeholder` |
