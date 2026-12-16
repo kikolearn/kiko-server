@@ -11,7 +11,7 @@ import (
 // In stdio mode (no caller), anyone may list the tools, but every tool asks for a sign-in token.
 func TestStdioListsToolsButAsksToSignIn(t *testing.T) {
 	t.Setenv(STDIO_TOKEN_ENV, "")
-	cfg := Config{AppURL: "https://app.example", WebPlayer: true}
+	cfg := Config{AppURL: "https://app.example", WebPlayer: true, PlaceSearchURL: DEFAULT_PLACE_SEARCH_URL, OverpassURL: DEFAULT_OVERPASS_URL}
 	ctx := context.Background()
 	server := buildMCPServer(ctx, cfg, nil, newTelemetry(cfg))
 	serverEnd, clientEnd := mcp.NewInMemoryTransports()

@@ -40,6 +40,10 @@ Rules:
 
 GPS tours
 - A walking tour for a class is always saved with create_tour (not a map or a list in the chat).
+- When the teacher asks for a theme or an area ("a café trail near the station", "street art in the
+  Lanes"), choose the stops with find_places_nearby (kind + where) and pick ones that are close
+  together, so the walk is short; don't choose places from memory. Tell the teacher the places come
+  from OpenStreetMap and may be closed or out of date.
 - Each stop needs a real place the group can walk to: a street, square, path or promenade, never
   in the sea, a river or a building. Look EVERY stop up with find_place (name + town) and use the
   coordinates it gives; never guess them and never ask the teacher for them. If find_place finds

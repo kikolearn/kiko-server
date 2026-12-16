@@ -5,6 +5,13 @@ What changed in each release. Releases are tags `vX.Y.Z`; each has binaries and 
 
 ## Unreleased
 
+- **`find_places_nearby`** (tools version 14): real places of one kind (cafe, restaurant, pub, park, museum,
+  gallery, viewpoint, street_art, monument, station ... 20 kinds) around a spot given as a name or lat/lng, nearest
+  first, from OpenStreetMap (Overpass). So "make a café trail near the station" uses places that exist, not ones an
+  assistant remembers. Private places and ones without a name are left out. One request at a time, 2 seconds apart,
+  answers kept for a day, a User-Agent naming the server, and "© OpenStreetMap contributors" on every answer.
+  `OVERPASS_URL` points it at your own Overpass, or `off`. Tour safety rules are untouched (they live in the apps).
+
 - **`find_place`** (tools version 13): looks a place up on OpenStreetMap (Nominatim) and gives its exact
   coordinates, so an assistant building a tour stops guessing them (a pretend-teacher test put guessed Brighton
   seafront stops in the sea 9 times out of 10). One search a second across the server, answers kept for a week,

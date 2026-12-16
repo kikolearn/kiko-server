@@ -612,6 +612,84 @@
     }
   },
   {
+    "name": "find_places_nearby",
+    "title": "Find places of one kind near a spot",
+    "description": "Lists real places of one kind (cafés, parks, museums, street art ...) around a spot, nearest first, from OpenStreetMap. Use it to CHOOSE tour stops when the teacher asks for a theme or an area (e.g. \"a café trail near Brighton station\": kind cafe, near \"Brighton station\"). Pick stops that are close together so the walk is short, then look each chosen stop up again with find_place if you need a precise entrance. Show the teacher the places before saving, and say they should walk the route once to check them (opening times and places change).",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "attraction",
+            "bakery",
+            "beach",
+            "cafe",
+            "church",
+            "fountain",
+            "gallery",
+            "ice_cream",
+            "library",
+            "market",
+            "monument",
+            "museum",
+            "park",
+            "playground",
+            "pub",
+            "restaurant",
+            "station",
+            "street_art",
+            "theatre",
+            "viewpoint"
+          ],
+          "description": "What to look for."
+        },
+        "near": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Where to look: a place, street or town, e.g. \"Brighton station, UK\". Or give lat and lng."
+        },
+        "lat": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90,
+          "description": "Latitude of the spot (use with lng instead of near)."
+        },
+        "lng": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180,
+          "description": "Longitude of the spot."
+        },
+        "radius_m": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 3000,
+          "description": "How far to look, in metres (default 800: about a 10-minute walk)."
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20,
+          "description": "How many places (default 10)."
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": true,
+      "title": "Find places of one kind near a spot"
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
     "name": "list_tours",
     "title": "List tours",
     "description": "The teacher's GPS tours, newest first (with how many stops each has). Optionally only one class's.",
