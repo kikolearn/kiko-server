@@ -60,3 +60,73 @@ func TestFindPlaceNeedsSignIn(t *testing.T) {
 	fresh(t)
 	problem(t, rpc(t, "", "tools/call", Row{"name": "find_place", "arguments": Row{"query": "Palace Pier"}}), "not_signed_in")
 }
+
+func TestFindPlacesNearby(t *testing.T) {
+	fresh(t)
+	r := call(t, ana, "find_places_nearby", Row{"kind": "cafe", "near": "Brighton station", "radius_m": 500})
+	if r.IsError {
+		t.Fatalf("find_places_nearby failed: %s", r.Text)
+	}
+	is(t, "centre found by name", at(r.Data, "centre", "name"), "Brighton Station")
+	is(t, "radius", at(r.Data, "radius_m"), 500)
+	contains(t, "credits OpenStreetMap", at(r.Data, "source"), "OpenStreetMap")
+	// Five things came back: a private one, one without a name and a repeat are left out.
+	is(t, "places", length(at(r.Data, "places")), 2)
+	is(t, "nearest first", at(r.Data, "places", 0, "name"), "Station Café")
+	is(t, "address from the tags", at(r.Data, "places", 0, "address"), "12 Queens Road")
+	is(t, "osm id", at(r.Data, "places", 0, "osm"), "node/11")
+	is(t, "a way uses its centre", at(r.Data, "places", 1, "lat"), 50.83)
+	is(t, "opening hours", at(r.Data, "places", 1, "opening_hours"), "Mo-Su 08:00-17:00")
+	if d, _ := at(r.Data, "places", 1, "distance_m").(float64); d < 50 || d > 150 {
+		t.Errorf("distance_m %v is not about 100 m", d)
+	}
+
+	asked := world.NearbyAsked()
+	is(t, "one search", len(asked), 1)
+	contains(t, "asks for the kind in the radius", asked[0]["query"], `"amenity"~"^(cafe)$"`)
+	contains(t, "radius in the query", asked[0]["query"], "around:500,")
+	is(t, "POST", asked[0]["method"], "POST")
+	if agent, _ := asked[0]["agent"].(string); !strings.Contains(agent, "kiko-server") {
+		t.Errorf("User-Agent %q doesn't say who is asking", agent)
+	}
+
+	// The same search again comes from the server's memory: the Overpass server is asked once.
+	again := call(t, ana, "find_places_nearby", Row{"kind": "cafe", "near": "Brighton station", "radius_m": 500})
+	is(t, "same answer", at(again.Data, "places", 0, "name"), "Station Café")
+	is(t, "still one search", len(world.NearbyAsked()), 1)
+
+	// A point instead of a name, and a smaller list.
+	few := call(t, ana, "find_places_nearby", Row{"kind": "cafe", "lat": 50.8292, "lng": -0.1411, "limit": 1})
+	is(t, "limit", length(at(few.Data, "places")), 1)
+}
+
+func TestFindPlacesNearbyProblems(t *testing.T) {
+	fresh(t)
+	for name, args := range map[string]Row{
+		"unknown kind":      {"kind": "casino", "near": "Brighton station"},
+		"no spot":           {"kind": "cafe"},
+		"radius too big":    {"kind": "cafe", "near": "Brighton station", "radius_m": 50000},
+		"point off the map": {"kind": "cafe", "lat": 123.0, "lng": 1.0},
+	} {
+		if r := call(t, ana, "find_places_nearby", args); !r.IsError {
+			t.Errorf("%s: should be refused", name)
+		}
+	}
+	unknown := call(t, ana, "find_places_nearby", Row{"kind": "cafe", "near": "Nowhere Street 99"})
+	is(t, "an unknown spot is a note, not an error", unknown.IsError, false)
+	contains(t, "says so", at(unknown.Data, "note"), "Couldn't find")
+	is(t, "no map search for an unknown spot", len(world.NearbyAsked()), 0)
+
+	empty := call(t, ana, "find_places_nearby", Row{"kind": "cafe", "lat": 5.0, "lng": 5.0})
+	is(t, "nothing found", length(at(empty.Data, "places")), 0)
+	contains(t, "a tip", at(empty.Data, "note"), "bigger radius_m")
+
+	busy := call(t, ana, "find_places_nearby", Row{"kind": "park", "lat": 50.0, "lng": 1.0})
+	is(t, "a busy map server is an error", busy.IsError, true)
+	contains(t, "says to try again", busy.Text, "Try again")
+}
+
+func TestFindPlacesNearbyNeedsSignIn(t *testing.T) {
+	fresh(t)
+	problem(t, rpc(t, "", "tools/call", Row{"name": "find_places_nearby", "arguments": Row{"kind": "cafe", "near": "Brighton"}}), "not_signed_in")
+}

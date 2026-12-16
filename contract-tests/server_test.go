@@ -91,6 +91,7 @@ func startServer() (stop func(), err error) {
 		"LANGFUSE_BASE_URL":        fake,
 		"ANTHROPIC_BASE_URL":       fake,
 		"PLACE_SEARCH_URL":         fake + "/nominatim",
+		"OVERPASS_URL":             fake + "/overpass",
 		"APP_URL":                  TEST_APP_URL,
 		"PUBLIC_URL":               serverURL,
 		"ANTHROPIC_API_KEY":        "sk-ant-test",

@@ -76,6 +76,9 @@ type Config struct {
 	// Where find_place looks places up: a Nominatim server (PLACE_SEARCH_URL; default the public
 	// OpenStreetMap one, see places.go). "off" leaves the tool out.
 	PlaceSearchURL string
+	// Where find_places_nearby gets places of one kind around a spot: an Overpass API server
+	// (OVERPASS_URL; default the public one, see placesnearby.go). "off" leaves the tool out.
+	OverpassURL string
 	// Which request header holds the caller's internet address, when a proxy is in front. Cloud
 	// Run, Caddy, nginx: X-Forwarded-For (the last address in it is the one the proxy saw). Empty
 	// (the default): the address that connected. Never set it without a proxy: anyone can write
@@ -113,6 +116,7 @@ func loadConfig() (Config, error) {
 		MarkingGuideFile:       env("MARKING_GUIDE_FILE", ""),
 		MarkerRulesFile:        env("MARKER_RULES_FILE", ""),
 		PlaceSearchURL:         trimSlash(env("PLACE_SEARCH_URL", DEFAULT_PLACE_SEARCH_URL)),
+		OverpassURL:            trimSlash(env("OVERPASS_URL", DEFAULT_OVERPASS_URL)),
 		AddressHeader:          addressHeader(),
 		Port:                   port,
 	}
@@ -184,8 +188,11 @@ func useOwnMarkingRules(cfg Config) error {
 func (c Config) AuthIssuerURL() string { return c.SupabasePublicURL + "/auth/v1" }
 
 // ToolOn: false for the game tools when the web player is off (WEB_PLAYER=off), and for
-// find_place when PLACE_SEARCH_URL is off.
+// find_place when PLACE_SEARCH_URL is off, and for find_places_nearby when OVERPASS_URL is off.
 func (c Config) ToolOn(name string) bool {
+	if name == "find_places_nearby" {
+		return c.OverpassURL != "" && !strings.EqualFold(c.OverpassURL, "off")
+	}
 	if name == "find_place" {
 		return c.PlaceSearchURL != "" && !strings.EqualFold(c.PlaceSearchURL, "off")
 	}

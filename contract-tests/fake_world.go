@@ -12,6 +12,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"sort"
 	"strings"
 	"sync"
@@ -107,6 +108,7 @@ type FakeWorld struct {
 	AnthropicDelay time.Duration
 	AnthropicCalls int
 	PlaceSearches  []Row // what find_place asked the pretend OpenStreetMap server
+	NearbySearches []Row // what find_places_nearby asked the pretend Overpass server
 	server         *httptest.Server
 	nextID         int
 	// The real Postgres + PostgREST (KIKO_DB=real), or nil for the pretend tables.
@@ -161,6 +163,7 @@ func (w *FakeWorld) Reset() {
 	w.AnthropicDelay = 0
 	w.AnthropicCalls = 0
 	w.PlaceSearches = nil
+	w.NearbySearches = nil
 	w.failTable = ""
 }
 
@@ -248,6 +251,8 @@ func (w *FakeWorld) serve(rw http.ResponseWriter, r *http.Request) {
 		w.otlp(rw, r.Header.Get("Content-Type"), raw, &w.Spans)
 	case "/otel/v1/traces": // a general OpenTelemetry backend (Jaeger, Tempo, ...)
 		w.otlp(rw, r.Header.Get("Content-Type"), raw, &w.OtelSpans)
+	case "/overpass": // the OpenStreetMap place data (find_places_nearby)
+		w.overpass(rw, r, raw)
 	case "/nominatim/search": // the OpenStreetMap place search (find_place)
 		w.nominatim(rw, r)
 	default:
@@ -753,6 +758,10 @@ func (w *FakeWorld) nominatim(rw http.ResponseWriter, r *http.Request) {
 		})
 		return
 	}
+	if strings.Contains(strings.ToLower(q.Get("q")), "brighton station") {
+		writeJSON(rw, 200, []Row{{"name": "Brighton Station", "display_name": "Brighton Station, Queens Road, Brighton", "lat": "50.8292", "lon": "-0.1411", "category": "railway", "type": "station"}})
+		return
+	}
 	if strings.Contains(q.Get("q"), "busy") {
 		writeJSON(rw, 429, Row{"error": "too many requests"})
 		return
@@ -765,4 +774,36 @@ func (w *FakeWorld) Searches() []Row {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	return append([]Row(nil), w.PlaceSearches...)
+}
+
+// overpass answers like overpass-api.de/api/interpreter for a café search near Brighton station:
+// a node, a way (with a centre), a private one, one without a name, a repeat of the first (a café
+// mapped twice), and remembers the query and the User-Agent.
+func (w *FakeWorld) overpass(rw http.ResponseWriter, r *http.Request, raw []byte) {
+	form, _ := url.ParseQuery(string(raw))
+	query := form.Get("data")
+	// (serve already holds w.mu, like for nominatim)
+	w.NearbySearches = append(w.NearbySearches, Row{"query": query, "agent": r.Header.Get("User-Agent"), "method": r.Method})
+	if strings.Contains(query, "50.000000,1.000000") {
+		writeJSON(rw, 504, Row{"remark": "runtime error: timeout"})
+		return
+	}
+	if strings.Contains(query, "5.000000,5.000000") {
+		writeJSON(rw, 200, Row{"elements": []Row{}})
+		return
+	}
+	writeJSON(rw, 200, Row{"elements": []Row{
+		{"type": "way", "id": 22, "center": Row{"lat": 50.8300, "lon": -0.1400}, "tags": Row{"name": "Far Café", "amenity": "cafe", "opening_hours": "Mo-Su 08:00-17:00"}},
+		{"type": "node", "id": 11, "lat": 50.8295, "lon": -0.1410, "tags": Row{"name": "Station Café", "amenity": "cafe", "addr:housenumber": "12", "addr:street": "Queens Road"}},
+		{"type": "way", "id": 12, "center": Row{"lat": 50.8295, "lon": -0.1410}, "tags": Row{"name": "Station Café", "amenity": "cafe"}},
+		{"type": "node", "id": 33, "lat": 50.8296, "lon": -0.1412, "tags": Row{"name": "Staff Café", "amenity": "cafe", "access": "private"}},
+		{"type": "node", "id": 44, "lat": 50.8297, "lon": -0.1413, "tags": Row{"amenity": "cafe"}},
+	}})
+}
+
+// NearbyAsked returns a copy of what find_places_nearby asked the pretend Overpass server.
+func (w *FakeWorld) NearbyAsked() []Row {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return append([]Row(nil), w.NearbySearches...)
 }
