@@ -58,6 +58,13 @@ func main() {
 		os.Exit(2)
 	}
 	logLevel.Set(cfg.LogLevel)
+	if len(os.Args) > 1 && os.Args[1] == "stdio" { // `kiko-server stdio`: MCP over stdin/stdout (stdio.go)
+		if err := runStdio(cfg); err != nil {
+			logEvent("error", "stopped", Row{"error": err.Error()})
+			os.Exit(1)
+		}
+		return
+	}
 	stopTracing, err := setupTracing(cfg)
 	if err != nil {
 		logEvent("error", "not_set_up", Row{"error": err.Error()})
