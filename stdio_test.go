@@ -28,8 +28,14 @@ func TestStdioListsToolsButAsksToSignIn(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(tools.Tools) != len(toolDefinitions()) {
-		t.Fatalf("listed %d tools, want %d", len(tools.Tools), len(toolDefinitions()))
+	want := 0
+	for _, tool := range toolDefinitions() {
+		if cfg.ToolOn(tool.Name) { // some tools are off unless a setting turns them on
+			want++
+		}
+	}
+	if len(tools.Tools) != want {
+		t.Fatalf("listed %d tools, want %d", len(tools.Tools), want)
 	}
 	result, err := session.CallTool(ctx, &mcp.CallToolParams{Name: "list_quiz_sets", Arguments: map[string]any{}})
 	if err != nil {
