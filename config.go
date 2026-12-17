@@ -109,9 +109,9 @@ func loadConfig() (Config, error) {
 		AppURL:                 trimSlash(env("APP_URL", publicURL)),
 		PublicURL:              publicURL,
 		LangfuseBaseURL:        trimSlash(env("LANGFUSE_BASE_URL", DEFAULT_LANGFUSE_URL)),
-		LangfusePublicKey:      os.Getenv("LANGFUSE_PUBLIC_KEY"),
-		LangfuseSecretKey:      os.Getenv("LANGFUSE_SECRET_KEY"),
-		AnthropicAPIKey:        os.Getenv("ANTHROPIC_API_KEY"),
+		LangfusePublicKey:      strings.TrimSpace(os.Getenv("LANGFUSE_PUBLIC_KEY")),
+		LangfuseSecretKey:      strings.TrimSpace(os.Getenv("LANGFUSE_SECRET_KEY")),
+		AnthropicAPIKey:        strings.TrimSpace(os.Getenv("ANTHROPIC_API_KEY")), // a stray line break from a secret store must not break every AI call
 		AnthropicBaseURL:       trimSlash(env("ANTHROPIC_BASE_URL", "https://api.anthropic.com")),
 		MarkingGuideFile:       env("MARKING_GUIDE_FILE", ""),
 		MarkerRulesFile:        env("MARKER_RULES_FILE", ""),

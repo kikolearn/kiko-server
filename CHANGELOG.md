@@ -5,6 +5,8 @@ What changed in each release. Releases are tags `vX.Y.Z`; each has binaries and 
 
 ## Unreleased
 
+- **Keys with a stray line break work.** `ANTHROPIC_API_KEY` and the Langfuse keys are trimmed of spaces and line breaks
+  when read, so a key pasted into a secret store with a hidden carriage return no longer makes every AI call fail.
 - Penetration test: results of the AI marker prompt-injection check added to `docs/penetration-test.md`
   (8 attacks with the real model, none raised the level or leaked the marker's instructions).
 
