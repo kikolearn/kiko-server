@@ -5,6 +5,8 @@ What changed in each release. Releases are tags `vX.Y.Z`; each has binaries and 
 
 ## Unreleased
 
+- **Keys with a stray line break work.** `ANTHROPIC_API_KEY` and the Langfuse keys are trimmed of spaces and line breaks
+  when read, so a key pasted into a secret store with a hidden carriage return no longer makes every AI call fail.
 - **`find_places_nearby`** (tools version 14): real places of one kind (cafe, restaurant, pub, park, museum,
   gallery, viewpoint, street_art, monument, station ... 20 kinds) around a spot given as a name or lat/lng, nearest
   first, from OpenStreetMap (Overpass). So "make a café trail near the station" uses places that exist, not ones an

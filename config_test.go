@@ -147,3 +147,20 @@ func TestOwnMarkingRuleFiles(t *testing.T) {
 		t.Errorf("own rules not used: %q / %q", MARKING_GUIDE, MARKER_INSTRUCTIONS)
 	}
 }
+
+// Secret stores often add a line break to a pasted key; it must not break every AI call
+// (found in the 15 Dec penetration test run: a leading carriage return in the stored key).
+func TestKeysAreTrimmed(t *testing.T) {
+	t.Setenv("SUPABASE_URL", "http://db.example")
+	t.Setenv("SUPABASE_PUBLISHABLE_KEY", "key")
+	t.Setenv("ANTHROPIC_API_KEY", "\rsk-ant-x\n")
+	t.Setenv("LANGFUSE_PUBLIC_KEY", " pk \r\n")
+	t.Setenv("LANGFUSE_SECRET_KEY", "\tsk\n")
+	cfg, err := loadConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.AnthropicAPIKey != "sk-ant-x" || cfg.LangfusePublicKey != "pk" || cfg.LangfuseSecretKey != "sk" {
+		t.Errorf("keys not trimmed: %q %q %q", cfg.AnthropicAPIKey, cfg.LangfusePublicKey, cfg.LangfuseSecretKey)
+	}
+}
