@@ -31,8 +31,11 @@ Results of our own attack test: [penetration-test.md](penetration-test.md).
 ## What contributors and AI assistants may change
 
 Fine without asking: code, tests, docs, new migrations (safe to run twice; never edit an old one).
-Needs a maintainer's go: anything that loosens a row-level rule, a limit or the sign-in checks; releases
-and deploys; real AI calls beyond the capped evals; new dependencies.
+Needs a maintainer's go: anything that loosens a row-level rule, a limit or the sign-in checks; real AI
+calls beyond the capped evals; new dependencies; releases and deploys; deleting data.
+Merging: for now, while there are no real students and no real student data, the maintainer lets their own
+AI assistant merge its own pull requests once every check is green. That ends when real students or data
+arrive. Releases and deploys still wait for a maintainer's approval in the `production` environment.
 Never: commit a secret, point a scanner at someone else's server, disable a test to get green, or put real
 student data in tests, issues or screenshots.
 
